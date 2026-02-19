@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { motion, AnimatePresence } from "framer-motion"
+import { AnimatePresence, motion } from "framer-motion"
 import { Menu, X } from "lucide-react"
 
 const navLinks = [
@@ -28,26 +28,57 @@ export default function Navbar() {
             initial={{ y: -40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-            className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
-                    ? "py-3 bg-white/90 backdrop-blur-xl shadow-sm border-b border-slate-200/60"
-                    : "py-5 bg-transparent"
-                }`}
+            className="fixed top-0 left-0 right-0 z-50"
         >
-            <div className="max-w-7xl mx-auto flex items-center justify-between px-6">
-                {/* Logo */}
-                <a
-                    href="#"
-                    className="text-xl font-black tracking-tight transition-all duration-300"
-                    style={{
-                        backgroundImage: scrolled
-                            ? "linear-gradient(135deg, #1E3A8A 0%, #0F766E 100%)"
-                            : "linear-gradient(135deg, #ffffff 0%, #BAE6FD 100%)",
-                        WebkitBackgroundClip: "text",
-                        backgroundClip: "text",
-                        color: "transparent",
-                    }}
-                >
-                    VAAKYA
+            {/* Background panel — opacity fade-in on scroll */}
+            <div
+                className="absolute inset-0 bg-white/90 backdrop-blur-xl border-b border-slate-200/50"
+                style={{
+                    boxShadow: "0 1px 12px rgba(30,58,138,0.06)",
+                    opacity: scrolled ? 1 : 0,
+                    transition: "opacity 0.35s ease",
+                }}
+            />
+
+            <div
+                className="relative max-w-7xl mx-auto flex items-center justify-between px-6"
+                style={{
+                    paddingTop: scrolled ? "0.75rem" : "1.25rem",
+                    paddingBottom: scrolled ? "0.75rem" : "1.25rem",
+                    transition: "padding 0.35s ease",
+                }}
+            >
+                {/* Logo — two overlapping texts cross-fade */}
+                <a href="#" className="relative text-xl font-black tracking-tight select-none">
+                    {/* Dark (scrolled) logo */}
+                    <span
+                        style={{
+                            backgroundImage: "linear-gradient(135deg, #1E3A8A 0%, #0F766E 100%)",
+                            WebkitBackgroundClip: "text",
+                            backgroundClip: "text",
+                            color: "transparent",
+                            opacity: scrolled ? 1 : 0,
+                            transition: "opacity 0.35s ease",
+                            display: "block",
+                        }}
+                    >
+                        VAAKYA
+                    </span>
+                    {/* Light (hero) logo */}
+                    <span
+                        style={{
+                            backgroundImage: "linear-gradient(135deg, #ffffff 0%, #BAE6FD 100%)",
+                            WebkitBackgroundClip: "text",
+                            backgroundClip: "text",
+                            color: "transparent",
+                            opacity: scrolled ? 0 : 1,
+                            transition: "opacity 0.35s ease",
+                            position: "absolute",
+                            inset: 0,
+                        }}
+                    >
+                        VAAKYA
+                    </span>
                 </a>
 
                 {/* Desktop links */}
@@ -56,25 +87,45 @@ export default function Navbar() {
                         <a
                             key={link.href}
                             href={link.href}
-                            className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${scrolled
-                                    ? "text-slate-600 hover:text-[#1E3A8A] hover:bg-blue-50/60"
-                                    : "text-white/80 hover:text-white hover:bg-white/10"
-                                }`}
+                            className="px-4 py-2 text-sm font-medium rounded-lg"
+                            style={{
+                                color: scrolled ? "#475569" : "rgba(255,255,255,0.82)",
+                                transition: "color 0.35s ease, background-color 0.2s ease",
+                            }}
+                            onMouseEnter={(e) => {
+                                ; (e.currentTarget as HTMLAnchorElement).style.backgroundColor = scrolled
+                                    ? "rgba(239,246,255,0.7)"
+                                    : "rgba(255,255,255,0.1)"
+                                    ; (e.currentTarget as HTMLAnchorElement).style.color = scrolled
+                                        ? "#1E3A8A"
+                                        : "#ffffff"
+                            }}
+                            onMouseLeave={(e) => {
+                                ; (e.currentTarget as HTMLAnchorElement).style.backgroundColor = "transparent"
+                                    ; (e.currentTarget as HTMLAnchorElement).style.color = scrolled
+                                        ? "#475569"
+                                        : "rgba(255,255,255,0.82)"
+                            }}
                         >
                             {link.label}
                         </a>
                     ))}
+
+                    {/* CTA — single element, solid-color transitions */}
                     <a
                         href="#partnership"
-                        className={`ml-3 px-5 py-2.5 text-sm font-semibold rounded-xl transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] ${scrolled
-                                ? "text-white shadow-sm hover:shadow-md hover:shadow-blue-900/15"
-                                : "text-[#1E3A8A] bg-white hover:bg-white/90 shadow-sm"
-                            }`}
-                        style={
-                            scrolled
-                                ? { background: "linear-gradient(135deg, #1E3A8A 0%, #0F766E 100%)" }
-                                : undefined
-                        }
+                        className="ml-3 px-5 rounded-xl text-sm font-semibold"
+                        style={{
+                            paddingTop: "0.625rem",
+                            paddingBottom: "0.625rem",
+                            backgroundColor: scrolled ? "#1E3A8A" : "#ffffff",
+                            color: scrolled ? "#ffffff" : "#1E3A8A",
+                            boxShadow: scrolled
+                                ? "0 2px 12px rgba(30,58,138,0.22)"
+                                : "0 1px 8px rgba(0,0,0,0.1)",
+                            transition: "background-color 0.35s ease, color 0.35s ease, box-shadow 0.35s ease",
+                            whiteSpace: "nowrap",
+                        }}
                     >
                         Get In Touch
                     </a>
@@ -83,10 +134,8 @@ export default function Navbar() {
                 {/* Mobile toggle */}
                 <button
                     onClick={() => setMobileOpen(!mobileOpen)}
-                    className={`md:hidden p-2 rounded-lg transition-colors ${scrolled
-                            ? "text-slate-600 hover:bg-slate-100"
-                            : "text-white hover:bg-white/10"
-                        }`}
+                    className="md:hidden p-2 rounded-lg transition-colors duration-200"
+                    style={{ color: scrolled ? "#475569" : "#ffffff" }}
                     aria-label="Toggle menu"
                 >
                     {mobileOpen ? <X size={20} /> : <Menu size={20} />}
