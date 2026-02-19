@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Core Brand */
+  --primary: #1E3A8A;
+  --secondary: #0F766E;
+  --accent: #E0F2FE;
+  --bg-main: #F8FAFC;
+  --bg-white: #FFFFFF;
+  --text-primary: #1E293B;
+  --text-body: #334155;
+  --text-muted: #64748B;
+
+  /* Status */
+  --status-green: #16A34A;
+  --status-amber: #F59E0B;
+  --status-red: #DC2626;
+
+  /* Derived */
+  --primary-light: #DBEAFE;
+  --secondary-light: #CCFBF1;
+  --gradient-primary: linear-gradient(135deg, #1E3A8A 0%, #0F766E 100%);
+  --gradient-hero: linear-gradient(160deg, #1E3A8A 0%, #0E4F8B 40%, #0F766E 100%);
+  --shadow-card: 0 1px 3px rgba(30, 58, 138, 0.06), 0 4px 16px rgba(30, 58, 138, 0.04);
+  --shadow-card-hover: 0 4px 12px rgba(30, 58, 138, 0.1), 0 8px 32px rgba(30, 58, 138, 0.06);
+  --shadow-glow: 0 0 40px rgba(30, 58, 138, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-body);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(30, 58, 138, 0.2);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(30, 58, 138, 0.35);
+}
+
+/* Selection */
+::selection {
+  background: rgba(30, 58, 138, 0.15);
+  color: var(--text-primary);
+}
+
+/* Smooth section transitions */
+section {
+  position: relative;
+}
+
+/* Glassmorphism utility */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
