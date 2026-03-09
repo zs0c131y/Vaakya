@@ -56,7 +56,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col gap-3 border-t pt-6 text-xs sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: "var(--line-soft)" }}>
-          <p className="text-ink-muted">© {new Date().getFullYear()} Vaakya. All rights reserved.</p>
+          <p className="text-ink-muted">ï¿½ {new Date().getFullYear()} Vaakya. All rights reserved.</p>
           <p className="max-w-2xl text-ink-muted">
             Preliminary screening support only. Not a medical diagnosis. Formal clinical evaluation is required.
           </p>
