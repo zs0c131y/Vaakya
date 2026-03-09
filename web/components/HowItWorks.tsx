@@ -1,132 +1,91 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Mic, FileText, Network, BarChart3, Lightbulb, Compass } from "lucide-react"
+import { AudioLines, ClipboardCheck, Compass, FileScan, Sparkles, Waypoints } from "lucide-react"
 
 const steps = [
   {
-    num: "01",
-    icon: Mic,
-    title: "Caregiver Speaks",
-    desc: "The caregiver narrates observations about the child's behavior naturally — no forms, no checklists, no jargon.",
-    color: "#1E3A8A",
-    lightBg: "#DBEAFE",
+    title: "Natural caregiver narration",
+    detail: "Families describe behavior in their own words without checkboxes or rigid forms.",
+    icon: AudioLines,
   },
   {
-    num: "02",
-    icon: FileText,
-    title: "Voice to Text",
-    desc: "A fine-tuned Whisper STT model transcribes the narrative, handling Indian accents and code-switching seamlessly.",
-    color: "#1E3A8A",
-    lightBg: "#DBEAFE",
+    title: "Speech to text normalization",
+    detail: "Voice input is transcribed and cleaned for multilingual conversational patterns.",
+    icon: FileScan,
   },
   {
-    num: "03",
-    icon: Network,
-    title: "Criteria Mapping",
-    desc: "spaCy-based NLP extracts behavioral indicators and maps them to both DSM-5 and ISAA diagnostic criteria.",
-    color: "#1E3A8A",
-    lightBg: "#DBEAFE",
+    title: "ISAA item mapping",
+    detail: "Behavioral phrases are mapped against specific ISAA domains and item-level indicators.",
+    icon: Waypoints,
   },
   {
-    num: "04",
-    icon: BarChart3,
-    title: "Risk Classification",
-    desc: "A transformer model predicts ASD risk likelihood and severity level (1–3) with calibrated confidence scoring.",
-    color: "#0F766E",
-    lightBg: "#CCFBF1",
+    title: "Risk-pattern synthesis",
+    detail: "Signals are grouped into an explainable summary designed for clinician handoff.",
+    icon: ClipboardCheck,
   },
   {
-    num: "05",
-    icon: Lightbulb,
-    title: "Explainable Output",
-    desc: "SHAP and LIME surface transparent reasoning — every flagged indicator is traceable back to the original speech.",
-    color: "#0F766E",
-    lightBg: "#CCFBF1",
+    title: "Transparent assistant response",
+    detail: "The system returns plain-language reasoning and next-step guidance, not diagnostic claims.",
+    icon: Sparkles,
   },
   {
-    num: "06",
+    title: "Referral-ready output",
+    detail: "Caregivers receive actionable follow-up suggestions for formal clinical evaluation pathways.",
     icon: Compass,
-    title: "Clinical Guidance",
-    desc: "Caregivers receive a plain-language summary and are guided toward appropriate clinical follow-up pathways.",
-    color: "#0F766E",
-    lightBg: "#CCFBF1",
   },
 ]
 
 export default function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-16 px-6 bg-[#E0F2FE]/40">
-      <div className="max-w-7xl mx-auto">
+    <section id="how-it-works" className="py-24 sm:py-28">
+      <div className="section-shell">
         <motion.div
-          initial={{ opacity: 0, y: 28 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.7 }}
-          className="mb-10 text-center"
+          viewport={{ once: true, margin: "-120px" }}
+          transition={{ duration: 0.5 }}
+          className="mb-12"
         >
-          <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-[#0F766E] bg-[#CCFBF1] px-4 py-1.5 rounded-full">
-            The Pipeline
-          </span>
-          <h2 className="mt-5 text-4xl lg:text-5xl font-bold text-[#1E293B] tracking-tight">
-            A Conversational,{" "}
-            <span
-              className="bg-clip-text text-transparent"
-              style={{ backgroundImage: "linear-gradient(135deg, #1E3A8A, #0F766E)" }}
-            >
-              Explainable
-            </span>{" "}
-            Process
+          <span className="section-kicker">Method</span>
+          <h2 className="section-title mt-5 max-w-3xl">
+            A Six-Step Screening Workflow,
+            <span className="block text-brand">Built for Explainability at Every Layer</span>
           </h2>
-          <p className="mt-4 text-[#64748B] max-w-xl mx-auto leading-relaxed">
-            Six carefully engineered stages that put transparency, accessibility, and
-            clinical accuracy at the centre.
+          <p className="section-lead">
+            The pipeline is intentionally constrained around transparency and clinical context,
+            so every output remains auditable by both caregivers and professionals.
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {steps.map((step, i) => {
-            const Icon = step.icon
-            return (
-              <motion.div
-                key={step.num}
-                initial={{ opacity: 0, y: 36 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.5, delay: i * 0.08 }}
-                className="group relative p-7 rounded-2xl bg-white shadow-card hover:shadow-card-hover border border-slate-100/80 transition-all duration-300 hover:-translate-y-1 overflow-hidden"
-              >
-                {/* Ghost step number */}
-                <span
-                  className="absolute top-3 right-4 text-7xl font-black select-none leading-none"
-                  style={{ color: step.color, opacity: 0.04 }}
+        <div className="relative">
+          <div className="absolute left-5 top-4 hidden h-[calc(100%-2rem)] w-px lg:block" style={{ background: "var(--line-soft)" }} />
+          <div className="grid gap-4">
+            {steps.map((step, index) => {
+              const Icon = step.icon
+              return (
+                <motion.article
+                  key={step.title}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-70px" }}
+                  transition={{ duration: 0.4, delay: index * 0.06 }}
+                  className="panel relative grid gap-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:items-start sm:p-6"
                 >
-                  {step.num}
-                </span>
-
-                {/* Icon */}
-                <div
-                  className="w-11 h-11 rounded-xl flex items-center justify-center mb-5 flex-shrink-0"
-                  style={{ background: step.lightBg }}
-                >
-                  <Icon size={19} style={{ color: step.color }} />
-                </div>
-
-                <h3 className="text-[0.95rem] font-semibold text-[#1E293B] mb-2">
-                  {step.title}
-                </h3>
-                <p className="text-sm text-[#64748B] leading-relaxed">{step.desc}</p>
-
-                {/* Bottom accent line */}
-                <div
-                  className="mt-6 h-[2px] w-full rounded-full"
-                  style={{
-                    background: `linear-gradient(to right, ${step.color}25, transparent)`,
-                  }}
-                />
-              </motion.div>
-            )
-          })}
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white lg:translate-x-[-4px]">
+                    {String(index + 1).padStart(2, "0")}
+                  </div>
+                  <div>
+                    <h3 className="text-2xl text-ink-strong">{step.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-ink-body sm:text-base">{step.detail}</p>
+                  </div>
+                  <div className="hidden h-11 w-11 items-center justify-center rounded-full bg-white text-brand shadow-soft sm:inline-flex">
+                    <Icon size={18} />
+                  </div>
+                </motion.article>
+              )
+            })}
+          </div>
         </div>
       </div>
     </section>

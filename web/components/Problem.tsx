@@ -1,113 +1,88 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Clock, MapPin, Languages, Eye } from "lucide-react"
+import { AlertTriangle, Clock3, Languages, MapPinned } from "lucide-react"
 
-const problems = [
+const problemCards = [
   {
-    icon: Clock,
-    stat: "2–3 hrs",
-    label: "Standard Screening Time",
-    desc: "Traditional ASD assessments are exhaustive and resource-intensive, creating long waiting times.",
-    accent: "#DC2626",
-    lightBg: "#FEF2F2",
-    border: "#FECACA",
+    icon: Clock3,
+    value: "2-3 hours",
+    title: "Traditional screening sessions",
+    description: "Current assessments often require long appointments and specialist scheduling that many families cannot access quickly.",
   },
   {
-    icon: MapPin,
-    stat: "Scarce",
-    label: "Specialist Availability",
-    desc: "Pediatric neurologists and clinical psychologists are rarely accessible in tier-2 and tier-3 cities.",
-    accent: "#DC2626",
-    lightBg: "#FEF2F2",
-    border: "#FECACA",
+    icon: MapPinned,
+    value: "Limited",
+    title: "Specialist density outside metros",
+    description: "Tier-2 and tier-3 regions frequently have delayed access to pediatric neurodevelopment expertise.",
   },
   {
     icon: Languages,
-    stat: "22+",
-    label: "Indian Languages",
-    desc: "Linguistic and cultural barriers prevent standardised screening from reaching millions of families.",
-    accent: "#F59E0B",
-    lightBg: "#FFFBEB",
-    border: "#FDE68A",
+    value: "22+",
+    title: "Languages and code-switch realities",
+    description: "Caregiver narratives shift across languages, while many tools remain optimized for narrow speech patterns.",
   },
   {
-    icon: Eye,
-    stat: "Opaque",
-    label: "Existing AI Tools",
-    desc: "Most AI screening solutions offer no explanations — caregivers are left with a verdict, not understanding.",
-    accent: "#F59E0B",
-    lightBg: "#FFFBEB",
-    border: "#FDE68A",
+    icon: AlertTriangle,
+    value: "Low",
+    title: "Interpretability in current tools",
+    description: "A result without reasoning is hard to trust, especially in pediatric mental health screening contexts.",
   },
 ]
 
 export default function Problem() {
   return (
-    <section id="problem" className="py-16 px-6 bg-[#F8FAFC]">
-      <div className="max-w-7xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.7 }}
-          className="mb-8 text-center"
-        >
-          <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-[#1E3A8A] bg-[#DBEAFE] px-4 py-1.5 rounded-full">
-            The Challenge
-          </span>
-          <h2 className="mt-5 text-4xl lg:text-5xl font-bold text-[#1E293B] tracking-tight">
-            Early Screening Shouldn&apos;t Require{" "}
-            <span
-              className="bg-clip-text text-transparent"
-              style={{
-                backgroundImage: "linear-gradient(135deg, #1E3A8A, #0F766E)",
-              }}
+    <section id="problem" className="pb-24 pt-8 sm:pb-28">
+      <div className="section-shell">
+        <div className="panel p-6 sm:p-10 lg:p-12">
+          <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr]">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-120px" }}
+              transition={{ duration: 0.5 }}
+              className="lg:pr-8"
             >
-              Specialist Access
-            </span>
-          </h2>
-          <p className="mt-4 text-[#64748B] max-w-xl mx-auto text-base lg:text-lg leading-relaxed">
-            Parents often notice concerns early — but structured screening and expert
-            validation remain consistently out of reach.
-          </p>
-        </motion.div>
+              <span className="section-kicker">Current Gap</span>
+              <h2 className="section-title mt-5 max-w-xl">
+                Families Notice Early,
+                <span className="block text-signal">Systems Respond Late</span>
+              </h2>
+              <p className="section-lead max-w-xl">
+                Parents often report concerns early, but the path to structured evaluation can be slow,
+                language-fragile, and difficult to interpret. Vaakya addresses this first-mile bottleneck.
+              </p>
+              <div className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--line-soft)", background: "rgba(180, 93, 34, 0.08)" }}>
+                <p className="text-sm leading-6 text-ink-strong">
+                  Objective: shorten time-to-structured-observation while maintaining transparency and
+                  clinician-aligned language.
+                </p>
+              </div>
+            </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {problems.map((p, i) => {
-            const Icon = p.icon
-            return (
-              <motion.div
-                key={p.stat}
-                initial={{ opacity: 0, y: 36 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="group relative p-7 rounded-2xl bg-white shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-1 cursor-default border border-slate-100"
-              >
-                {/* Decorative corner accent */}
-                <div
-                  className="absolute top-0 right-0 w-20 h-20 rounded-bl-[100%] opacity-40 transition-opacity group-hover:opacity-70"
-                  style={{ background: p.lightBg }}
-                />
-
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center mb-5"
-                  style={{ background: p.lightBg }}
-                >
-                  <Icon size={18} style={{ color: p.accent }} />
-                </div>
-                <div
-                  className="text-3xl font-black mb-1 tracking-tight"
-                  style={{ color: p.accent }}
-                >
-                  {p.stat}
-                </div>
-                <div className="text-sm font-semibold text-[#1E293B] mb-2.5">{p.label}</div>
-                <p className="text-xs text-[#64748B] leading-relaxed">{p.desc}</p>
-              </motion.div>
-            )
-          })}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {problemCards.map((card, index) => {
+                const Icon = card.icon
+                return (
+                  <motion.article
+                    key={card.title}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-80px" }}
+                    transition={{ duration: 0.45, delay: index * 0.08 }}
+                    className="panel-soft p-5"
+                  >
+                    <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand shadow-soft">
+                      <Icon size={18} />
+                    </div>
+                    <div className="font-display text-2xl text-ink-strong">{card.value}</div>
+                    <h3 className="mt-2 text-sm font-semibold uppercase tracking-[0.12em] text-ink-muted">{card.title}</h3>
+                    <p className="mt-3 text-sm leading-6 text-ink-body">{card.description}</p>
+                  </motion.article>
+                )
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </section>

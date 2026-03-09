@@ -1,121 +1,102 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Hospital, FlaskConical, Handshake } from "lucide-react"
+import { ArrowRight, Building2, GraduationCap, Handshake, Mail, PhoneCall } from "lucide-react"
 
-const partnerTypes = [
+const collaborations = [
   {
-    icon: Hospital,
-    title: "Pediatric Clinics",
-    desc: "Join our pilot validation. Help us refine screening accuracy across diverse patient populations and real clinical environments.",
-    color: "#1E3A8A",
-    lightBg: "#DBEAFE",
+    icon: Building2,
+    title: "Clinical pilot partners",
+    detail: "Pediatric and developmental care centers that can co-evaluate utility in real care workflows.",
   },
   {
-    icon: FlaskConical,
-    title: "Research Institutions",
-    desc: "Collaborate on dataset creation, model validation, bias evaluation, and peer-reviewed publication pathways.",
-    color: "#0F766E",
-    lightBg: "#CCFBF1",
+    icon: GraduationCap,
+    title: "Academic validation teams",
+    detail: "Universities and research labs interested in evidence generation, bias analysis, and publication.",
   },
   {
     icon: Handshake,
-    title: "Aligned Organisations",
-    desc: "AI ethics specialists, public health institutions, child development researchers, and disability advocacy groups.",
-    color: "#7C3AED",
-    lightBg: "#EDE9FE",
+    title: "Public health collaborators",
+    detail: "Organizations focused on inclusive early-screening pathways and implementation at scale.",
   },
 ]
 
 export default function Partnership() {
   return (
-    <section id="partnership" className="py-16 px-6 bg-[#E0F2FE]/40">
-      <div className="max-w-4xl mx-auto">
+    <section id="partnership" className="pb-24 pt-20 sm:pb-28 sm:pt-24">
+      <div className="section-shell">
         <motion.div
-          initial={{ opacity: 0, y: 28 }}
+          initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.7 }}
-          className="mb-8 text-center"
+          viewport={{ once: true, margin: "-120px" }}
+          transition={{ duration: 0.45 }}
+          className="mb-10"
         >
-          <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-[#0F766E] bg-[#CCFBF1] px-4 py-1.5 rounded-full">
-            Partnership
-          </span>
-          <h2 className="mt-5 text-4xl lg:text-5xl font-bold text-[#1E293B] tracking-tight">
-            Build the Future of{" "}
-            <span
-              className="bg-clip-text text-transparent"
-              style={{ backgroundImage: "linear-gradient(135deg, #1E3A8A, #0F766E)" }}
-            >
-              ASD Screening
-            </span>{" "}
-            With Us
+          <span className="section-kicker">Partnerships</span>
+          <h2 className="mt-5 text-4xl leading-[1.05] text-ink-strong sm:text-5xl lg:text-[3.2rem]">
+            Build Responsible Screening
+            <span className="block text-brand">Infrastructure With Us</span>
           </h2>
-          <p className="mt-4 text-[#64748B] max-w-xl mx-auto text-base leading-relaxed">
-            We&apos;re seeking clinical, academic, and institutional partners to validate
-            VAAKYA and bring it to the families who need it most.
+          <p className="mt-5 max-w-2xl text-base leading-7 text-ink-body sm:text-lg">
+            We are looking for institutions that want to co-design ethical, explainable, and clinically useful screening workflows.
           </p>
         </motion.div>
 
-        {/* Partner types */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
-          {partnerTypes.map((type, i) => {
-            const Icon = type.icon
+        <div className="grid gap-4 md:grid-cols-3">
+          {collaborations.map((item, index) => {
+            const Icon = item.icon
             return (
-              <motion.div
-                key={type.title}
-                initial={{ opacity: 0, y: 20 }}
+              <motion.article
+                key={item.title}
+                initial={{ opacity: 0, y: 16 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="p-6 rounded-xl bg-white shadow-card border border-slate-100 text-left hover:shadow-card-hover hover:-translate-y-1 transition-all duration-300"
+                viewport={{ once: true, margin: "-70px" }}
+                transition={{ duration: 0.34, delay: index * 0.07 }}
+                className="panel-soft p-5 sm:p-6"
               >
-                <div
-                  className="w-10 h-10 rounded-lg flex items-center justify-center mb-4"
-                  style={{ background: type.lightBg }}
-                >
-                  <Icon size={18} style={{ color: type.color }} />
-                </div>
-                <h3 className="text-sm font-semibold text-[#1E293B] mb-2">{type.title}</h3>
-                <p className="text-xs text-[#64748B] leading-relaxed">{type.desc}</p>
-              </motion.div>
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand shadow-soft">
+                  <Icon size={17} />
+                </span>
+                <h3 className="mt-4 text-[1.5rem] leading-tight text-ink-strong">{item.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-ink-body">{item.detail}</p>
+              </motion.article>
             )
           })}
         </div>
 
-        {/* CTA card */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.3 }}
-          className="p-8 sm:p-10 rounded-2xl text-center bg-white border border-slate-200 shadow-lg overflow-hidden relative"
+          viewport={{ once: true, margin: "-70px" }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+          className="panel mt-6 grid gap-7 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center"
         >
-          {/* Background decorative gradient */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#DBEAFE]/40 via-transparent to-[#CCFBF1]/30 pointer-events-none" />
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.13em] text-ink-muted">Primary contact</p>
+            <h3 className="mt-2 text-3xl leading-tight text-ink-strong sm:text-4xl">Start a clinical or research pilot</h3>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-body sm:text-base">
+              Share your institution type, pilot context, and expected timeline. We will send a structured collaboration brief.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3 text-sm text-ink-body">
+              <span className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1.5" style={{ borderColor: "var(--line-soft)" }}>
+                <Mail size={14} className="text-brand" />
+                hello@vaakya.ai
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1.5" style={{ borderColor: "var(--line-soft)" }}>
+                <PhoneCall size={14} className="text-brand" />
+                Research desk response within 48h
+              </span>
+            </div>
+          </div>
 
-          <h3 className="relative text-2xl font-bold text-[#1E293B] mb-2.5">
-            Interested in Collaboration?
-          </h3>
-          <p className="relative text-[#64748B] mb-7 text-sm max-w-md mx-auto leading-relaxed">
-            We are in active research phase and welcome clinical partnerships,
-            institutional collaborations, and academic engagement.
-          </p>
-          <div className="relative flex flex-col sm:flex-row gap-3 justify-center">
-            <a
-              href="mailto:hello@vaakya.ai"
-              className="px-8 py-3.5 rounded-xl text-sm font-semibold text-white transition-all duration-200 hover:shadow-lg hover:shadow-blue-900/15 hover:scale-[1.02] active:scale-[0.98]"
-              style={{
-                background: "linear-gradient(135deg, #1E3A8A, #0F766E)",
-              }}
-            >
-              Get In Touch
+          <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
+            <a href="mailto:hello@vaakya.ai" className="btn-primary gap-2">
+              Contact Team
+              <Mail size={15} />
             </a>
-            <a
-              href="#"
-              className="px-8 py-3.5 rounded-xl text-sm font-medium text-[#1E3A8A] border border-[#DBEAFE] hover:bg-[#DBEAFE]/40 hover:border-[#93C5FD] transition-all duration-200"
-            >
-              Stay Updated
+            <a href="/explore" className="btn-secondary gap-2">
+              Open Assistant
+              <ArrowRight size={15} />
             </a>
           </div>
         </motion.div>

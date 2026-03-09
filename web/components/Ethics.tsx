@@ -1,110 +1,99 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Shield, Lock, Activity, Scale, CheckCircle2 } from "lucide-react"
+import { BadgeCheck, Lock, Scale, Shield, UserCheck } from "lucide-react"
 
-const points = [
+const safeguards = [
   {
     icon: Shield,
-    title: "Screening Aid, Not Diagnosis",
-    desc: "VAAKYA does not replace professional clinical assessment. Every output is framed as preliminary and indicative only.",
+    title: "Screening aid boundary",
+    text: "Vaakya supports observation structuring and does not replace diagnostic clinical assessment.",
   },
   {
     icon: Lock,
-    title: "Encrypted & Anonymised",
-    desc: "Caregiver data is encrypted at rest and in transit. Transcripts are anonymised. Raw audio is not retained after processing.",
-  },
-  {
-    icon: Activity,
-    title: "Clinical Validation First",
-    desc: "No broad deployment before prospective clinical validation and peer-reviewed evidence. Research rigour, not deployment speed.",
+    title: "Data minimization",
+    text: "Collection and retention are scoped to what is necessary for screening-oriented guidance workflows.",
   },
   {
     icon: Scale,
-    title: "Bias & Fairness Evaluation",
-    desc: "Model performance is continuously audited across linguistic, demographic, and socioeconomic subgroups.",
+    title: "Bias monitoring",
+    text: "Model quality is reviewed across language and demographic slices to reduce uneven performance.",
   },
   {
-    icon: CheckCircle2,
-    title: "IEC & Consent Compliance",
-    desc: "Research follows Institutional Ethics Committee guidelines. Informed caregiver consent is required before any data collection.",
+    icon: UserCheck,
+    title: "Consent-led operation",
+    text: "Caregiver consent and ethics oversight are treated as operating prerequisites, not post-processing steps.",
   },
 ]
 
 export default function Ethics() {
   return (
-    <section id="ethics" className="py-16 px-6 bg-[#E0F2FE]/40">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-16 items-start">
-          {/* Left sticky header */}
+    <section id="ethics" className="py-24 sm:py-28">
+      <div className="section-shell">
+        <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]">
           <motion.div
-            initial={{ opacity: 0, x: -24 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.7 }}
-            className="lg:sticky lg:top-28"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-120px" }}
+            transition={{ duration: 0.5 }}
+            className="panel p-6 sm:p-8 lg:sticky lg:top-28 lg:h-fit"
           >
-            <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-[#0F766E] bg-[#CCFBF1] px-4 py-1.5 rounded-full">
-              Ethics &amp; Safety
-            </span>
-            <h2 className="mt-5 text-4xl lg:text-5xl font-bold text-[#1E293B] tracking-tight leading-tight">
-              Responsible AI{" "}
-              <br className="hidden sm:block" />
-              <span
-                className="bg-clip-text text-transparent"
-                style={{ backgroundImage: "linear-gradient(135deg, #1E3A8A, #0F766E)" }}
-              >
-                in Healthcare
-              </span>
+            <span className="section-kicker">Ethics and Safety</span>
+            <h2 className="section-title mt-5 text-[clamp(2.2rem,5vw,3.6rem)]">
+              Clinical Responsibility
+              <span className="block text-brand">Is the Product Surface</span>
             </h2>
-            <p className="mt-5 text-[#64748B] text-base leading-relaxed max-w-sm">
-              In healthcare AI, trust is not a feature — it is the baseline requirement.
-              Every decision in VAAKYA is made with clinical responsibility and
-              caregiver safety as the primary constraint.
+            <p className="section-lead mt-4 max-w-lg">
+              In pediatric behavioral screening, trust is not a feature to add later. It has to be visible
+              in every interaction, from prompt design to disclosure language.
             </p>
 
-            {/* Disclaimer box */}
+            <div className="mt-6 rounded-2xl border p-4" style={{ borderColor: "var(--line-soft)", background: "rgba(214, 107, 100, 0.06)" }}>
+              <p className="text-sm leading-6 text-ink-strong">
+                <span className="font-semibold">Disclaimer:</span> Vaakya provides preliminary, explainable guidance.
+                Clinical consultation remains essential for formal ASD evaluation.
+              </p>
+            </div>
+          </motion.div>
+
+          <div className="grid gap-4">
+            {safeguards.map((item, index) => {
+              const Icon = item.icon
+              return (
+                <motion.article
+                  key={item.title}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-70px" }}
+                  transition={{ duration: 0.4, delay: index * 0.07 }}
+                  className="panel-soft p-5 sm:p-6"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="mt-1 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand shadow-soft">
+                      <Icon size={18} />
+                    </div>
+                    <div>
+                      <h3 className="text-2xl text-ink-strong">{item.title}</h3>
+                      <p className="mt-2 text-sm leading-6 text-ink-body">{item.text}</p>
+                    </div>
+                  </div>
+                </motion.article>
+              )
+            })}
+
             <motion.div
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: 0.35 }}
-              className="mt-8 p-5 rounded-xl bg-[#F0FDFA] border border-[#99F6E4]"
+              transition={{ duration: 0.45, delay: 0.3 }}
+              className="panel flex items-center gap-3 p-5"
             >
-              <p className="text-sm text-[#64748B] leading-relaxed">
-                <span className="text-[#0F766E] font-semibold">Disclaimer: </span>
-                This system is designed as a preliminary screening aid and does not
-                provide medical diagnosis. Clinical consultation is recommended for
-                formal evaluation of Autism Spectrum Disorder.
+              <BadgeCheck className="text-brand" size={18} />
+              <p className="text-sm leading-6 text-ink-body">
+                Operating principle: clarity over confidence. The assistant prioritizes understandable reasoning,
+                explicit uncertainty, and safe next-step guidance.
               </p>
             </motion.div>
-          </motion.div>
-
-          {/* Right: trust points */}
-          <div className="flex flex-col gap-4">
-            {points.map((p, i) => {
-              const Icon = p.icon
-              return (
-                <motion.div
-                  key={p.title}
-                  initial={{ opacity: 0, x: 24 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true, margin: "-60px" }}
-                  transition={{ duration: 0.5, delay: i * 0.09 }}
-                  className="flex gap-4 p-5 rounded-xl bg-white shadow-card border border-slate-100 hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200"
-                >
-                  <div
-                    className="mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 bg-[#CCFBF1]"
-                  >
-                    <Icon size={15} className="text-[#0F766E]" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#1E293B] mb-1">{p.title}</h3>
-                    <p className="text-sm text-[#64748B] leading-relaxed">{p.desc}</p>
-                  </div>
-                </motion.div>
-              )
-            })}
           </div>
         </div>
       </div>

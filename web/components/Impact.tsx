@@ -1,98 +1,111 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { TrendingUp, Users, Globe2, BookOpen } from "lucide-react"
+import { ArrowUpRight, BookOpenText, ClockArrowUp, Globe, Users } from "lucide-react"
 
-const impacts = [
+const impactTracks = [
   {
-    icon: TrendingUp,
-    headline: "Faster Triage",
-    desc: "Reduce initial screening time from hours to minutes — enabling clinics to meaningfully expand their reach.",
-    color: "#1E3A8A",
-    lightBg: "#DBEAFE",
+    icon: ClockArrowUp,
+    title: "Shorter time to first structured assessment",
+    text: "Voice-first intake can reduce waiting friction and move families to formal evaluation pathways earlier.",
+    tag: "Clinical velocity",
   },
   {
     icon: Users,
-    headline: "Broader Access",
-    desc: "Reach caregivers in regions where specialist access is limited, bringing structured assessment closer to families who need it.",
-    color: "#0F766E",
-    lightBg: "#CCFBF1",
+    title: "Higher caregiver participation",
+    text: "Conversational input lowers form fatigue, helping families share richer context in less time.",
+    tag: "Access",
   },
   {
-    icon: Globe2,
-    headline: "India-Scale Research",
-    desc: "Building the first structured speech dataset of Indian caregivers aligned with ISAA criteria — a contribution to the field, not just a product.",
-    color: "#1E3A8A",
-    lightBg: "#DBEAFE",
+    icon: Globe,
+    title: "India-context screening evidence",
+    text: "Structured outputs aligned to local language realities can strengthen population-relevant ASD research.",
+    tag: "Research value",
   },
   {
-    icon: BookOpen,
-    headline: "Research Contribution",
-    desc: "Open pathways for peer-reviewed publication, evidence-based policy, and improved outcomes in Indian ASD care.",
-    color: "#0F766E",
-    lightBg: "#CCFBF1",
+    icon: BookOpenText,
+    title: "Translation to policy and practice",
+    text: "Pilot evidence can support publication, clinical protocol design, and public-health integration.",
+    tag: "System impact",
   },
+]
+
+const stats = [
+  { value: "6", label: "ISAA domains operationalized" },
+  { value: "40", label: "Behavioral indicators mapped" },
+  { value: "1", label: "Conversation to explainable output" },
 ]
 
 export default function Impact() {
   return (
-    <section id="impact" className="py-16 px-6 bg-[#F8FAFC]">
-      <div className="max-w-7xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 28 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.7 }}
-          className="mb-10 text-center"
-        >
-          <span className="inline-block text-xs font-bold tracking-[0.2em] uppercase text-[#1E3A8A] bg-[#DBEAFE] px-4 py-1.5 rounded-full">
-            Impact Vision
-          </span>
-          <h2 className="mt-5 text-4xl lg:text-5xl font-bold text-[#1E293B] tracking-tight">
-            Enabling Earlier Intervention,{" "}
-            <br className="hidden sm:block" />
-            <span
-              className="bg-clip-text text-transparent"
-              style={{ backgroundImage: "linear-gradient(135deg, #1E3A8A, #0F766E)" }}
-            >
-              Improving Outcomes
-            </span>
-          </h2>
-          <p className="mt-4 text-[#64748B] max-w-xl mx-auto leading-relaxed">
-            The earlier a child is identified, the more effective the intervention.
-            VAAKYA exists to reduce that critical delay — systematically, and at scale.
-          </p>
-        </motion.div>
+    <section id="impact" className="py-24 sm:py-28">
+      <div className="section-shell">
+        <div className="grid gap-8 lg:grid-cols-[0.92fr_1.08fr]">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-120px" }}
+            transition={{ duration: 0.45 }}
+            className="panel p-6 sm:p-8 lg:sticky lg:top-28 lg:h-fit"
+          >
+            <span className="section-kicker">Impact Outlook</span>
+            <h2 className="mt-5 text-4xl leading-[1.04] text-ink-strong sm:text-5xl lg:text-[3.35rem]">
+              Earlier Signals,
+              <span className="block text-brand">Earlier Support</span>
+            </h2>
+            <p className="mt-5 max-w-xl text-base leading-7 text-ink-body sm:text-lg">
+              The practical goal is simple: reduce delay between caregiver concern and clinically meaningful next steps.
+              Vaakya focuses on that first-mile gap where time is often lost.
+            </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {impacts.map((item, i) => {
-            const Icon = item.icon
-            return (
-              <motion.div
-                key={item.headline}
-                initial={{ opacity: 0, y: 28 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-60px" }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="group relative p-8 rounded-2xl bg-white shadow-card border border-slate-100 hover:shadow-card-hover hover:-translate-y-1 transition-all duration-300 overflow-hidden"
-              >
-                {/* Decorative gradient blob */}
-                <div
-                  className="absolute -top-12 -right-12 w-40 h-40 rounded-full blur-3xl opacity-0 group-hover:opacity-60 transition-opacity duration-500"
-                  style={{ background: item.lightBg }}
-                />
+            <a href="#partnership" className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-brand transition hover:text-brand-deep">
+              Build pilots with us
+              <ArrowUpRight size={16} />
+            </a>
+          </motion.div>
 
-                <div
-                  className="w-12 h-12 rounded-xl flex items-center justify-center mb-5 relative"
-                  style={{ background: item.lightBg }}
+          <div className="space-y-4">
+            {impactTracks.map((item, index) => {
+              const Icon = item.icon
+              return (
+                <motion.article
+                  key={item.title}
+                  initial={{ opacity: 0, x: 22 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, margin: "-80px" }}
+                  transition={{ duration: 0.36, delay: index * 0.06 }}
+                  className="panel-soft p-5 sm:p-6"
                 >
-                  <Icon size={22} style={{ color: item.color }} />
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                      <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-brand shadow-soft">
+                        <Icon size={15} />
+                      </span>
+                      {item.tag}
+                    </span>
+                    <span className="text-xs font-semibold text-ink-muted">0{index + 1}</span>
+                  </div>
+                  <h3 className="text-[1.5rem] leading-tight text-ink-strong">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-ink-body">{item.text}</p>
+                </motion.article>
+              )
+            })}
+
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: 0.25 }}
+              className="panel grid gap-3 p-4 sm:grid-cols-3 sm:p-5"
+            >
+              {stats.map((stat) => (
+                <div key={stat.label} className="rounded-xl border bg-white/70 px-4 py-3" style={{ borderColor: "var(--line-soft)" }}>
+                  <p className="font-display text-3xl leading-none text-ink-strong">{stat.value}</p>
+                  <p className="mt-2 text-xs uppercase tracking-[0.12em] text-ink-muted">{stat.label}</p>
                 </div>
-                <h3 className="relative text-xl font-bold text-[#1E293B] mb-3">{item.headline}</h3>
-                <p className="relative text-[#64748B] leading-relaxed text-sm">{item.desc}</p>
-              </motion.div>
-            )
-          })}
+              ))}
+            </motion.div>
+          </div>
         </div>
       </div>
     </section>
