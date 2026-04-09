@@ -38,17 +38,17 @@ const differentiators = [
 
 export default function Differentiators() {
   return (
-    <section id="differentiators" className="py-24 sm:py-28">
+    <section id="differentiators" className="py-20 sm:py-24">
       <div className="section-shell">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-120px" }}
           transition={{ duration: 0.5 }}
-          className="mb-12"
+          className="mb-10"
         >
           <span className="section-kicker">Why Vaakya</span>
-          <h2 className="section-title mt-5 max-w-3xl">
+          <h2 className="section-title mt-4 max-w-3xl">
             Designed for Trust,
             <span className="block text-brand">Not Just Prediction</span>
           </h2>
@@ -64,7 +64,7 @@ export default function Differentiators() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-80px" }}
                 transition={{ duration: 0.4, delay: index * 0.06 }}
-                className="panel-soft p-5 sm:p-6"
+                className="panel-soft p-5 sm:p-5"
               >
                 <div className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand shadow-soft">
                   <Icon size={18} />

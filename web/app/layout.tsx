@@ -1,14 +1,16 @@
 import type { Metadata } from "next"
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google"
+import { Instrument_Serif, Inter } from "next/font/google"
 import "./globals.css"
 
-const fraunces = Fraunces({
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
+  style: ["normal", "italic"],
+  weight: "400",
 })
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
@@ -41,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${plusJakartaSans.variable}`}>
+    <html lang="en" className={`${instrumentSerif.variable} ${inter.variable}`}>
       <body className="antialiased">{children}</body>
     </html>
   )

@@ -24,18 +24,19 @@ export default function Navbar() {
   }, [])
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-8">
+    <header className="fixed inset-x-0 top-0 z-50 px-5 pt-4 sm:px-6 lg:px-8">
       <div
-        className="mx-auto w-full max-w-7xl rounded-2xl border px-3 sm:px-4"
+        className="mx-auto w-full max-w-6xl overflow-hidden rounded-[var(--radius-xl)] px-4 sm:px-6"
         style={{
-          borderColor: scrolled ? "var(--line-strong)" : "color-mix(in srgb, var(--line-soft) 70%, transparent 30%)",
-          background: scrolled ? "rgba(246, 244, 238, 0.92)" : "rgba(246, 244, 238, 0.78)",
-          backdropFilter: "blur(14px)",
-          boxShadow: scrolled ? "var(--shadow-soft)" : "0 14px 40px -34px rgba(17, 28, 46, 0.35)",
-          transition: "all 220ms ease",
+          border: "1px solid var(--line-soft)",
+          background: scrolled ? "rgba(255, 255, 255, 0.88)" : "rgba(255, 255, 255, 0.62)",
+          backdropFilter: "blur(18px)",
+          WebkitBackdropFilter: "blur(18px)",
+          boxShadow: scrolled ? "var(--shadow-soft)" : "0 8px 32px -16px rgba(17, 28, 46, 0.18)",
+          transition: "all 260ms ease",
         }}
       >
-        <div className="grid h-14 grid-cols-[auto_1fr_auto] items-center gap-3">
+        <div className="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-3">
           <a href="#" className="inline-flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-brand text-sm font-semibold text-white">V</span>
             <span className="font-display text-[1.35rem] leading-none tracking-tight text-ink-strong">Vaakya</span>
@@ -46,7 +47,7 @@ export default function Navbar() {
               <a
                 key={link.href}
                 href={link.href}
-                className="inline-flex h-10 items-center rounded-full px-4 text-[13px] font-semibold text-ink-body transition hover:bg-white hover:text-ink-strong"
+                className="inline-flex h-9 items-center rounded-full px-4 text-[13px] font-semibold text-ink-body transition hover:bg-brand/8 hover:text-ink-strong"
               >
                 {link.label}
               </a>
@@ -54,10 +55,10 @@ export default function Navbar() {
           </nav>
 
           <div className="hidden items-center justify-end gap-2 lg:flex">
-            <a href="/explore" className="btn-secondary h-10 px-4 text-[13px]">
+            <a href="/explore" className="btn-secondary h-9 px-4 text-[13px]">
               Open Assistant
             </a>
-            <a href="#partnership" className="btn-primary h-10 gap-1.5 px-4 text-[13px]">
+            <a href="#partnership" className="btn-primary h-9 gap-1.5 px-4 text-[13px]">
               Contact Team
               <ArrowUpRight size={15} />
             </a>
@@ -67,10 +68,10 @@ export default function Navbar() {
             type="button"
             aria-label="Toggle navigation menu"
             onClick={() => setOpen((prev) => !prev)}
-            className="grid h-10 w-10 place-items-center justify-self-end rounded-full border lg:hidden"
-            style={{ borderColor: "var(--line-strong)", background: "rgba(255, 255, 255, 0.84)" }}
+            className="grid h-9 w-9 place-items-center justify-self-end rounded-full lg:hidden"
+            style={{ border: "1px solid var(--line-soft)", background: "rgba(255, 255, 255, 0.7)" }}
           >
-            {open ? <X size={18} /> : <Menu size={18} />}
+            {open ? <X size={17} /> : <Menu size={17} />}
           </button>
         </div>
       </div>
@@ -78,14 +79,16 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="mx-auto mt-3 w-full max-w-7xl rounded-2xl border p-3 lg:hidden"
+            className="mx-auto mt-2 w-full max-w-6xl overflow-hidden p-4 lg:hidden"
             style={{
-              borderColor: "var(--line-strong)",
-              background: "rgba(246, 244, 238, 0.98)",
+              border: "1px solid var(--line-soft)",
+              borderRadius: "var(--radius-xl)",
+              background: "rgba(255, 255, 255, 0.9)",
+              backdropFilter: "blur(18px)",
               boxShadow: "var(--shadow-soft)",
             }}
           >
@@ -95,7 +98,7 @@ export default function Navbar() {
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="inline-flex h-11 items-center rounded-xl px-4 text-sm font-semibold text-ink-body transition hover:bg-white"
+                  className="inline-flex h-11 items-center rounded-xl px-4 text-sm font-semibold text-ink-body transition hover:bg-brand/8"
                 >
                   {link.label}
                 </a>

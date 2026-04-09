@@ -23,14 +23,14 @@ const linkGroups = [
 
 export default function Footer() {
   return (
-    <footer className="border-t pb-10 pt-16" style={{ borderColor: "var(--line-soft)", background: "rgba(255,255,255,0.42)" }}>
+    <footer className="border-t pb-8 pt-12" style={{ borderColor: "var(--line-soft)", background: "rgba(255,255,255,0.42)" }}>
       <div className="section-shell">
-        <div className="grid gap-10 md:grid-cols-[1.3fr_1fr_1fr]">
+        <div className="grid gap-8 md:grid-cols-[1.3fr_1fr_1fr]">
           <div>
-            <a href="#" className="font-display text-5xl leading-none tracking-tight text-ink-strong">
+            <a href="#" className="font-display text-4xl leading-none tracking-tight text-ink-strong">
               Vaakya
             </a>
-            <p className="mt-4 max-w-md text-sm leading-6 text-ink-body">
+            <p className="mt-3 max-w-md text-sm leading-6 text-ink-body">
               Explainable voice intelligence for early autism screening support, built for caregiver clarity and clinician collaboration.
             </p>
             <div className="mt-5 inline-flex items-center gap-2 rounded-full border bg-white px-3 py-2 text-xs" style={{ borderColor: "var(--line-soft)" }}>
@@ -55,7 +55,7 @@ export default function Footer() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t pt-6 text-xs sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: "var(--line-soft)" }}>
+        <div className="mt-8 flex flex-col gap-3 border-t pt-5 text-xs sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: "var(--line-soft)" }}>
           <p className="text-ink-muted">� {new Date().getFullYear()} Vaakya. All rights reserved.</p>
           <p className="max-w-2xl text-ink-muted">
             Preliminary screening support only. Not a medical diagnosis. Formal clinical evaluation is required.

@@ -38,27 +38,27 @@ const stats = [
 
 export default function Impact() {
   return (
-    <section id="impact" className="py-24 sm:py-28">
+    <section id="impact" className="py-20 sm:py-24">
       <div className="section-shell">
-        <div className="grid gap-8 lg:grid-cols-[0.92fr_1.08fr]">
+        <div className="grid gap-6 lg:grid-cols-[0.92fr_1.08fr]">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-120px" }}
             transition={{ duration: 0.45 }}
-            className="panel p-6 sm:p-8 lg:sticky lg:top-28 lg:h-fit"
+            className="panel p-5 sm:p-7 lg:sticky lg:top-28 lg:h-fit"
           >
             <span className="section-kicker">Impact Outlook</span>
-            <h2 className="mt-5 text-4xl leading-[1.04] text-ink-strong sm:text-5xl lg:text-[3.35rem]">
+            <h2 className="mt-4 text-3xl leading-[1.08] text-ink-strong sm:text-4xl lg:text-[2.8rem]">
               Earlier Signals,
               <span className="block text-brand">Earlier Support</span>
             </h2>
-            <p className="mt-5 max-w-xl text-base leading-7 text-ink-body sm:text-lg">
+            <p className="mt-4 max-w-xl text-[15px] leading-7 text-ink-body sm:text-base">
               The practical goal is simple: reduce delay between caregiver concern and clinically meaningful next steps.
               Vaakya focuses on that first-mile gap where time is often lost.
             </p>
 
-            <a href="#partnership" className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-brand transition hover:text-brand-deep">
+            <a href="#partnership" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-brand transition hover:text-brand-deep">
               Build pilots with us
               <ArrowUpRight size={16} />
             </a>
@@ -74,7 +74,7 @@ export default function Impact() {
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true, margin: "-80px" }}
                   transition={{ duration: 0.36, delay: index * 0.06 }}
-                  className="panel-soft p-5 sm:p-6"
+                  className="panel-soft p-5 sm:p-5"
                 >
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-muted">

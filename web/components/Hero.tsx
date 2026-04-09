@@ -17,12 +17,12 @@ const trustMetrics = [
 
 export default function Hero() {
   return (
-    <section className="relative overflow-hidden pb-24 pt-36 sm:pb-28 sm:pt-40">
+    <section className="relative overflow-hidden pb-20 pt-32 sm:pb-24 sm:pt-36">
       <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh" />
       <div className="pointer-events-none absolute left-1/2 top-12 -z-10 h-[460px] w-[760px] -translate-x-1/2 rounded-full bg-brand/10 blur-[90px]" />
 
       <div className="section-shell">
-        <div className="grid items-start gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="grid items-start gap-8 lg:grid-cols-[1.05fr_0.95fr]">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -32,7 +32,7 @@ export default function Hero() {
               <span className="inline-block h-2 w-2 rounded-full bg-brand animate-pulse-ring" />
               Early Support Intelligence
             </span>
-            <h1 className="section-title mt-6 max-w-3xl">
+            <h1 className="section-title mt-5 max-w-3xl">
               Explainable Autism Screening Support,
               <span className="block text-brand">Designed for Real Caregiver Conversations</span>
             </h1>
@@ -41,7 +41,7 @@ export default function Hero() {
               giving families and clinicians a transparent first layer of screening support.
             </p>
 
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="/explore" className="btn-primary gap-2">
                 Try the Assistant
                 <ArrowRight size={16} />
@@ -51,7 +51,7 @@ export default function Hero() {
               </a>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {trustMetrics.map((item) => (
                 <div key={item.label} className="panel-soft px-4 py-4">
                   <div className="font-display text-2xl text-ink-strong">{item.value}</div>
@@ -65,13 +65,13 @@ export default function Hero() {
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="panel relative overflow-hidden p-6 sm:p-8"
+            className="panel relative overflow-hidden p-5 sm:p-7"
           >
             <div className="absolute right-5 top-5 rounded-full bg-signal-soft px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-signal">
               Research Preview
             </div>
 
-            <div className="mt-10 space-y-4">
+            <div className="mt-8 space-y-4">
               <div className="panel-soft p-4">
                 <div className="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-ink-muted">
                   <AudioLines size={14} className="text-brand" />

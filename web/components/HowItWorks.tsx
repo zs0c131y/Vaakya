@@ -38,17 +38,17 @@ const steps = [
 
 export default function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-24 sm:py-28">
+    <section id="how-it-works" className="py-20 sm:py-24">
       <div className="section-shell">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-120px" }}
           transition={{ duration: 0.5 }}
-          className="mb-12"
+          className="mb-10"
         >
           <span className="section-kicker">Method</span>
-          <h2 className="section-title mt-5 max-w-3xl">
+          <h2 className="section-title mt-4 max-w-3xl">
             A Six-Step Screening Workflow,
             <span className="block text-brand">Built for Explainability at Every Layer</span>
           </h2>

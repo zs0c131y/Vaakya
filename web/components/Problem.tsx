@@ -32,10 +32,10 @@ const problemCards = [
 
 export default function Problem() {
   return (
-    <section id="problem" className="pb-24 pt-8 sm:pb-28">
+    <section id="problem" className="pb-20 pt-6 sm:pb-24">
       <div className="section-shell">
-        <div className="panel p-6 sm:p-10 lg:p-12">
-          <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr]">
+        <div className="panel p-5 sm:p-8 lg:p-10">
+          <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr]">
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -44,7 +44,7 @@ export default function Problem() {
               className="lg:pr-8"
             >
               <span className="section-kicker">Current Gap</span>
-              <h2 className="section-title mt-5 max-w-xl">
+              <h2 className="section-title mt-4 max-w-xl">
                 Families Notice Early,
                 <span className="block text-signal">Systems Respond Late</span>
               </h2>
@@ -52,7 +52,7 @@ export default function Problem() {
                 Parents often report concerns early, but the path to structured evaluation can be slow,
                 language-fragile, and difficult to interpret. Vaakya addresses this first-mile bottleneck.
               </p>
-              <div className="mt-8 rounded-2xl border p-5" style={{ borderColor: "var(--line-soft)", background: "rgba(180, 93, 34, 0.08)" }}>
+              <div className="mt-7 rounded-2xl border p-4" style={{ borderColor: "var(--line-soft)", background: "rgba(180, 93, 34, 0.08)" }}>
                 <p className="text-sm leading-6 text-ink-strong">
                   Objective: shorten time-to-structured-observation while maintaining transparency and
                   clinician-aligned language.

@@ -37,7 +37,7 @@ html {
 }
 
 body {
-  font-family: var(--font-sans), "Trebuchet MS", sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   color: var(--ink-body);
   background: radial-gradient(circle at 10% -10%, #f8fbff 0%, transparent 32%),
     radial-gradient(circle at 95% 10%, #f4ede2 0%, transparent 36%),
@@ -45,7 +45,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
 a {
@@ -59,8 +59,8 @@ h4,
 h5,
 h6 {
   color: var(--ink-strong);
-  font-family: var(--font-display), "Times New Roman", serif;
-  font-weight: 500;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
   text-wrap: balance;
 }
 
@@ -98,7 +98,7 @@ p {
 
 @layer components {
   .section-shell {
-    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12;
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-7 lg:px-10;
   }
 
   .section-kicker {
@@ -109,11 +109,11 @@ p {
   }
 
   .section-title {
-    @apply text-4xl leading-[1.05] sm:text-5xl lg:text-6xl;
+    @apply text-3xl leading-[1.08] sm:text-4xl lg:text-5xl;
   }
 
   .section-lead {
-    @apply mt-5 max-w-2xl text-base leading-7 sm:text-lg;
+    @apply mt-4 max-w-2xl text-[15px] leading-7 sm:text-base;
     color: var(--ink-body);
   }
 

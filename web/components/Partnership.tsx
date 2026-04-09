@@ -23,21 +23,21 @@ const collaborations = [
 
 export default function Partnership() {
   return (
-    <section id="partnership" className="pb-24 pt-20 sm:pb-28 sm:pt-24">
+    <section id="partnership" className="pb-20 pt-16 sm:pb-24 sm:pt-20">
       <div className="section-shell">
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-120px" }}
           transition={{ duration: 0.45 }}
-          className="mb-10"
+          className="mb-8"
         >
           <span className="section-kicker">Partnerships</span>
-          <h2 className="mt-5 text-4xl leading-[1.05] text-ink-strong sm:text-5xl lg:text-[3.2rem]">
+          <h2 className="mt-4 text-3xl leading-[1.08] text-ink-strong sm:text-4xl lg:text-[2.8rem]">
             Build Responsible Screening
             <span className="block text-brand">Infrastructure With Us</span>
           </h2>
-          <p className="mt-5 max-w-2xl text-base leading-7 text-ink-body sm:text-lg">
+          <p className="mt-4 max-w-2xl text-[15px] leading-7 text-ink-body sm:text-base">
             We are looking for institutions that want to co-design ethical, explainable, and clinically useful screening workflows.
           </p>
         </motion.div>
@@ -52,7 +52,7 @@ export default function Partnership() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-70px" }}
                 transition={{ duration: 0.34, delay: index * 0.07 }}
-                className="panel-soft p-5 sm:p-6"
+                className="panel-soft p-5 sm:p-5"
               >
                 <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand shadow-soft">
                   <Icon size={17} />
@@ -69,7 +69,7 @@ export default function Partnership() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-70px" }}
           transition={{ duration: 0.4, delay: 0.2 }}
-          className="panel mt-6 grid gap-7 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center"
+          className="panel mt-5 grid gap-6 p-6 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-center"
         >
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.13em] text-ink-muted">Primary contact</p>
