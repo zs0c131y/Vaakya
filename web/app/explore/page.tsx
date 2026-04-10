@@ -2,19 +2,15 @@
 
 import Link from "next/link"
 import { startTransition, useCallback, useEffect, useRef, useState } from "react"
-import { ArrowLeft, Mic, PanelLeftClose, PanelLeftOpen, Pencil, Play, Plus, Send, Sparkles, Square, Trash2 } from "lucide-react"
+import ReactMarkdown from "react-markdown"
+import { AlertCircle, Mic, PanelLeftClose, PanelLeftOpen, Pencil, Plus, RefreshCw, Send, Sparkles, Square, Trash2 } from "lucide-react"
 
 type Message = {
   id: string
   role: "user" | "ai"
-  type: "text" | "audio"
+  type: "text"
   content: string
-  audioUrl?: string
-  status?: "streaming" | "done"
-  latency?: {
-    firstTokenMs?: number
-    totalMs?: number
-  }
+  status?: "streaming" | "done" | "error"
 }
 
 type Chat = {
@@ -23,6 +19,9 @@ type Chat = {
   messages: Message[]
   createdAt: number
 }
+
+const STORAGE_KEY = "vaakya-chats"
+const ACTIVE_KEY = "vaakya-active"
 
 const starterPrompts = [
   "My child avoids eye contact with strangers.",
@@ -43,7 +42,32 @@ const WELCOME_MESSAGE: Message = {
   content: "Hey there! Tell me what you've noticed about your child's behavior and I'll help you make sense of it.",
 }
 
+const isServer = typeof window === "undefined"
+
+function loadChats(): Chat[] {
+  if (isServer) return [{ id: createId(), title: "New screening", messages: [{ ...WELCOME_MESSAGE, id: createId() }], createdAt: Date.now() }]
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed) || parsed.length === 0) return []
+    return parsed
+  } catch {
+    return []
+  }
+}
+
+function loadActiveId(): string | null {
+  if (isServer) return null
+  try {
+    return localStorage.getItem(ACTIVE_KEY)
+  } catch {
+    return null
+  }
+}
+
 export default function ExplorePage() {
+  const [mounted, setMounted] = useState(false)
   const [inputText, setInputText] = useState("")
   const [isRecording, setIsRecording] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -52,10 +76,8 @@ export default function ExplorePage() {
   const [renamingChatId, setRenamingChatId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState("")
 
-  const [chats, setChats] = useState<Chat[]>([
-    { id: createId(), title: "New screening", messages: [{ ...WELCOME_MESSAGE, id: createId() }], createdAt: Date.now() },
-  ])
-  const [activeChatId, setActiveChatId] = useState(chats[0].id)
+  const [chats, setChats] = useState<Chat[]>([])
+  const [activeChatId, setActiveChatId] = useState<string>("")
 
   const activeChat = chats.find((c) => c.id === activeChatId) ?? chats[0]
   const messages = activeChat?.messages ?? []
@@ -68,13 +90,46 @@ export default function ExplorePage() {
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const titleGeneratedRef = useRef<Set<string>>(new Set())
 
   const scrollToBottom = () => {
     bottomRef.current?.scrollIntoView({ block: "end" })
   }
 
   useEffect(() => {
-    inputRef.current?.focus()
+    const stored = loadChats()
+    const storedId = loadActiveId()
+    if (stored.length > 0) {
+      setChats(stored)
+      const isValid = stored.some((c) => c.id === storedId)
+      setActiveChatId(isValid && storedId ? storedId : stored[0].id)
+    } else {
+      const fresh: Chat = { id: createId(), title: "New screening", messages: [{ ...WELCOME_MESSAGE, id: createId() }], createdAt: Date.now() }
+      setChats([fresh])
+      setActiveChatId(fresh.id)
+    }
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (!mounted) return
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(chats))
+    } catch { /* quota exceeded */ }
+  }, [chats, mounted])
+
+  useEffect(() => {
+    if (!mounted || !activeChatId) return
+    try {
+      localStorage.setItem(ACTIVE_KEY, activeChatId)
+    } catch { /* quota exceeded */ }
+  }, [activeChatId, mounted])
+
+  useEffect(() => {
+    if (mounted) inputRef.current?.focus()
+  }, [mounted])
+
+  useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current)
     }
@@ -93,40 +148,57 @@ export default function ExplorePage() {
     setChats((prev) => prev.map((c) => (c.id === chatId ? updater(c) : c)))
   }, [])
 
-  const appendAiChunk = useCallback((chatId: string, msgId: string, chunk: string, firstTokenMs?: number) => {
+  const appendAiChunk = useCallback((chatId: string, msgId: string, chunk: string) => {
     startTransition(() => {
       updateChat(chatId, (c) => ({
         ...c,
         messages: c.messages.map((m) =>
           m.id === msgId
-            ? { ...m, status: "streaming" as const, content: m.content + chunk, latency: { ...m.latency, firstTokenMs: m.latency?.firstTokenMs ?? firstTokenMs } }
+            ? { ...m, status: "streaming" as const, content: m.content + chunk }
             : m,
         ),
       }))
     })
   }, [updateChat])
 
-  const finishAiMessage = useCallback((chatId: string, msgId: string, latency?: Message["latency"]) => {
+  const finishAiMessage = useCallback((chatId: string, msgId: string) => {
     startTransition(() => {
       updateChat(chatId, (c) => ({
         ...c,
         messages: c.messages.map((m) =>
-          m.id === msgId ? { ...m, status: "done" as const, latency: { ...m.latency, ...latency } } : m,
+          m.id === msgId ? { ...m, status: "done" as const } : m,
         ),
       }))
     })
   }, [updateChat])
 
-  const failAiMessage = useCallback((chatId: string, msgId: string, content: string, latency?: Message["latency"]) => {
+  const failAiMessage = useCallback((chatId: string, msgId: string, content: string) => {
     startTransition(() => {
       updateChat(chatId, (c) => ({
         ...c,
         messages: c.messages.map((m) =>
-          m.id === msgId ? { ...m, status: "done" as const, content: m.content || content, latency: { ...m.latency, ...latency } } : m,
+          m.id === msgId ? { ...m, status: "error" as const, content: m.content || content } : m,
         ),
       }))
     })
   }, [updateChat])
+
+  const generateTitle = useCallback(async (chatId: string, userText: string, aiText: string) => {
+    if (titleGeneratedRef.current.has(chatId)) return
+    titleGeneratedRef.current.add(chatId)
+    try {
+      const res = await fetch("/api/chat/title", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firstMessage: userText, firstReply: aiText }),
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      if (data.title && data.title !== "New screening") {
+        setChats((prev) => prev.map((c) => (c.id === chatId ? { ...c, title: data.title } : c)))
+      }
+    } catch { /* non-critical */ }
+  }, [])
 
   const createNewChat = () => {
     const newChat: Chat = {
@@ -182,22 +254,20 @@ export default function ExplorePage() {
     inputRef.current?.focus()
   }
 
-  const handleSend = async () => {
-    if (!inputText.trim() || isLoading) return
+  const handleSend = async (overrideText?: string) => {
+    const text = (overrideText ?? inputText).trim()
+    if (!text || isLoading) return
 
-    const userText = inputText.trim()
-    const requestStartedAt = performance.now()
-    let firstTokenMs: number | undefined
     const chatId = activeChatId
     const userMessageId = createId()
     const aiMessageId = createId()
 
-    const userMessage: Message = { id: userMessageId, role: "user", type: "text", content: userText, status: "done" }
-    const aiMessage: Message = { id: aiMessageId, role: "ai", type: "text", content: "", status: "streaming", latency: {} }
+    const userMessage: Message = { id: userMessageId, role: "user", type: "text", content: text, status: "done" }
+    const aiMessage: Message = { id: aiMessageId, role: "ai", type: "text", content: "", status: "streaming" }
 
     updateChat(chatId, (c) => {
-      const title = c.messages.some((m) => m.role === "user") ? c.title : userText.slice(0, 40) + (userText.length > 40 ? "..." : "")
-      return { ...c, title, messages: [...c.messages, userMessage, aiMessage] }
+      const isFirstUserMsg = !c.messages.some((m) => m.role === "user")
+      return { ...c, title: isFirstUserMsg ? text.slice(0, 40) + (text.length > 40 ? "..." : "") : c.title, messages: [...c.messages, userMessage, aiMessage] }
     })
 
     setInputText("")
@@ -212,7 +282,7 @@ export default function ExplorePage() {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
         cache: "no-store",
-        body: JSON.stringify({ message: userText, history }),
+        body: JSON.stringify({ message: text, history }),
       })
 
       if (!res.ok) {
@@ -226,6 +296,9 @@ export default function ExplorePage() {
       let buffer = ""
       const readTimeout = setTimeout(() => { reader.cancel().catch(() => {}) }, 150000)
 
+      let fullContent = ""
+      const isFirstExchange = !messages.some((m) => m.role === "user")
+
       const processPayload = (rawPayload: string) => {
         const payload = rawPayload.trim()
         if (!payload || payload === "[DONE]") return
@@ -233,11 +306,9 @@ export default function ExplorePage() {
           const parsed = JSON.parse(payload)
           const chunk = parsed.message?.content
           if (!chunk) return
-          if (firstTokenMs === undefined) {
-            firstTokenMs = performance.now() - requestStartedAt
-            setIsLoading(false)
-          }
-          appendAiChunk(chatId, aiMessageId, chunk, firstTokenMs)
+          fullContent += chunk
+          setIsLoading(false)
+          appendAiChunk(chatId, aiMessageId, chunk)
         } catch (error) {
           console.warn("Error parsing stream chunk", error, payload)
         }
@@ -271,13 +342,109 @@ export default function ExplorePage() {
         clearTimeout(readTimeout)
       }
 
-      finishAiMessage(chatId, aiMessageId, { firstTokenMs, totalMs: performance.now() - requestStartedAt })
+      finishAiMessage(chatId, aiMessageId)
+
+      if (isFirstExchange && fullContent) {
+        generateTitle(chatId, text, fullContent)
+      }
     } catch (err: any) {
-      failAiMessage(chatId, aiMessageId, err.message || "Cannot reach the Vaakya engine. Please try again.", { firstTokenMs, totalMs: performance.now() - requestStartedAt })
+      failAiMessage(chatId, aiMessageId, err.message || "Cannot reach the Vaakya engine. Please try again.")
     } finally {
       setIsLoading(false)
       inputRef.current?.focus()
     }
+  }
+
+  const handleRetry = (messageId: string) => {
+    const chat = chats.find((c) => c.id === activeChatId)
+    if (!chat) return
+    const msgIndex = chat.messages.findIndex((m) => m.id === messageId)
+    if (msgIndex < 1) return
+    const userMsg = chat.messages[msgIndex - 1]
+    if (!userMsg || userMsg.role !== "user") return
+
+    updateChat(activeChatId, (c) => ({
+      ...c,
+      messages: c.messages.map((m) =>
+        m.id === messageId ? { ...m, status: "streaming" as const, content: "" } : m,
+      ),
+    }))
+
+    setIsLoading(true)
+
+    const history = messages
+      .filter((m) => m.status === "done" && m.type === "text" && m.id !== messageId)
+      .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
+
+    const aiMessageId = messageId
+
+    fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+      cache: "no-store",
+      body: JSON.stringify({ message: userMsg.content, history }),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}))
+          throw new Error(errorData.error || "Network error")
+        }
+        if (!res.body) throw new Error("No response body")
+
+        const reader = res.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ""
+        const readTimeout = setTimeout(() => { reader.cancel().catch(() => {}) }, 150000)
+
+        const processPayload = (rawPayload: string) => {
+          const payload = rawPayload.trim()
+          if (!payload || payload === "[DONE]") return
+          try {
+            const parsed = JSON.parse(payload)
+            const chunk = parsed.message?.content
+            if (!chunk) return
+            setIsLoading(false)
+            appendAiChunk(activeChatId, aiMessageId, chunk)
+          } catch {}
+        }
+
+        const processEventBlock = (block: string) => {
+          const trimmed = block.trim()
+          if (!trimmed) return
+          if (trimmed.includes("data:")) {
+            const payload = trimmed.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n")
+            processPayload(payload)
+            return
+          }
+          trimmed.split("\n").map((l) => l.trim()).filter(Boolean).forEach(processPayload)
+        }
+
+        try {
+          while (true) {
+            const { value, done } = await reader.read()
+            if (done) break
+            if (!value) continue
+            buffer += decoder.decode(value, { stream: true })
+            const events = buffer.split("\n\n")
+            buffer = events.pop() || ""
+            events.forEach(processEventBlock)
+          }
+          const tail = decoder.decode()
+          if (tail) buffer += tail
+          if (buffer.trim()) processEventBlock(buffer)
+        } finally {
+          clearTimeout(readTimeout)
+        }
+
+        finishAiMessage(activeChatId, aiMessageId)
+      })
+      .catch(() => {
+        failAiMessage(activeChatId, aiMessageId, "Cannot reach the Vaakya engine. Please try again.")
+      })
+      .finally(() => {
+        setIsLoading(false)
+        inputRef.current?.focus()
+      })
   }
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -290,12 +457,6 @@ export default function ExplorePage() {
     return `${m}:${s < 10 ? "0" : ""}${s}`
   }
 
-  const formatLatency = (ms?: number) => {
-    if (typeof ms !== "number") return ""
-    if (ms < 1000) return `${Math.round(ms)}ms`
-    return `${(ms / 1000).toFixed(1)}s`
-  }
-
   const startRecording = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -303,19 +464,126 @@ export default function ExplorePage() {
       mediaRecorderRef.current = recorder
       audioChunksRef.current = []
       recorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunksRef.current.push(e.data) }
-      recorder.onstop = () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" })
-        const audioUrl = URL.createObjectURL(audioBlob)
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" })
         const chatId = activeChatId
+        const userMsgId = createId()
+        const aiMsgId = createId()
+
         updateChat(chatId, (c) => ({
           ...c,
           messages: [
             ...c.messages,
-            { id: createId(), role: "user" as const, type: "audio" as const, content: "Audio recording", audioUrl, status: "done" as const },
-            { id: createId(), role: "ai" as const, type: "text" as const, status: "done" as const, content: "Audio captured. Voice transcription isn't connected yet — type your observation for ISAA mapping." },
+            { id: userMsgId, role: "user" as const, type: "text" as const, content: "Transcribing voice...", status: "streaming" as const },
+            { id: aiMsgId, role: "ai" as const, type: "text" as const, content: "", status: "streaming" as const },
           ],
         }))
+
         stream.getTracks().forEach((track) => track.stop())
+
+        try {
+          const form = new FormData()
+          form.append("file", audioBlob, "recording.webm")
+          const transcribeRes = await fetch("/api/chat/transcribe", { method: "POST", body: form })
+          const transcribeData = await transcribeRes.json()
+
+          if (!transcribeRes.ok || !transcribeData.text) {
+            const errorMsg = transcribeData.error || "Could not transcribe audio. Please try again or type your message."
+            updateChat(chatId, (c) => ({
+              ...c,
+              messages: c.messages.map((m) =>
+                m.id === userMsgId ? { ...m, content: errorMsg, status: "error" as const } : m,
+              ).filter((m) => m.id !== aiMsgId),
+            }))
+            return
+          }
+
+          const transcribedText = transcribeData.text
+          updateChat(chatId, (c) => ({
+            ...c,
+            messages: c.messages.map((m) =>
+              m.id === userMsgId ? { ...m, content: transcribedText, status: "done" as const } : m,
+            ),
+          }))
+
+          const history = messages
+            .filter((m) => m.status === "done" && m.type === "text")
+            .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
+
+          const chatRes = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+            cache: "no-store",
+            body: JSON.stringify({ message: transcribedText, history }),
+          })
+
+          if (!chatRes.ok) {
+            const errData = await chatRes.json().catch(() => ({}))
+            throw new Error(errData.error || "Network error")
+          }
+          if (!chatRes.body) throw new Error("No response body")
+
+          const reader = chatRes.body.getReader()
+          const decoder = new TextDecoder()
+          let buffer = ""
+          const readTimeout = setTimeout(() => { reader.cancel().catch(() => {}) }, 150000)
+          let fullAiContent = ""
+          const isFirstExchange = !messages.some((m) => m.role === "user")
+
+          const processPayload = (rawPayload: string) => {
+            const payload = rawPayload.trim()
+            if (!payload || payload === "[DONE]") return
+            try {
+              const parsed = JSON.parse(payload)
+              const chunk = parsed.message?.content
+              if (!chunk) return
+              fullAiContent += chunk
+              appendAiChunk(chatId, aiMsgId, chunk)
+            } catch {}
+          }
+
+          const processEventBlock = (block: string) => {
+            const trimmed = block.trim()
+            if (!trimmed) return
+            if (trimmed.includes("data:")) {
+              const payload = trimmed.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n")
+              processPayload(payload)
+              return
+            }
+            trimmed.split("\n").map((l) => l.trim()).filter(Boolean).forEach(processPayload)
+          }
+
+          try {
+            while (true) {
+              const { value, done } = await reader.read()
+              if (done) break
+              if (!value) continue
+              buffer += decoder.decode(value, { stream: true })
+              const events = buffer.split("\n\n")
+              buffer = events.pop() || ""
+              events.forEach(processEventBlock)
+            }
+            const tail = decoder.decode()
+            if (tail) buffer += tail
+            if (buffer.trim()) processEventBlock(buffer)
+          } finally {
+            clearTimeout(readTimeout)
+          }
+
+          finishAiMessage(chatId, aiMsgId)
+
+          if (isFirstExchange && fullAiContent) {
+            generateTitle(chatId, transcribedText, fullAiContent)
+          }
+        } catch (err: any) {
+          failAiMessage(chatId, aiMsgId, err.message || "Failed to get a response. Please try again.")
+          updateChat(chatId, (c) => ({
+            ...c,
+            messages: c.messages.map((m) =>
+              m.id === userMsgId && m.status === "streaming" ? { ...m, status: "done" as const } : m,
+            ),
+          }))
+        }
       }
       recorder.start()
       setIsRecording(true)
@@ -335,19 +603,29 @@ export default function ExplorePage() {
   }
 
   const toggleRecording = () => { isRecording ? stopRecording() : startRecording() }
-  const playAudio = (url?: string) => { if (url) new Audio(url).play() }
   const handlePromptSelect = (prompt: string) => { setInputText(prompt); window.requestAnimationFrame(() => inputRef.current?.focus()) }
+
+  if (!mounted) {
+    return (
+      <div className="relative flex h-[100dvh] items-center justify-center bg-canvas text-ink-muted">
+        <div className="flex items-center gap-2">
+          <Sparkles size={18} className="animate-pulse text-brand" />
+          <span className="text-sm">Loading...</span>
+        </div>
+      </div>
+    )
+  }
+
+  const retryableMessageIndex = messages.findIndex((m) => m.status === "error" && m.role === "ai")
 
   return (
     <div className="relative flex h-[100dvh] bg-canvas text-ink-body">
       <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh opacity-30" />
 
-      {/* Sidebar overlay (mobile) */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-40 bg-ink-strong/30 lg:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r transition-transform duration-200 lg:relative lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
@@ -439,9 +717,7 @@ export default function ExplorePage() {
         </div>
       </aside>
 
-      {/* Main chat area */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Header */}
         <header
           className="sticky top-0 z-20 flex shrink-0 items-center gap-2 border-b px-3 py-2"
           style={{
@@ -471,7 +747,6 @@ export default function ExplorePage() {
           </div>
         </header>
 
-        {/* Messages */}
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-28 pt-4 sm:px-6">
           <div className="mx-auto w-full max-w-2xl">
             {!hasUserMessages && (
@@ -497,41 +772,53 @@ export default function ExplorePage() {
             )}
 
             <div className="space-y-3">
-              {messages.map((message) => (
+              {messages.map((message, index) => (
                 <article key={message.id} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
                   <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 sm:max-w-[80%] ${message.role === "user" ? "rounded-br-md" : "rounded-bl-md"}`}
+                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 sm:max-w-[80%] ${
+                      message.status === "error" ? "rounded-bl-md" : message.role === "user" ? "rounded-br-md" : "rounded-bl-md"
+                    }`}
                     style={
-                      message.role === "user"
-                        ? { background: "linear-gradient(135deg, #0e6b64 0%, #0a4f4a 100%)", color: "#effaf8" }
-                        : { background: "rgba(255, 255, 255, 0.85)", border: "1px solid var(--line-soft)" }
+                      message.status === "error"
+                        ? { background: "rgba(254, 242, 242, 0.95)", border: "1px solid rgba(185, 28, 28, 0.3)" }
+                        : message.role === "user"
+                          ? { background: "linear-gradient(135deg, #0e6b64 0%, #0a4f4a 100%)", color: "#effaf8" }
+                          : { background: "rgba(255, 255, 255, 0.85)", border: "1px solid var(--line-soft)" }
                     }
                   >
-                    {message.role === "ai" && (
+                    {message.role === "ai" && message.status !== "error" && (
                       <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                         <Sparkles size={10} className="text-brand" />
                         Vaakya
                         {message.status === "streaming" && <span className="ml-1 text-brand">Streaming</span>}
-                        {message.status === "done" && message.latency?.firstTokenMs && <span className="ml-1">{formatLatency(message.latency.firstTokenMs)}</span>}
                       </div>
                     )}
 
-                    {message.type === "text" ? (
-                      <div className="whitespace-pre-wrap text-[14px] leading-[1.65]">
-                        {message.content || (message.status === "streaming" ? "Thinking..." : "")}
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2.5">
+{message.status === "error" ? (
+                      <div>
+                        <div className="mb-2 flex items-start gap-2 text-sm leading-6 text-red-800">
+                          <AlertCircle size={15} className="mt-0.5 shrink-0 text-red-500" />
+                          <span>{message.content || "Something went wrong."}</span>
+                        </div>
                         <button
                           type="button"
-                          aria-label="Play audio"
-                          onClick={() => playAudio(message.audioUrl)}
-                          className="grid h-8 w-8 place-items-center rounded-full border bg-white/80 text-ink-strong transition hover:bg-white"
-                          style={{ borderColor: "var(--line-soft)" }}
+                          onClick={() => handleRetry(message.id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-50"
                         >
-                          <Play size={13} fill="currentColor" className="ml-0.5" />
+                          <RefreshCw size={12} />
+                          Retry
                         </button>
-                        <span className="text-sm">Play recording</span>
+                      </div>
+                    ) : message.role === "ai" ? (
+                      <div className="prose-sm text-[14px] leading-[1.65] [&_p]:my-1.5 [&_ul]:my-1.5 [&_ol]:my-1.5 [&_li]:my-0.5 [&_strong]:text-ink-strong [&_em]:text-ink-body">
+                        <ReactMarkdown>{message.content || (message.status === "streaming" ? "" : "")}</ReactMarkdown>
+                        {message.status === "streaming" && !message.content && (
+                          <span className="text-ink-muted">Thinking...</span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="whitespace-pre-wrap text-[14px] leading-[1.65]">
+                        {message.content}
                       </div>
                     )}
                   </div>
@@ -543,7 +830,6 @@ export default function ExplorePage() {
           </div>
         </div>
 
-        {/* Input area */}
         <footer
           className="fixed bottom-0 right-0 z-30 lg:relative"
           style={{
@@ -594,7 +880,7 @@ export default function ExplorePage() {
 
               <button
                 type="button"
-                onClick={handleSend}
+                onClick={() => handleSend()}
                 disabled={!canSend}
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-white transition"
                 style={{
