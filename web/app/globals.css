@@ -3,27 +3,27 @@
 @tailwind utilities;
 
 :root {
-  --bg-canvas: #f6f4ee;
+  --bg-canvas: #f5f3ed;
   --bg-elevated: #ffffff;
   --bg-muted: #ece8dd;
   --ink-strong: #172030;
   --ink-body: #3e495c;
   --ink-muted: #6d7788;
-  --line-soft: rgba(23, 32, 48, 0.14);
+  --line-soft: rgba(23, 32, 48, 0.12);
   --line-strong: rgba(23, 32, 48, 0.26);
   --brand: #0e6b64;
   --brand-deep: #0a4f4a;
+  --brand-light: #d7ebe8;
   --signal: #b45d22;
   --signal-soft: #f4e4cf;
   --ok: #166534;
   --radius-xl: 28px;
   --radius-lg: 18px;
-  --shadow-soft: 0 24px 80px -40px rgba(17, 28, 46, 0.25);
+  --shadow-soft: 0 24px 80px -40px rgba(17, 28, 46, 0.2);
+  --shadow-panel: 0 8px 40px -16px rgba(17, 28, 46, 0.14);
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html,
 body {
@@ -32,25 +32,19 @@ body {
   min-height: 100%;
 }
 
-html {
-  scroll-behavior: smooth;
-}
+html { scroll-behavior: smooth; }
 
 body {
   font-family: var(--font-sans), system-ui, sans-serif;
   color: var(--ink-body);
-  background: radial-gradient(circle at 10% -10%, #f8fbff 0%, transparent 32%),
-    radial-gradient(circle at 95% 10%, #f4ede2 0%, transparent 36%),
-    var(--bg-canvas);
+  background: var(--bg-canvas);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
   line-height: 1.6;
 }
 
-a {
-  color: inherit;
-}
+a { color: inherit; }
 
 h1,
 h2,
@@ -64,9 +58,7 @@ h6 {
   text-wrap: balance;
 }
 
-p {
-  text-wrap: pretty;
-}
+p { text-wrap: pretty; }
 
 ::selection {
   background: #cde9e7;
@@ -78,29 +70,22 @@ p {
   outline-offset: 2px;
 }
 
-::-webkit-scrollbar {
-  width: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(23, 32, 48, 0.3);
+  background: rgba(23, 32, 48, 0.18);
   border-radius: 999px;
-  border: 2px solid rgba(246, 244, 238, 0.9);
+  border: 2px solid var(--bg-canvas);
 }
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(23, 32, 48, 0.45);
-}
+::-webkit-scrollbar-thumb:hover { background: rgba(23, 32, 48, 0.32); }
 
 @layer components {
+  /* ─── Layout ─────────────────────────────── */
   .section-shell {
     @apply mx-auto w-full max-w-6xl px-5 sm:px-7 lg:px-10;
   }
 
+  /* ─── Kickers ────────────────────────────── */
   .section-kicker {
     @apply inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em];
     border-color: var(--line-soft);
@@ -108,6 +93,14 @@ p {
     background: rgba(255, 255, 255, 0.72);
   }
 
+  .section-kicker-dark {
+    @apply inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em];
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #6ee7b7;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  /* ─── Typography ─────────────────────────── */
   .section-title {
     @apply text-3xl leading-[1.08] sm:text-4xl lg:text-5xl;
   }
@@ -117,6 +110,21 @@ p {
     color: var(--ink-body);
   }
 
+  .text-gradient-brand {
+    background: linear-gradient(135deg, var(--brand) 0%, #22c9b5 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .text-gradient-hero {
+    background: linear-gradient(130deg, #6ee7b7 0%, #22d3bb 55%, #0e9587 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ─── Panels (light) ─────────────────────── */
   .panel {
     background: color-mix(in srgb, var(--bg-elevated) 88%, #f5f8fc 12%);
     border: 1px solid var(--line-soft);
@@ -128,18 +136,39 @@ p {
     background: color-mix(in srgb, var(--bg-elevated) 78%, var(--bg-muted) 22%);
     border: 1px solid var(--line-soft);
     border-radius: var(--radius-lg);
+    transition: box-shadow 0.22s ease, transform 0.22s ease;
   }
 
+  .panel-soft:hover {
+    box-shadow: 0 8px 32px -10px rgba(17, 28, 46, 0.16);
+    transform: translateY(-2px);
+  }
+
+  /* ─── Panels (dark) ──────────────────────── */
+  .panel-dark {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-xl);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .panel-dark-soft {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-lg);
+  }
+
+  /* ─── Buttons (light context) ────────────── */
   .btn-primary {
     @apply inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-semibold transition;
     background: linear-gradient(135deg, var(--brand) 0%, var(--brand-deep) 100%);
     color: #f6fffe;
     box-shadow: 0 14px 28px -18px rgba(10, 79, 74, 0.55);
   }
-
   .btn-primary:hover {
     transform: translateY(-1px);
-    box-shadow: 0 18px 28px -18px rgba(10, 79, 74, 0.7);
+    box-shadow: 0 18px 32px -18px rgba(10, 79, 74, 0.7);
   }
 
   .btn-secondary {
@@ -148,67 +177,78 @@ p {
     color: var(--ink-strong);
     background: rgba(255, 255, 255, 0.7);
   }
-
   .btn-secondary:hover {
     transform: translateY(-1px);
     border-color: color-mix(in srgb, var(--brand) 35%, var(--line-strong) 65%);
     background: rgba(255, 255, 255, 0.95);
   }
 
+  /* ─── Buttons (dark/hero context) ───────── */
+  .btn-hero-primary {
+    @apply inline-flex h-12 items-center justify-center rounded-full px-6 text-sm font-semibold transition;
+    background: linear-gradient(135deg, #0e7a72 0%, #22c9b5 100%);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(34, 201, 181, 0.25), 0 16px 40px -12px rgba(14, 107, 100, 0.65);
+  }
+  .btn-hero-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 1px rgba(34, 201, 181, 0.4), 0 20px 44px -12px rgba(14, 107, 100, 0.75);
+  }
+
+  .btn-hero-secondary {
+    @apply inline-flex h-12 items-center justify-center rounded-full border px-6 text-sm font-semibold transition;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.75);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .btn-hero-secondary:hover {
+    transform: translateY(-1px);
+    border-color: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+  }
+
+  /* ─── Misc utilities ─────────────────────── */
   .dot-grid {
-    background-image: radial-gradient(circle at 1px 1px, rgba(24, 34, 51, 0.09) 1px, transparent 0);
-    background-size: 20px 20px;
+    background-image: radial-gradient(circle at 1px 1px, rgba(24, 34, 51, 0.08) 1px, transparent 0);
+    background-size: 22px 22px;
+  }
+
+  .step-number {
+    @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white;
+    background: linear-gradient(135deg, var(--brand) 0%, var(--brand-deep) 100%);
+    box-shadow: 0 4px 12px -4px rgba(10, 79, 74, 0.45);
+  }
+
+  .tag {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em];
+    border-color: color-mix(in srgb, var(--brand) 25%, transparent 75%);
+    color: var(--brand);
+    background: color-mix(in srgb, var(--brand) 8%, transparent 92%);
   }
 }
 
+/* ─── Prose ──────────────────────────────────── */
 .prose-sm {
   color: var(--ink-body);
   font-size: 14px;
   line-height: 1.65;
 }
-
-.prose-sm p {
-  margin: 0;
-}
-
-.prose-sm p + p {
-  margin-top: 0.5em;
-}
-
+.prose-sm p { margin: 0; }
+.prose-sm p + p { margin-top: 0.5em; }
 .prose-sm ul,
-.prose-sm ol {
-  margin: 0.5em 0;
-  padding-left: 1.25em;
-}
-
-.prose-sm ul {
-  list-style-type: disc;
-}
-
-.prose-sm ol {
-  list-style-type: decimal;
-}
-
-.prose-sm li {
-  margin: 0.15em 0;
-}
-
-.prose-sm strong {
-  font-weight: 600;
-  color: var(--ink-strong);
-}
-
-.prose-sm em {
-  font-style: italic;
-}
-
+.prose-sm ol { margin: 0.5em 0; padding-left: 1.25em; }
+.prose-sm ul { list-style-type: disc; }
+.prose-sm ol { list-style-type: decimal; }
+.prose-sm li { margin: 0.15em 0; }
+.prose-sm strong { font-weight: 600; color: var(--ink-strong); }
+.prose-sm em { font-style: italic; }
 .prose-sm code {
   font-size: 13px;
   background: var(--bg-muted);
   border-radius: 4px;
   padding: 0.1em 0.35em;
 }
-
 .prose-sm blockquote {
   border-left: 3px solid var(--brand);
   padding-left: 0.75em;

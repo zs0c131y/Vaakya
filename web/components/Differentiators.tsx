@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Brain, Globe2, LockKeyhole, MessageCircleHeart, Microscope, Stethoscope } from "lucide-react"
+import { ArrowRight, Brain, Globe2, LockKeyhole, MessageCircleHeart, Microscope, Stethoscope } from "lucide-react"
 
 const differentiators = [
   {
@@ -17,12 +17,12 @@ const differentiators = [
   {
     icon: Microscope,
     title: "Explainability as default",
-    copy: "Every response carries structured rationale that can be reviewed during clinical follow-up.",
+    copy: "Every response carries structured rationale reviewable during clinical follow-up.",
   },
   {
     icon: Globe2,
     title: "India-context language awareness",
-    copy: "Designed around multilingual and code-switched caregiver speech patterns.",
+    copy: "Designed around multilingual and code-switched caregiver speech patterns across all regions.",
   },
   {
     icon: LockKeyhole,
@@ -32,48 +32,69 @@ const differentiators = [
   {
     icon: Stethoscope,
     title: "Validation-oriented roadmap",
-    copy: "Built for pilot rigor and medical collaboration before broad deployment.",
+    copy: "Built for pilot rigor and medical collaboration before any broad deployment.",
   },
 ]
 
 export default function Differentiators() {
   return (
-    <section id="differentiators" className="py-20 sm:py-24">
+    <section id="differentiators" className="py-24 sm:py-28">
       <div className="section-shell">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-120px" }}
-          transition={{ duration: 0.5 }}
-          className="mb-10"
-        >
-          <span className="section-kicker">Why Vaakya</span>
-          <h2 className="section-title mt-4 max-w-3xl">
-            Designed for Trust,
-            <span className="block text-brand">Not Just Prediction</span>
-          </h2>
-        </motion.div>
+        <div className="grid gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+          {/* Left sticky label */}
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-100px" }}
+            transition={{ duration: 0.5 }}
+            className="lg:sticky lg:top-28"
+          >
+            <span className="section-kicker">Why Vaakya</span>
+            <h2 className="section-title mt-4">
+              Designed for trust,
+              <span className="block text-brand"> not just prediction.</span>
+            </h2>
+            <p className="section-lead">
+              Every design decision traces back to whether it makes the system more trustworthy for caregivers
+              and more useful for clinicians.
+            </p>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {differentiators.map((item, index) => {
-            const Icon = item.icon
-            return (
-              <motion.article
-                key={item.title}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-80px" }}
-                transition={{ duration: 0.4, delay: index * 0.06 }}
-                className="panel-soft p-5 sm:p-5"
-              >
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand shadow-soft">
-                  <Icon size={18} />
-                </div>
-                <h3 className="mt-4 text-2xl text-ink-strong">{item.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-ink-body">{item.copy}</p>
-              </motion.article>
-            )
-          })}
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col">
+              <a href="/explore" className="btn-primary gap-2">
+                Try the Assistant
+                <ArrowRight size={16} />
+              </a>
+              <a href="#partnership" className="btn-secondary">
+                Partner With Us
+              </a>
+            </div>
+          </motion.div>
+
+          {/* Right: 2-column feature grid */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {differentiators.map((item, index) => {
+              const Icon = item.icon
+              return (
+                <motion.article
+                  key={item.title}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ duration: 0.4, delay: (index % 2) * 0.07 }}
+                  className="panel-soft group p-5 sm:p-6"
+                >
+                  <div
+                    className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-full text-brand transition-all duration-200 group-hover:scale-105 group-hover:bg-brand group-hover:text-white"
+                    style={{ background: "rgba(14,107,100,0.09)" }}
+                  >
+                    <Icon size={19} />
+                  </div>
+                  <h3 className="text-xl leading-snug text-ink-strong">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-ink-body">{item.copy}</p>
+                </motion.article>
+              )
+            })}
+          </div>
         </div>
       </div>
     </section>
