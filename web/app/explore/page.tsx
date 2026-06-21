@@ -223,9 +223,15 @@ export default function ExplorePage() {
   }, [updateChat])
 
   // ── Title generation ──────────────────────────────────────────────────────
+  // Skip pure greetings — wait for a message with actual behavioral content.
+  // Keep trying on each exchange until a real title is generated.
+
+  const GREETING_RE = /^(hi|hello|hey|hiya|yo|sup|good\s+\w+|howdy|greetings|what'?s?\s+up|namaste)[\s!?.]*$/i
 
   const generateTitle = useCallback(async (chatId: string, userText: string, aiText: string) => {
     if (titleGeneratedRef.current.has(chatId)) return
+    const trimmed = userText.trim()
+    if (trimmed.length < 18 || GREETING_RE.test(trimmed)) return  // not enough content yet
     titleGeneratedRef.current.add(chatId)
     try {
       const res = await fetch("/api/chat/title", {
@@ -325,8 +331,6 @@ export default function ExplorePage() {
       .filter((m) => m.status === "done" && m.type === "text")
       .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
 
-    const isFirstExchange = !messages.some((m) => m.role === "user")
-
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -347,7 +351,8 @@ export default function ExplorePage() {
       })
 
       finishAiMessage(chatId, aiMsgId)
-      if (isFirstExchange && full) generateTitle(chatId, text, full)
+      // Try to generate a title on every exchange until we have one with real content
+      if (full) generateTitle(chatId, text, full)
     } catch (err: any) {
       failAiMessage(chatId, aiMsgId, err.message || "Cannot reach the Vaakya engine. Please try again.")
     } finally {
@@ -467,10 +472,9 @@ export default function ExplorePage() {
           })
           if (!chatRes.ok) throw new Error("Network error")
 
-          const isFirstExchange = !messages.some((m) => m.role === "user")
           const full = await readStream(chatRes, (chunk) => appendAiChunk(chatId, aiMsgId, chunk))
           finishAiMessage(chatId, aiMsgId)
-          if (isFirstExchange && full) generateTitle(chatId, transcribed, full)
+          if (full) generateTitle(chatId, transcribed, full)
         } catch (err: any) {
           failAiMessage(chatId, aiMsgId, err.message || "Failed to get a response.")
           updateChat(chatId, (c) => ({
