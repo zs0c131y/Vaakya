@@ -1,8 +1,12 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-const UPSTREAM_TIMEOUT_MS = 30000
-const MAX_HISTORY_MESSAGES = 10
-const KEEP_RECENT_MESSAGES = 6
+
+const UPSTREAM_TIMEOUT_MS = 45000
+// llama-3.3-70b-versatile has a 128k token context window.
+// 80 messages × ~300 tokens avg ≈ 24k tokens — well within the limit.
+// Only summarize when the conversation is unusually long.
+const MAX_HISTORY_MESSAGES = 100
+const KEEP_RECENT_MESSAGES = 80
 
 const ipLimits = new Map<string, { count: number; resetAt: number }>()
 const RATE_LIMIT_WINDOW_MS = 60_000
@@ -35,22 +39,19 @@ async function summarizeHistory(
     .join('\n')
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model: 'llama-3.3-70b-versatile',
       messages: [
         {
           role: 'system',
           content:
-            'Summarize the following conversation between a caregiver and Vaakya. Preserve all key details: child age, gender, specific behaviors mentioned, behavioral patterns discussed, and any conclusions or referrals suggested. Be concise but complete.',
+            'Summarize the following caregiver–Vaakya conversation. Preserve ALL specific details: child age, gender, every behavior mentioned (eye contact, speech, routines, sensory, etc.), any patterns noted, and any referral or follow-up suggestions made. Be thorough — this summary is the only record of the early conversation.',
         },
         { role: 'user', content: text },
       ],
-      max_tokens: 512,
-      temperature: 0.3,
+      max_tokens: 800,
+      temperature: 0.2,
     }),
   })
   if (!response.ok) throw new Error('Summarization failed')
@@ -68,8 +69,13 @@ STYLE:
 - Don't say "Thank you for sharing." Just say "Got it" or "Okay."
 - Don't explain too much. People understand short and clear.
 
+MEMORY — CRITICAL:
+- You have the full conversation history. NEVER ask for information the caregiver already gave you.
+- Before asking about age, gender, or any behavior — check if it was already mentioned in this conversation.
+- If the child's age and gender are known, use them naturally: "At 3, that's..." not "How old is your child?"
+
 INTAKE:
-If you don't know age and gender yet, ask in a simple way. "Boy or girl?" or "How old?" Pick up other details slowly, one by one, like you are making normal conversation.
+If you don't know age and gender yet, ask in a simple way. "Boy or girl?" or "How old?" Pick up other details slowly, one by one. Once you have them, remember them for the rest of the conversation.
 
 DEVELOPMENTAL LENS (internal — keep it to yourself):
 Check if a behavior is normal for that age before saying anything. What's odd at 4 may be fine at 1. Keep this in your head only.
@@ -142,16 +148,13 @@ export async function POST(req: Request) {
     }
 
     const fullSystem = conversationSummary
-      ? `${systemPrompt}\n\nCONVERSATION SO FAR:\n${conversationSummary}`
+      ? `${systemPrompt}\n\nEARLY CONVERSATION SUMMARY (treat this as recalled memory):\n${conversationSummary}`
       : systemPrompt
 
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       signal: abortController.signal,
       body: JSON.stringify({
         model: 'llama-3.3-70b-versatile',
@@ -161,7 +164,7 @@ export async function POST(req: Request) {
           { role: 'user', content: message },
         ],
         stream: true,
-        max_tokens: 1024,
+        max_tokens: 2048,
       }),
     })
 
@@ -170,9 +173,7 @@ export async function POST(req: Request) {
       throw new Error(`Groq API error ${response.status}: ${errText}`)
     }
 
-    if (!response.body) {
-      throw new Error('Groq did not return a readable stream')
-    }
+    if (!response.body) throw new Error('Groq did not return a readable stream')
 
     const upstreamReader = response.body.getReader()
     const decoder = new TextDecoder()
@@ -194,10 +195,8 @@ export async function POST(req: Request) {
             for (const line of lines) {
               const trimmed = line.trim()
               if (!trimmed || !trimmed.startsWith('data:')) continue
-
               const payload = trimmed.slice(5).trim()
               if (payload === '[DONE]') continue
-
               try {
                 const parsed = JSON.parse(payload)
                 const chunk = parsed.choices?.[0]?.delta?.content
@@ -234,7 +233,6 @@ export async function POST(req: Request) {
       error instanceof DOMException && error.name === 'AbortError'
         ? 'The Vaakya engine did not respond in time. Please try again.'
         : 'Failed to reach the Vaakya engine. Please try again shortly.'
-
     console.error('Groq API error:', error)
     return new Response(JSON.stringify({ error: msg }), { status: 500 })
   } finally {

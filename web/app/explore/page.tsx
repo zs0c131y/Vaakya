@@ -3,7 +3,24 @@
 import Link from "next/link"
 import { startTransition, useCallback, useEffect, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
-import { AlertCircle, Mic, PanelLeftClose, PanelLeftOpen, Pencil, Plus, RefreshCw, Send, Sparkles, Square, Trash2 } from "lucide-react"
+import {
+  AlertCircle,
+  ArrowLeft,
+  AudioLines,
+  Brain,
+  MessageCircleHeart,
+  Mic,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Send,
+  Sparkles,
+  Square,
+  Trash2,
+  X,
+} from "lucide-react"
+
+// ─── Types ────────────────────────────────────────────────────────────────────
 
 type Message = {
   id: string
@@ -20,19 +37,18 @@ type Chat = {
   createdAt: number
 }
 
+// ─── Constants ────────────────────────────────────────────────────────────────
+
 const STORAGE_KEY = "vaakya-chats"
 const ACTIVE_KEY = "vaakya-active"
+const isServer = typeof window === "undefined"
 
 const starterPrompts = [
-  "My child avoids eye contact with strangers.",
-  "He repeats lines from cartoons during play.",
-  "She gets very upset when routines change.",
+  { icon: MessageCircleHeart, text: "My child avoids eye contact with people." },
+  { icon: AudioLines, text: "He repeats lines from cartoons during play." },
+  { icon: Brain, text: "She gets very upset when any routine changes." },
+  { icon: Sparkles, text: "He lines up toys instead of playing with them." },
 ]
-
-const createId = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 
 const WELCOME_MESSAGE: Message = {
   id: "welcome",
@@ -42,16 +58,35 @@ const WELCOME_MESSAGE: Message = {
   content: "Hey there! Tell me what you've noticed about your child's behavior and I'll help you make sense of it.",
 }
 
-const isServer = typeof window === "undefined"
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const createId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+
+const formatTime = (seconds: number) => {
+  const m = Math.floor(seconds / 60)
+  const s = seconds % 60
+  return `${m}:${s < 10 ? "0" : ""}${s}`
+}
+
+function freshChat(): Chat {
+  return {
+    id: createId(),
+    title: "New screening",
+    messages: [{ ...WELCOME_MESSAGE, id: createId() }],
+    createdAt: Date.now(),
+  }
+}
 
 function loadChats(): Chat[] {
-  if (isServer) return [{ id: createId(), title: "New screening", messages: [{ ...WELCOME_MESSAGE, id: createId() }], createdAt: Date.now() }]
+  if (isServer) return [freshChat()]
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed) || parsed.length === 0) return []
-    return parsed
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : []
   } catch {
     return []
   }
@@ -59,12 +94,34 @@ function loadChats(): Chat[] {
 
 function loadActiveId(): string | null {
   if (isServer) return null
-  try {
-    return localStorage.getItem(ACTIVE_KEY)
-  } catch {
-    return null
-  }
+  try { return localStorage.getItem(ACTIVE_KEY) } catch { return null }
 }
+
+// ─── Streaming dots indicator ──────────────────────────────────────────────
+
+function ThinkingDots() {
+  return (
+    <span className="inline-flex items-center gap-1 py-0.5">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="inline-block h-1.5 w-1.5 rounded-full bg-current opacity-40"
+          style={{
+            animation: `bounce 1.2s ease-in-out ${i * 0.2}s infinite`,
+          }}
+        />
+      ))}
+      <style>{`
+        @keyframes bounce {
+          0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+          40% { transform: translateY(-4px); opacity: 1; }
+        }
+      `}</style>
+    </span>
+  )
+}
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ExplorePage() {
   const [mounted, setMounted] = useState(false)
@@ -75,7 +132,6 @@ export default function ExplorePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [renamingChatId, setRenamingChatId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState("")
-
   const [chats, setChats] = useState<Chat[]>([])
   const [activeChatId, setActiveChatId] = useState<string>("")
 
@@ -89,12 +145,9 @@ export default function ExplorePage() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
-  const scrollRef = useRef<HTMLDivElement | null>(null)
   const titleGeneratedRef = useRef<Set<string>>(new Set())
 
-  const scrollToBottom = () => {
-    bottomRef.current?.scrollIntoView({ block: "end" })
-  }
+  // ── Persistence ──────────────────────────────────────────────────────────
 
   useEffect(() => {
     const stored = loadChats()
@@ -104,47 +157,37 @@ export default function ExplorePage() {
       const isValid = stored.some((c) => c.id === storedId)
       setActiveChatId(isValid && storedId ? storedId : stored[0].id)
     } else {
-      const fresh: Chat = { id: createId(), title: "New screening", messages: [{ ...WELCOME_MESSAGE, id: createId() }], createdAt: Date.now() }
-      setChats([fresh])
-      setActiveChatId(fresh.id)
+      const chat = freshChat()
+      setChats([chat])
+      setActiveChatId(chat.id)
     }
     setMounted(true)
   }, [])
 
   useEffect(() => {
     if (!mounted) return
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(chats))
-    } catch { /* quota exceeded */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(chats)) } catch { /* quota */ }
   }, [chats, mounted])
 
   useEffect(() => {
     if (!mounted || !activeChatId) return
-    try {
-      localStorage.setItem(ACTIVE_KEY, activeChatId)
-    } catch { /* quota exceeded */ }
+    try { localStorage.setItem(ACTIVE_KEY, activeChatId) } catch { /* quota */ }
   }, [activeChatId, mounted])
 
-  useEffect(() => {
-    if (mounted) inputRef.current?.focus()
-  }, [mounted])
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
-  }, [])
-
-  useEffect(() => { scrollToBottom() }, [messages])
+  useEffect(() => { if (mounted) inputRef.current?.focus() }, [mounted])
+  useEffect(() => { return () => { if (timerRef.current) clearInterval(timerRef.current) } }, [])
+  useEffect(() => { bottomRef.current?.scrollIntoView({ block: "end" }) }, [messages])
 
   useEffect(() => {
     const textarea = inputRef.current
     if (!textarea || isRecording) return
     textarea.style.height = "0px"
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 120)}px`
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 144)}px`
   }, [inputText, isRecording])
 
-  const updateChat = useCallback((chatId: string, updater: (chat: Chat) => Chat) => {
+  // ── Chat mutations ────────────────────────────────────────────────────────
+
+  const updateChat = useCallback((chatId: string, updater: (c: Chat) => Chat) => {
     setChats((prev) => prev.map((c) => (c.id === chatId ? updater(c) : c)))
   }, [])
 
@@ -153,9 +196,7 @@ export default function ExplorePage() {
       updateChat(chatId, (c) => ({
         ...c,
         messages: c.messages.map((m) =>
-          m.id === msgId
-            ? { ...m, status: "streaming" as const, content: m.content + chunk }
-            : m,
+          m.id === msgId ? { ...m, status: "streaming" as const, content: m.content + chunk } : m,
         ),
       }))
     })
@@ -165,9 +206,7 @@ export default function ExplorePage() {
     startTransition(() => {
       updateChat(chatId, (c) => ({
         ...c,
-        messages: c.messages.map((m) =>
-          m.id === msgId ? { ...m, status: "done" as const } : m,
-        ),
+        messages: c.messages.map((m) => (m.id === msgId ? { ...m, status: "done" as const } : m)),
       }))
     })
   }, [updateChat])
@@ -182,6 +221,8 @@ export default function ExplorePage() {
       }))
     })
   }, [updateChat])
+
+  // ── Title generation ──────────────────────────────────────────────────────
 
   const generateTitle = useCallback(async (chatId: string, userText: string, aiText: string) => {
     if (titleGeneratedRef.current.has(chatId)) return
@@ -200,26 +241,281 @@ export default function ExplorePage() {
     } catch { /* non-critical */ }
   }, [])
 
-  const createNewChat = () => {
-    const newChat: Chat = {
-      id: createId(),
-      title: "New screening",
-      messages: [{ ...WELCOME_MESSAGE, id: createId() }],
-      createdAt: Date.now(),
+  // ── SSE stream reader ─────────────────────────────────────────────────────
+
+  async function readStream(
+    res: Response,
+    onChunk: (chunk: string) => void,
+  ): Promise<string> {
+    if (!res.body) throw new Error("No response body")
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ""
+    let full = ""
+    const timeout = setTimeout(() => reader.cancel().catch(() => {}), 150_000)
+
+    const processPayload = (raw: string) => {
+      const p = raw.trim()
+      if (!p || p === "[DONE]") return
+      try {
+        const parsed = JSON.parse(p)
+        const chunk = parsed.message?.content
+        if (!chunk) return
+        full += chunk
+        onChunk(chunk)
+      } catch { /* skip */ }
     }
-    setChats((prev) => [newChat, ...prev])
-    setActiveChatId(newChat.id)
+
+    const processBlock = (block: string) => {
+      const trimmed = block.trim()
+      if (!trimmed) return
+      if (trimmed.includes("data:")) {
+        trimmed.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("data:"))
+          .map((l) => l.slice(5).trimStart()).forEach(processPayload)
+        return
+      }
+      trimmed.split("\n").map((l) => l.trim()).filter(Boolean).forEach(processPayload)
+    }
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) break
+        if (!value) continue
+        buffer += decoder.decode(value, { stream: true })
+        const events = buffer.split("\n\n")
+        buffer = events.pop() || ""
+        events.forEach(processBlock)
+      }
+      const tail = decoder.decode()
+      if (tail) buffer += tail
+      if (buffer.trim()) processBlock(buffer)
+    } finally {
+      clearTimeout(timeout)
+    }
+    return full
+  }
+
+  // ── Send message ──────────────────────────────────────────────────────────
+
+  const handleSend = async (overrideText?: string) => {
+    const text = (overrideText ?? inputText).trim()
+    if (!text || isLoading) return
+
+    const chatId = activeChatId
+    const userMsgId = createId()
+    const aiMsgId = createId()
+
+    const userMsg: Message = { id: userMsgId, role: "user", type: "text", content: text, status: "done" }
+    const aiMsg: Message = { id: aiMsgId, role: "ai", type: "text", content: "", status: "streaming" }
+
+    updateChat(chatId, (c) => {
+      const isFirst = !c.messages.some((m) => m.role === "user")
+      return {
+        ...c,
+        title: isFirst ? text.slice(0, 42) + (text.length > 42 ? "…" : "") : c.title,
+        messages: [...c.messages, userMsg, aiMsg],
+      }
+    })
+
     setInputText("")
-    inputRef.current?.focus()
+    setIsLoading(true)
+
+    const history = messages
+      .filter((m) => m.status === "done" && m.type === "text")
+      .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
+
+    const isFirstExchange = !messages.some((m) => m.role === "user")
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+        cache: "no-store",
+        body: JSON.stringify({ message: text, history }),
+      })
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.error || "Network error")
+      }
+
+      setIsLoading(false)
+      const full = await readStream(res, (chunk) => {
+        setIsLoading(false)
+        appendAiChunk(chatId, aiMsgId, chunk)
+      })
+
+      finishAiMessage(chatId, aiMsgId)
+      if (isFirstExchange && full) generateTitle(chatId, text, full)
+    } catch (err: any) {
+      failAiMessage(chatId, aiMsgId, err.message || "Cannot reach the Vaakya engine. Please try again.")
+    } finally {
+      setIsLoading(false)
+      inputRef.current?.focus()
+    }
+  }
+
+  // ── Retry ─────────────────────────────────────────────────────────────────
+
+  const handleRetry = async (messageId: string) => {
+    const chat = chats.find((c) => c.id === activeChatId)
+    if (!chat) return
+    const msgIndex = chat.messages.findIndex((m) => m.id === messageId)
+    if (msgIndex < 1) return
+    const userMsg = chat.messages[msgIndex - 1]
+    if (!userMsg || userMsg.role !== "user") return
+
+    updateChat(activeChatId, (c) => ({
+      ...c,
+      messages: c.messages.map((m) =>
+        m.id === messageId ? { ...m, status: "streaming" as const, content: "" } : m,
+      ),
+    }))
+    setIsLoading(true)
+
+    const history = messages
+      .filter((m) => m.status === "done" && m.type === "text" && m.id !== messageId)
+      .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+        cache: "no-store",
+        body: JSON.stringify({ message: userMsg.content, history }),
+      })
+      if (!res.ok) throw new Error("Network error")
+      await readStream(res, (chunk) => appendAiChunk(activeChatId, messageId, chunk))
+      finishAiMessage(activeChatId, messageId)
+    } catch (err: any) {
+      failAiMessage(activeChatId, messageId, err.message || "Failed to get a response.")
+    } finally {
+      setIsLoading(false)
+      inputRef.current?.focus()
+    }
+  }
+
+  // ── Keyboard ──────────────────────────────────────────────────────────────
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend() }
+  }
+
+  // ── Voice recording ───────────────────────────────────────────────────────
+
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const recorder = new MediaRecorder(stream)
+      mediaRecorderRef.current = recorder
+      audioChunksRef.current = []
+
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunksRef.current.push(e.data) }
+
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" })
+        const chatId = activeChatId
+        const userMsgId = createId()
+        const aiMsgId = createId()
+
+        updateChat(chatId, (c) => ({
+          ...c,
+          messages: [
+            ...c.messages,
+            { id: userMsgId, role: "user" as const, type: "text" as const, content: "Transcribing…", status: "streaming" as const },
+            { id: aiMsgId, role: "ai" as const, type: "text" as const, content: "", status: "streaming" as const },
+          ],
+        }))
+
+        stream.getTracks().forEach((t) => t.stop())
+
+        try {
+          const form = new FormData()
+          form.append("file", audioBlob, "recording.webm")
+          const txRes = await fetch("/api/chat/transcribe", { method: "POST", body: form })
+          const txData = await txRes.json()
+
+          if (!txRes.ok || !txData.text) {
+            const errMsg = txData.error || "Could not transcribe audio. Please type your message."
+            updateChat(chatId, (c) => ({
+              ...c,
+              messages: c.messages
+                .map((m) => m.id === userMsgId ? { ...m, content: errMsg, status: "error" as const } : m)
+                .filter((m) => m.id !== aiMsgId),
+            }))
+            return
+          }
+
+          const transcribed = txData.text
+          updateChat(chatId, (c) => ({
+            ...c,
+            messages: c.messages.map((m) =>
+              m.id === userMsgId ? { ...m, content: transcribed, status: "done" as const } : m,
+            ),
+          }))
+
+          const history = messages
+            .filter((m) => m.status === "done" && m.type === "text")
+            .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
+
+          const chatRes = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+            cache: "no-store",
+            body: JSON.stringify({ message: transcribed, history }),
+          })
+          if (!chatRes.ok) throw new Error("Network error")
+
+          const isFirstExchange = !messages.some((m) => m.role === "user")
+          const full = await readStream(chatRes, (chunk) => appendAiChunk(chatId, aiMsgId, chunk))
+          finishAiMessage(chatId, aiMsgId)
+          if (isFirstExchange && full) generateTitle(chatId, transcribed, full)
+        } catch (err: any) {
+          failAiMessage(chatId, aiMsgId, err.message || "Failed to get a response.")
+          updateChat(chatId, (c) => ({
+            ...c,
+            messages: c.messages.map((m) =>
+              m.id === userMsgId && m.status === "streaming" ? { ...m, status: "done" as const } : m,
+            ),
+          }))
+        }
+      }
+
+      recorder.start()
+      setIsRecording(true)
+      setRecordingDuration(0)
+      if (timerRef.current) clearInterval(timerRef.current)
+      timerRef.current = setInterval(() => setRecordingDuration((p) => p + 1), 1000)
+    } catch {
+      alert("Could not access your microphone.")
+    }
+  }
+
+  const stopRecording = () => {
+    mediaRecorderRef.current?.stop()
+    setIsRecording(false)
+    if (timerRef.current) clearInterval(timerRef.current)
+  }
+
+  // ── Chat list actions ─────────────────────────────────────────────────────
+
+  const createNewChat = () => {
+    const chat = freshChat()
+    setChats((prev) => [chat, ...prev])
+    setActiveChatId(chat.id)
+    setInputText("")
+    setSidebarOpen(false)
+    setTimeout(() => inputRef.current?.focus(), 50)
   }
 
   const deleteChat = (chatId: string) => {
     setChats((prev) => {
       const next = prev.filter((c) => c.id !== chatId)
       if (next.length === 0) {
-        const fresh: Chat = { id: createId(), title: "New screening", messages: [{ ...WELCOME_MESSAGE, id: createId() }], createdAt: Date.now() }
-        setActiveChatId(fresh.id)
-        return [fresh]
+        const chat = freshChat()
+        setActiveChatId(chat.id)
+        return [chat]
       }
       if (chatId === activeChatId) setActiveChatId(next[0].id)
       return next
@@ -236,14 +532,7 @@ export default function ExplorePage() {
   const confirmRename = () => {
     if (!renamingChatId) return
     const trimmed = renameValue.trim()
-    if (trimmed) {
-      setChats((prev) => prev.map((c) => (c.id === renamingChatId ? { ...c, title: trimmed } : c)))
-    }
-    setRenamingChatId(null)
-    setRenameValue("")
-  }
-
-  const cancelRename = () => {
+    if (trimmed) setChats((prev) => prev.map((c) => (c.id === renamingChatId ? { ...c, title: trimmed } : c)))
     setRenamingChatId(null)
     setRenameValue("")
   }
@@ -251,603 +540,389 @@ export default function ExplorePage() {
   const switchChat = (chatId: string) => {
     setActiveChatId(chatId)
     setSidebarOpen(false)
-    inputRef.current?.focus()
+    setTimeout(() => inputRef.current?.focus(), 50)
   }
 
-  const handleSend = async (overrideText?: string) => {
-    const text = (overrideText ?? inputText).trim()
-    if (!text || isLoading) return
-
-    const chatId = activeChatId
-    const userMessageId = createId()
-    const aiMessageId = createId()
-
-    const userMessage: Message = { id: userMessageId, role: "user", type: "text", content: text, status: "done" }
-    const aiMessage: Message = { id: aiMessageId, role: "ai", type: "text", content: "", status: "streaming" }
-
-    updateChat(chatId, (c) => {
-      const isFirstUserMsg = !c.messages.some((m) => m.role === "user")
-      return { ...c, title: isFirstUserMsg ? text.slice(0, 40) + (text.length > 40 ? "..." : "") : c.title, messages: [...c.messages, userMessage, aiMessage] }
-    })
-
-    setInputText("")
-    setIsLoading(true)
-
-    const history = messages
-      .filter((m) => m.status === "done" && m.type === "text")
-      .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
-
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-        cache: "no-store",
-        body: JSON.stringify({ message: text, history }),
-      })
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}))
-        throw new Error(errorData.error || "Network error")
-      }
-      if (!res.body) throw new Error("No response body")
-
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let buffer = ""
-      const readTimeout = setTimeout(() => { reader.cancel().catch(() => {}) }, 150000)
-
-      let fullContent = ""
-      const isFirstExchange = !messages.some((m) => m.role === "user")
-
-      const processPayload = (rawPayload: string) => {
-        const payload = rawPayload.trim()
-        if (!payload || payload === "[DONE]") return
-        try {
-          const parsed = JSON.parse(payload)
-          const chunk = parsed.message?.content
-          if (!chunk) return
-          fullContent += chunk
-          setIsLoading(false)
-          appendAiChunk(chatId, aiMessageId, chunk)
-        } catch (error) {
-          console.warn("Error parsing stream chunk", error, payload)
-        }
-      }
-
-      const processEventBlock = (block: string) => {
-        const trimmed = block.trim()
-        if (!trimmed) return
-        if (trimmed.includes("data:")) {
-          const payload = trimmed.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n")
-          processPayload(payload)
-          return
-        }
-        trimmed.split("\n").map((l) => l.trim()).filter(Boolean).forEach(processPayload)
-      }
-
-      try {
-        while (true) {
-          const { value, done } = await reader.read()
-          if (done) break
-          if (!value) continue
-          buffer += decoder.decode(value, { stream: true })
-          const events = buffer.split("\n\n")
-          buffer = events.pop() || ""
-          events.forEach(processEventBlock)
-        }
-        const tail = decoder.decode()
-        if (tail) buffer += tail
-        if (buffer.trim()) processEventBlock(buffer)
-      } finally {
-        clearTimeout(readTimeout)
-      }
-
-      finishAiMessage(chatId, aiMessageId)
-
-      if (isFirstExchange && fullContent) {
-        generateTitle(chatId, text, fullContent)
-      }
-    } catch (err: any) {
-      failAiMessage(chatId, aiMessageId, err.message || "Cannot reach the Vaakya engine. Please try again.")
-    } finally {
-      setIsLoading(false)
-      inputRef.current?.focus()
-    }
-  }
-
-  const handleRetry = (messageId: string) => {
-    const chat = chats.find((c) => c.id === activeChatId)
-    if (!chat) return
-    const msgIndex = chat.messages.findIndex((m) => m.id === messageId)
-    if (msgIndex < 1) return
-    const userMsg = chat.messages[msgIndex - 1]
-    if (!userMsg || userMsg.role !== "user") return
-
-    updateChat(activeChatId, (c) => ({
-      ...c,
-      messages: c.messages.map((m) =>
-        m.id === messageId ? { ...m, status: "streaming" as const, content: "" } : m,
-      ),
-    }))
-
-    setIsLoading(true)
-
-    const history = messages
-      .filter((m) => m.status === "done" && m.type === "text" && m.id !== messageId)
-      .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
-
-    const aiMessageId = messageId
-
-    fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-      cache: "no-store",
-      body: JSON.stringify({ message: userMsg.content, history }),
-    })
-      .then(async (res) => {
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({}))
-          throw new Error(errorData.error || "Network error")
-        }
-        if (!res.body) throw new Error("No response body")
-
-        const reader = res.body.getReader()
-        const decoder = new TextDecoder()
-        let buffer = ""
-        const readTimeout = setTimeout(() => { reader.cancel().catch(() => {}) }, 150000)
-
-        const processPayload = (rawPayload: string) => {
-          const payload = rawPayload.trim()
-          if (!payload || payload === "[DONE]") return
-          try {
-            const parsed = JSON.parse(payload)
-            const chunk = parsed.message?.content
-            if (!chunk) return
-            setIsLoading(false)
-            appendAiChunk(activeChatId, aiMessageId, chunk)
-          } catch {}
-        }
-
-        const processEventBlock = (block: string) => {
-          const trimmed = block.trim()
-          if (!trimmed) return
-          if (trimmed.includes("data:")) {
-            const payload = trimmed.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n")
-            processPayload(payload)
-            return
-          }
-          trimmed.split("\n").map((l) => l.trim()).filter(Boolean).forEach(processPayload)
-        }
-
-        try {
-          while (true) {
-            const { value, done } = await reader.read()
-            if (done) break
-            if (!value) continue
-            buffer += decoder.decode(value, { stream: true })
-            const events = buffer.split("\n\n")
-            buffer = events.pop() || ""
-            events.forEach(processEventBlock)
-          }
-          const tail = decoder.decode()
-          if (tail) buffer += tail
-          if (buffer.trim()) processEventBlock(buffer)
-        } finally {
-          clearTimeout(readTimeout)
-        }
-
-        finishAiMessage(activeChatId, aiMessageId)
-      })
-      .catch(() => {
-        failAiMessage(activeChatId, aiMessageId, "Cannot reach the Vaakya engine. Please try again.")
-      })
-      .finally(() => {
-        setIsLoading(false)
-        inputRef.current?.focus()
-      })
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend() }
-  }
-
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60)
-    const s = seconds % 60
-    return `${m}:${s < 10 ? "0" : ""}${s}`
-  }
-
-  const startRecording = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const recorder = new MediaRecorder(stream)
-      mediaRecorderRef.current = recorder
-      audioChunksRef.current = []
-      recorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunksRef.current.push(e.data) }
-      recorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" })
-        const chatId = activeChatId
-        const userMsgId = createId()
-        const aiMsgId = createId()
-
-        updateChat(chatId, (c) => ({
-          ...c,
-          messages: [
-            ...c.messages,
-            { id: userMsgId, role: "user" as const, type: "text" as const, content: "Transcribing voice...", status: "streaming" as const },
-            { id: aiMsgId, role: "ai" as const, type: "text" as const, content: "", status: "streaming" as const },
-          ],
-        }))
-
-        stream.getTracks().forEach((track) => track.stop())
-
-        try {
-          const form = new FormData()
-          form.append("file", audioBlob, "recording.webm")
-          const transcribeRes = await fetch("/api/chat/transcribe", { method: "POST", body: form })
-          const transcribeData = await transcribeRes.json()
-
-          if (!transcribeRes.ok || !transcribeData.text) {
-            const errorMsg = transcribeData.error || "Could not transcribe audio. Please try again or type your message."
-            updateChat(chatId, (c) => ({
-              ...c,
-              messages: c.messages.map((m) =>
-                m.id === userMsgId ? { ...m, content: errorMsg, status: "error" as const } : m,
-              ).filter((m) => m.id !== aiMsgId),
-            }))
-            return
-          }
-
-          const transcribedText = transcribeData.text
-          updateChat(chatId, (c) => ({
-            ...c,
-            messages: c.messages.map((m) =>
-              m.id === userMsgId ? { ...m, content: transcribedText, status: "done" as const } : m,
-            ),
-          }))
-
-          const history = messages
-            .filter((m) => m.status === "done" && m.type === "text")
-            .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
-
-          const chatRes = await fetch("/api/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-            cache: "no-store",
-            body: JSON.stringify({ message: transcribedText, history }),
-          })
-
-          if (!chatRes.ok) {
-            const errData = await chatRes.json().catch(() => ({}))
-            throw new Error(errData.error || "Network error")
-          }
-          if (!chatRes.body) throw new Error("No response body")
-
-          const reader = chatRes.body.getReader()
-          const decoder = new TextDecoder()
-          let buffer = ""
-          const readTimeout = setTimeout(() => { reader.cancel().catch(() => {}) }, 150000)
-          let fullAiContent = ""
-          const isFirstExchange = !messages.some((m) => m.role === "user")
-
-          const processPayload = (rawPayload: string) => {
-            const payload = rawPayload.trim()
-            if (!payload || payload === "[DONE]") return
-            try {
-              const parsed = JSON.parse(payload)
-              const chunk = parsed.message?.content
-              if (!chunk) return
-              fullAiContent += chunk
-              appendAiChunk(chatId, aiMsgId, chunk)
-            } catch {}
-          }
-
-          const processEventBlock = (block: string) => {
-            const trimmed = block.trim()
-            if (!trimmed) return
-            if (trimmed.includes("data:")) {
-              const payload = trimmed.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n")
-              processPayload(payload)
-              return
-            }
-            trimmed.split("\n").map((l) => l.trim()).filter(Boolean).forEach(processPayload)
-          }
-
-          try {
-            while (true) {
-              const { value, done } = await reader.read()
-              if (done) break
-              if (!value) continue
-              buffer += decoder.decode(value, { stream: true })
-              const events = buffer.split("\n\n")
-              buffer = events.pop() || ""
-              events.forEach(processEventBlock)
-            }
-            const tail = decoder.decode()
-            if (tail) buffer += tail
-            if (buffer.trim()) processEventBlock(buffer)
-          } finally {
-            clearTimeout(readTimeout)
-          }
-
-          finishAiMessage(chatId, aiMsgId)
-
-          if (isFirstExchange && fullAiContent) {
-            generateTitle(chatId, transcribedText, fullAiContent)
-          }
-        } catch (err: any) {
-          failAiMessage(chatId, aiMsgId, err.message || "Failed to get a response. Please try again.")
-          updateChat(chatId, (c) => ({
-            ...c,
-            messages: c.messages.map((m) =>
-              m.id === userMsgId && m.status === "streaming" ? { ...m, status: "done" as const } : m,
-            ),
-          }))
-        }
-      }
-      recorder.start()
-      setIsRecording(true)
-      setRecordingDuration(0)
-      if (timerRef.current) clearInterval(timerRef.current)
-      timerRef.current = setInterval(() => setRecordingDuration((prev) => prev + 1), 1000)
-    } catch (error) {
-      console.error("Error accessing microphone:", error)
-      alert("Could not access your microphone.")
-    }
-  }
-
-  const stopRecording = () => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") mediaRecorderRef.current.stop()
-    setIsRecording(false)
-    if (timerRef.current) clearInterval(timerRef.current)
-  }
-
-  const toggleRecording = () => { isRecording ? stopRecording() : startRecording() }
-  const handlePromptSelect = (prompt: string) => { setInputText(prompt); window.requestAnimationFrame(() => inputRef.current?.focus()) }
+  // ── Loading skeleton ──────────────────────────────────────────────────────
 
   if (!mounted) {
     return (
-      <div className="relative flex h-[100dvh] items-center justify-center bg-canvas text-ink-muted">
-        <div className="flex items-center gap-2">
-          <Sparkles size={18} className="animate-pulse text-brand" />
-          <span className="text-sm">Loading...</span>
+      <div className="flex h-[100dvh] items-center justify-center" style={{ background: "#0b1120" }}>
+        <div className="flex flex-col items-center gap-4">
+          <div
+            className="grid h-12 w-12 place-items-center rounded-2xl"
+            style={{ background: "linear-gradient(135deg, #0e6b64 0%, #22c9b5 100%)" }}
+          >
+            <Sparkles size={22} className="animate-pulse text-white" />
+          </div>
+          <p className="text-sm font-medium" style={{ color: "rgba(100,116,139,0.8)" }}>
+            Loading Vaakya…
+          </p>
         </div>
       </div>
     )
   }
 
-  const retryableMessageIndex = messages.findIndex((m) => m.status === "error" && m.role === "ai")
+  // ─────────────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="relative flex h-[100dvh] bg-canvas text-ink-body">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-mesh opacity-30" />
-
+    <div className="flex h-[100dvh] overflow-hidden" style={{ background: "#0b1120" }}>
+      {/* ── Sidebar overlay (mobile) ──────────────────────────────────────── */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-40 bg-ink-strong/30 lg:hidden" onClick={() => setSidebarOpen(false)} />
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          style={{ background: "rgba(0,0,0,0.6)" }}
+          onClick={() => setSidebarOpen(false)}
+        />
       )}
 
+      {/* ── Sidebar ───────────────────────────────────────────────────────── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r transition-transform duration-200 lg:relative lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 shrink-0 flex-col transition-transform duration-200 lg:relative lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
-        style={{
-          borderColor: "var(--line-soft)",
-          background: "rgba(255, 255, 255, 0.94)",
-          backdropFilter: "blur(16px)",
-        }}
+        style={{ background: "#0d1526", borderRight: "1px solid rgba(255,255,255,0.07)" }}
       >
-        <div className="flex items-center justify-between border-b px-4 py-3" style={{ borderColor: "var(--line-soft)" }}>
-          <Link href="/" className="inline-flex items-center gap-2 text-ink-strong transition hover:text-brand">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-brand text-sm font-semibold text-white">V</span>
-            <span className="font-display text-lg tracking-tight">Vaakya</span>
+        {/* Sidebar header */}
+        <div
+          className="flex items-center justify-between px-4 py-4"
+          style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}
+        >
+          <Link href="/" className="flex items-center gap-2.5 transition hover:opacity-80">
+            <div
+              className="grid h-8 w-8 place-items-center rounded-xl text-sm font-bold text-white"
+              style={{ background: "linear-gradient(135deg, #0e6b64 0%, #22c9b5 100%)" }}
+            >
+              V
+            </div>
+            <span className="font-display text-lg leading-none tracking-tight text-white">Vaakya</span>
           </Link>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="grid h-8 w-8 place-items-center rounded-lg transition hover:bg-ink-strong/5 lg:hidden"
+            className="grid h-8 w-8 place-items-center rounded-lg transition hover:bg-white/8 lg:hidden"
+            style={{ color: "rgba(100,116,139,0.8)" }}
           >
-            <PanelLeftClose size={16} className="text-ink-muted" />
+            <X size={16} />
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={createNewChat}
-          className="mx-3 mt-3 inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-[13px] font-medium text-ink-body transition hover:border-brand/30 hover:bg-brand/5 hover:text-ink-strong"
-          style={{ borderColor: "var(--line-soft)" }}
-        >
-          <Plus size={15} />
-          New screening
-        </button>
+        {/* New chat button */}
+        <div className="px-3 pt-3">
+          <button
+            type="button"
+            onClick={createNewChat}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition"
+            style={{
+              background: "rgba(14,107,100,0.12)",
+              border: "1px solid rgba(14,107,100,0.2)",
+              color: "#6ee7b7",
+            }}
+          >
+            <Plus size={15} />
+            New screening
+          </button>
+        </div>
 
-        <nav className="mt-2 flex-1 overflow-y-auto px-2 py-1">
-          {chats.map((chat) => (
-            <div
-              key={chat.id}
-              className={`group flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[13px] transition ${
-                chat.id === activeChatId
-                  ? "bg-brand/8 text-ink-strong font-medium"
-                  : "text-ink-body hover:bg-ink-strong/4"
-              }`}
-              onClick={() => { if (renamingChatId !== chat.id) switchChat(chat.id) }}
-            >
-              <Sparkles size={14} className={chat.id === activeChatId ? "text-brand shrink-0" : "shrink-0 text-ink-muted/60"} />
-              {renamingChatId === chat.id ? (
-                <input
-                  type="text"
-                  value={renameValue}
-                  onChange={(e) => setRenameValue(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); confirmRename() } if (e.key === "Escape") cancelRename() }}
-                  onBlur={confirmRename}
-                  autoFocus
-                  className="flex-1 bg-transparent text-[13px] outline-none focus:ring-0 placeholder:text-ink-muted/50"
-                  onClick={(e) => e.stopPropagation()}
+        {/* Chat list */}
+        <nav className="mt-3 flex-1 overflow-y-auto px-2 pb-2">
+          <p
+            className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-[0.16em]"
+            style={{ color: "rgba(71,85,105,0.8)" }}
+          >
+            Recent
+          </p>
+          {chats.map((chat) => {
+            const isActive = chat.id === activeChatId
+            return (
+              <div
+                key={chat.id}
+                className="group relative flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-left transition"
+                style={{
+                  background: isActive ? "rgba(14,107,100,0.15)" : "transparent",
+                  border: isActive ? "1px solid rgba(14,107,100,0.2)" : "1px solid transparent",
+                }}
+                onClick={() => { if (renamingChatId !== chat.id) switchChat(chat.id) }}
+              >
+                <Sparkles
+                  size={13}
+                  className="shrink-0"
+                  style={{ color: isActive ? "#6ee7b7" : "rgba(71,85,105,0.7)" }}
                 />
-              ) : (
-                <span className="flex-1 truncate">{chat.title}</span>
-              )}
-              <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100" style={renamingChatId === chat.id ? { opacity: 1 } : undefined}>
-                {renamingChatId !== chat.id && (
-                  <button
-                    type="button"
-                    aria-label="Rename"
-                    onClick={(e) => { e.stopPropagation(); startRename(chat.id) }}
-                    className="grid h-6 w-6 place-items-center rounded-md transition hover:bg-ink-strong/8 hover:text-ink-strong"
+                {renamingChatId === chat.id ? (
+                  <input
+                    type="text"
+                    value={renameValue}
+                    onChange={(e) => setRenameValue(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") { e.preventDefault(); confirmRename() }
+                      if (e.key === "Escape") { setRenamingChatId(null); setRenameValue("") }
+                    }}
+                    onBlur={confirmRename}
+                    autoFocus
+                    className="flex-1 bg-transparent text-[13px] outline-none"
+                    style={{ color: "#fff" }}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                ) : (
+                  <span
+                    className="flex-1 truncate text-[13px]"
+                    style={{ color: isActive ? "#e2e8f0" : "rgba(148,163,184,0.75)" }}
                   >
-                    <Pencil size={12} />
-                  </button>
+                    {chat.title}
+                  </span>
                 )}
-                <button
-                  type="button"
-                  aria-label="Delete"
-                  onClick={(e) => { e.stopPropagation(); deleteChat(chat.id) }}
-                  className="grid h-6 w-6 place-items-center rounded-md transition hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2 size={13} />
-                </button>
+
+                {renamingChatId !== chat.id && (
+                  <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); startRename(chat.id) }}
+                      className="grid h-6 w-6 place-items-center rounded-md transition hover:bg-white/10"
+                      style={{ color: "rgba(100,116,139,0.8)" }}
+                    >
+                      <Pencil size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); deleteChat(chat.id) }}
+                      className="grid h-6 w-6 place-items-center rounded-md transition hover:bg-red-500/20 hover:text-red-400"
+                      style={{ color: "rgba(100,116,139,0.8)" }}
+                    >
+                      <Trash2 size={11} />
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </nav>
 
-        <div className="border-t px-4 py-3" style={{ borderColor: "var(--line-soft)" }}>
-          <p className="text-[10px] leading-4 text-ink-muted/70">
-            Screening support only. Not a diagnosis.
+        {/* Sidebar footer */}
+        <div
+          className="px-4 py-4"
+          style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}
+        >
+          <p className="text-[10px] leading-4" style={{ color: "rgba(71,85,105,0.75)" }}>
+            Screening support only · Not a diagnosis
           </p>
         </div>
       </aside>
 
-      <div className="flex flex-1 flex-col min-w-0">
+      {/* ── Main chat area ────────────────────────────────────────────────── */}
+      <div className="flex min-w-0 flex-1 flex-col" style={{ background: "var(--bg-canvas)" }}>
+        {/* Chat header */}
         <header
-          className="sticky top-0 z-20 flex shrink-0 items-center gap-2 border-b px-3 py-2"
+          className="flex shrink-0 items-center gap-3 px-4 py-3"
           style={{
-            borderColor: "var(--line-soft)",
-            background: "rgba(255, 255, 255, 0.82)",
+            borderBottom: "1px solid rgba(23,32,48,0.1)",
+            background: "rgba(246,244,238,0.92)",
             backdropFilter: "blur(16px)",
+            WebkitBackdropFilter: "blur(16px)",
           }}
         >
+          {/* Mobile: back + menu */}
           <button
             type="button"
             onClick={() => setSidebarOpen(true)}
-            className="grid h-8 w-8 place-items-center rounded-lg transition hover:bg-ink-strong/5 lg:hidden"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg transition hover:bg-ink-strong/6 lg:hidden"
           >
-            <PanelLeftOpen size={17} className="text-ink-muted" />
+            <ArrowLeft size={16} className="text-ink-muted" />
           </button>
 
-          <div className="flex-1 truncate">
-            <p className="truncate font-display text-base text-ink-strong">{activeChat?.title ?? "New screening"}</p>
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <p className="truncate font-display text-[15px] text-ink-strong">
+              {activeChat?.title ?? "New screening"}
+            </p>
           </div>
 
           <div
-            className="flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand"
-            style={{ background: "rgba(14, 107, 100, 0.07)", border: "1px solid rgba(14, 107, 100, 0.12)" }}
+            className="flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em]"
+            style={{ background: "rgba(14,107,100,0.08)", border: "1px solid rgba(14,107,100,0.14)", color: "var(--brand)" }}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-brand animate-pulse" />
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand" />
             Live
           </div>
+
+          <Link
+            href="/"
+            className="hidden shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold text-ink-muted transition hover:bg-ink-strong/6 hover:text-ink-strong sm:flex"
+          >
+            <ArrowLeft size={13} />
+            Home
+          </Link>
         </header>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 pb-28 pt-4 sm:px-6">
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto px-4 pb-40 pt-6 sm:px-6">
           <div className="mx-auto w-full max-w-2xl">
+            {/* Empty state */}
             {!hasUserMessages && (
-              <div className="mb-5">
-                <p className="font-display text-2xl text-ink-strong sm:text-[1.65rem]">What have you noticed?</p>
-                <p className="mt-2 text-sm leading-6 text-ink-body/80">
-                  Describe the behavior, setting, and frequency. Try a prompt below or type your own.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {starterPrompts.map((prompt) => (
+              <div className="mb-8">
+                <div className="mb-5 flex items-center gap-3">
+                  <div
+                    className="grid h-10 w-10 place-items-center rounded-xl"
+                    style={{ background: "linear-gradient(135deg, #0e6b64 0%, #22c9b5 100%)" }}
+                  >
+                    <Sparkles size={18} className="text-white" />
+                  </div>
+                  <div>
+                    <p className="font-display text-xl text-ink-strong">What have you noticed?</p>
+                    <p className="text-sm text-ink-muted">Describe the behavior in your own words.</p>
+                  </div>
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {starterPrompts.map(({ icon: Icon, text }) => (
                     <button
-                      key={prompt}
+                      key={text}
                       type="button"
-                      onClick={() => handlePromptSelect(prompt)}
-                      className="rounded-full border bg-white/80 px-3 py-1.5 text-left text-xs leading-5 text-ink-body transition hover:border-brand/30 hover:bg-white hover:text-ink-strong"
-                      style={{ borderColor: "var(--line-soft)" }}
+                      onClick={() => { setInputText(text); setTimeout(() => inputRef.current?.focus(), 50) }}
+                      className="flex items-start gap-3 rounded-2xl p-4 text-left transition"
+                      style={{
+                        background: "rgba(255,255,255,0.8)",
+                        border: "1px solid rgba(23,32,48,0.1)",
+                        boxShadow: "0 2px 8px -4px rgba(17,28,46,0.1)",
+                      }}
+                      onMouseEnter={(e) => {
+                        const el = e.currentTarget as HTMLElement
+                        el.style.borderColor = "rgba(14,107,100,0.25)"
+                        el.style.background = "rgba(255,255,255,0.95)"
+                      }}
+                      onMouseLeave={(e) => {
+                        const el = e.currentTarget as HTMLElement
+                        el.style.borderColor = "rgba(23,32,48,0.1)"
+                        el.style.background = "rgba(255,255,255,0.8)"
+                      }}
                     >
-                      {prompt}
+                      <div
+                        className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg"
+                        style={{ background: "rgba(14,107,100,0.09)" }}
+                      >
+                        <Icon size={14} style={{ color: "var(--brand)" }} />
+                      </div>
+                      <span className="text-sm leading-5 text-ink-body">{text}</span>
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            <div className="space-y-3">
-              {messages.map((message, index) => (
-                <article key={message.id} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+            {/* Message thread */}
+            <div className="space-y-5">
+              {messages.map((msg) => (
+                <article key={msg.id} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+                  {/* AI avatar */}
+                  {msg.role === "ai" && (
+                    <div
+                      className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl"
+                      style={
+                        msg.status === "error"
+                          ? { background: "rgba(220,38,38,0.1)", border: "1px solid rgba(220,38,38,0.2)" }
+                          : { background: "linear-gradient(135deg, #0e6b64 0%, #22c9b5 100%)" }
+                      }
+                    >
+                      {msg.status === "error"
+                        ? <AlertCircle size={14} className="text-red-500" />
+                        : <Sparkles size={13} className="text-white" />
+                      }
+                    </div>
+                  )}
+
+                  {/* Bubble */}
                   <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 sm:max-w-[80%] ${
-                      message.status === "error" ? "rounded-bl-md" : message.role === "user" ? "rounded-br-md" : "rounded-bl-md"
+                    className={`max-w-[84%] rounded-2xl sm:max-w-[76%] ${
+                      msg.role === "user" ? "rounded-tr-sm" : "rounded-tl-sm"
                     }`}
                     style={
-                      message.status === "error"
-                        ? { background: "rgba(254, 242, 242, 0.95)", border: "1px solid rgba(185, 28, 28, 0.3)" }
-                        : message.role === "user"
-                          ? { background: "linear-gradient(135deg, #0e6b64 0%, #0a4f4a 100%)", color: "#effaf8" }
-                          : { background: "rgba(255, 255, 255, 0.85)", border: "1px solid var(--line-soft)" }
+                      msg.status === "error"
+                        ? {
+                            background: "rgba(254,242,242,0.95)",
+                            border: "1px solid rgba(185,28,28,0.2)",
+                            padding: "12px 16px",
+                          }
+                        : msg.role === "user"
+                        ? {
+                            background: "linear-gradient(135deg, #0e6b64 0%, #0a5550 100%)",
+                            color: "#effaf8",
+                            padding: "10px 16px",
+                          }
+                        : {
+                            background: "#fff",
+                            border: "1px solid rgba(23,32,48,0.1)",
+                            boxShadow: "0 2px 8px -4px rgba(17,28,46,0.1)",
+                            padding: "12px 16px",
+                          }
                     }
                   >
-                    {message.role === "ai" && message.status !== "error" && (
-                      <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
-                        <Sparkles size={10} className="text-brand" />
-                        Vaakya
-                        {message.status === "streaming" && <span className="ml-1 text-brand">Streaming</span>}
-                      </div>
-                    )}
-
-{message.status === "error" ? (
+                    {msg.status === "error" ? (
                       <div>
-                        <div className="mb-2 flex items-start gap-2 text-sm leading-6 text-red-800">
-                          <AlertCircle size={15} className="mt-0.5 shrink-0 text-red-500" />
-                          <span>{message.content || "Something went wrong."}</span>
+                        <div className="mb-3 flex items-start gap-2 text-sm leading-6 text-red-800">
+                          <span>{msg.content || "Something went wrong."}</span>
                         </div>
                         <button
                           type="button"
-                          onClick={() => handleRetry(message.id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-50"
+                          onClick={() => handleRetry(msg.id)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50"
                         >
-                          <RefreshCw size={12} />
-                          Retry
+                          <RefreshCw size={11} />
+                          Try again
                         </button>
                       </div>
-                    ) : message.role === "ai" ? (
-                      <div className="prose-sm text-[14px] leading-[1.65] [&_p]:my-1.5 [&_ul]:my-1.5 [&_ol]:my-1.5 [&_li]:my-0.5 [&_strong]:text-ink-strong [&_em]:text-ink-body">
-                        <ReactMarkdown>{message.content || (message.status === "streaming" ? "" : "")}</ReactMarkdown>
-                        {message.status === "streaming" && !message.content && (
-                          <span className="text-ink-muted">Thinking...</span>
+                    ) : msg.role === "ai" ? (
+                      <div>
+                        <p
+                          className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em]"
+                          style={{ color: "var(--brand)" }}
+                        >
+                          <Sparkles size={9} />
+                          Vaakya
+                        </p>
+                        {msg.status === "streaming" && !msg.content ? (
+                          <ThinkingDots />
+                        ) : (
+                          <div
+                            className="prose-sm text-[14px] leading-[1.7] [&_p]:my-1.5 [&_ul]:my-2 [&_ol]:my-2 [&_li]:my-0.5 [&_strong]:font-semibold [&_strong]:text-ink-strong"
+                            style={{ color: "var(--ink-body)" }}
+                          >
+                            <ReactMarkdown>{msg.content}</ReactMarkdown>
+                          </div>
                         )}
                       </div>
                     ) : (
-                      <div className="whitespace-pre-wrap text-[14px] leading-[1.65]">
-                        {message.content}
-                      </div>
+                      <p className="whitespace-pre-wrap text-[14px] leading-[1.65]">{msg.content}</p>
                     )}
                   </div>
                 </article>
               ))}
             </div>
 
-            <div ref={bottomRef} />
+            <div ref={bottomRef} className="h-1" />
           </div>
         </div>
 
-        <footer
-          className="fixed bottom-0 right-0 z-30 lg:relative"
-          style={{
-            background: "linear-gradient(to top, var(--bg-canvas) 80%, transparent)",
-            width: "auto",
-            left: "0",
-          }}
+        {/* Input bar */}
+        <div
+          className="absolute bottom-0 left-0 right-0 px-4 pb-5 pt-4 lg:relative lg:left-auto lg:right-auto lg:bottom-auto"
+          style={{ background: "linear-gradient(to top, var(--bg-canvas) 75%, transparent)" }}
         >
-          <div className="mx-auto w-full max-w-2xl px-4 pb-4 pt-3 sm:px-6">
+          <div className="mx-auto w-full max-w-2xl">
             <div
-              className="flex items-end gap-2 rounded-2xl bg-white/90 px-3 py-2"
-              style={{ boxShadow: "0 4px 24px -10px rgba(17, 28, 46, 0.14)" }}
+              className="flex items-end gap-2 rounded-2xl p-3"
+              style={{
+                background: "#fff",
+                border: "1px solid rgba(23,32,48,0.12)",
+                boxShadow: "0 4px 32px -12px rgba(17,28,46,0.18)",
+              }}
             >
-              <div className="flex-1 py-0.5">
+              {/* Textarea / recording indicator */}
+              <div className="flex-1 py-0.5 pl-1">
                 {isRecording ? (
-                  <div className="flex h-8 items-center gap-2 text-sm font-medium text-red-700">
-                    <span className="h-2 w-2 rounded-full bg-red-600 animate-pulse" />
-                    Recording... {formatTime(recordingDuration)}
+                  <div className="flex h-8 items-center gap-2.5">
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+                    <span className="text-sm font-medium text-red-600">
+                      Recording… {formatTime(recordingDuration)}
+                    </span>
                   </div>
                 ) : (
                   <textarea
@@ -855,22 +930,24 @@ export default function ExplorePage() {
                     value={inputText}
                     onChange={(e) => setInputText(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder="Describe what you've noticed..."
-                    className="max-h-28 min-h-[28px] w-full resize-none bg-transparent text-[14px] leading-[1.6] text-ink-strong outline-none placeholder:text-ink-muted/60 focus:outline-none focus:ring-0 focus:border-0"
+                    placeholder="Describe what you've noticed…"
                     rows={1}
+                    className="max-h-36 min-h-[28px] w-full resize-none bg-transparent text-[14px] leading-[1.6] outline-none focus:outline-none focus:ring-0"
+                    style={{ color: "var(--ink-strong)" }}
                   />
                 )}
               </div>
 
+              {/* Mic button */}
               <button
                 type="button"
-                aria-label={isRecording ? "Stop recording" : "Start recording"}
-                onClick={toggleRecording}
+                aria-label={isRecording ? "Stop recording" : "Start voice input"}
+                onClick={isRecording ? stopRecording : startRecording}
                 disabled={isLoading && !isRecording}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl transition"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl transition"
                 style={{
-                  border: `1px solid ${isRecording ? "rgba(185, 28, 28, 0.3)" : "var(--line-soft)"}`,
-                  background: isRecording ? "#b91c1c" : "transparent",
+                  background: isRecording ? "#dc2626" : "rgba(23,32,48,0.05)",
+                  border: isRecording ? "none" : "1px solid rgba(23,32,48,0.1)",
                   color: isRecording ? "#fff" : "var(--ink-muted)",
                   opacity: isLoading && !isRecording ? 0.4 : 1,
                 }}
@@ -878,21 +955,29 @@ export default function ExplorePage() {
                 {isRecording ? <Square size={12} fill="currentColor" /> : <Mic size={15} />}
               </button>
 
+              {/* Send button */}
               <button
                 type="button"
                 onClick={() => handleSend()}
                 disabled={!canSend}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl text-white transition"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-xl transition"
                 style={{
-                  background: canSend ? "linear-gradient(135deg, #0e6b64 0%, #0a4f4a 100%)" : "var(--bg-muted)",
-                  opacity: canSend ? 1 : 0.5,
+                  background: canSend
+                    ? "linear-gradient(135deg, #0e6b64 0%, #0a5550 100%)"
+                    : "rgba(23,32,48,0.08)",
+                  color: canSend ? "#fff" : "var(--ink-muted)",
+                  opacity: canSend ? 1 : 0.55,
                 }}
               >
-                <Send size={14} className="translate-x-[0.5px] -translate-y-[0.5px]" />
+                <Send size={14} className="translate-x-px -translate-y-px" />
               </button>
             </div>
+
+            <p className="mt-2 text-center text-[11px]" style={{ color: "rgba(109,119,136,0.65)" }}>
+              Enter to send · Shift+Enter for new line · Preliminary guidance only
+            </p>
           </div>
-        </footer>
+        </div>
       </div>
     </div>
   )
