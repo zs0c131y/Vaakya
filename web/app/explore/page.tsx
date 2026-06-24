@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   AudioLines,
   Brain,
+  Download,
   MessageCircleHeart,
   Mic,
   Pencil,
@@ -19,6 +20,7 @@ import {
   Trash2,
   X,
 } from "lucide-react"
+import type { ScreeningAnalysis } from "@/lib/screening"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -28,6 +30,7 @@ type Message = {
   type: "text"
   content: string
   status?: "streaming" | "done" | "error"
+  screening?: ScreeningAnalysis
 }
 
 type Chat = {
@@ -36,6 +39,8 @@ type Chat = {
   messages: Message[]
   createdAt: number
 }
+
+type ApiChatMessage = { role: "user" | "assistant"; content: string }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -56,6 +61,13 @@ const WELCOME_MESSAGE: Message = {
   type: "text",
   status: "done",
   content: "Hey there! Tell me what you've noticed about your child's behavior and I'll help you make sense of it.",
+}
+
+const recommendationLabel: Record<ScreeningAnalysis["score"]["recommendation"], string> = {
+  continue_observing: "Continue observing",
+  monitor_and_discuss: "Monitor and discuss",
+  developmental_check: "Developmental check",
+  prompt_referral: "Prompt referral",
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -90,11 +102,6 @@ function loadChats(): Chat[] {
   } catch {
     return []
   }
-}
-
-function loadActiveId(): string | null {
-  if (isServer) return null
-  try { return localStorage.getItem(ACTIVE_KEY) } catch { return null }
 }
 
 // ─── Streaming dots indicator ──────────────────────────────────────────────
@@ -139,6 +146,10 @@ export default function ExplorePage() {
   const messages = activeChat?.messages ?? []
   const hasUserMessages = messages.some((m) => m.role === "user")
   const canSend = inputText.trim().length > 0 && !isRecording && !isLoading
+  const classifierRecordCount = chats.reduce(
+    (count, chat) => count + chat.messages.filter((message) => message.screening?.classifier_record).length,
+    0,
+  )
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
@@ -151,16 +162,9 @@ export default function ExplorePage() {
 
   useEffect(() => {
     const stored = loadChats()
-    const storedId = loadActiveId()
-    if (stored.length > 0) {
-      setChats(stored)
-      const isValid = stored.some((c) => c.id === storedId)
-      setActiveChatId(isValid && storedId ? storedId : stored[0].id)
-    } else {
-      const chat = freshChat()
-      setChats([chat])
-      setActiveChatId(chat.id)
-    }
+    const chat = freshChat()
+    setChats([chat, ...stored])
+    setActiveChatId(chat.id)
     setMounted(true)
   }, [])
 
@@ -221,6 +225,43 @@ export default function ExplorePage() {
       }))
     })
   }, [updateChat])
+
+  const attachScreening = useCallback((chatId: string, msgId: string, screening: ScreeningAnalysis) => {
+    startTransition(() => {
+      updateChat(chatId, (c) => ({
+        ...c,
+        messages: c.messages.map((m) => (m.id === msgId ? { ...m, screening } : m)),
+      }))
+    })
+  }, [updateChat])
+
+  const analyzeAndAttachScreening = useCallback(async (args: {
+    chatId: string
+    aiMsgId: string
+    latestUserMessage: string
+    latestAssistantReply: string
+    history: ApiChatMessage[]
+    source: "typed" | "voice"
+  }) => {
+    try {
+      const res = await fetch("/api/screening/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({
+          history: args.history,
+          latestUserMessage: args.latestUserMessage,
+          latestAssistantReply: args.latestAssistantReply,
+          source: args.source,
+        }),
+      })
+      if (!res.ok) return
+      const screening = (await res.json()) as ScreeningAnalysis
+      attachScreening(args.chatId, args.aiMsgId, screening)
+    } catch {
+      // Structured scoring is useful for research capture, but chat should not fail if it is unavailable.
+    }
+  }, [attachScreening])
 
   // ── Title generation ──────────────────────────────────────────────────────
   // Skip pure greetings — wait for a message with actual behavioral content.
@@ -327,7 +368,7 @@ export default function ExplorePage() {
     setInputText("")
     setIsLoading(true)
 
-    const history = messages
+    const history: ApiChatMessage[] = messages
       .filter((m) => m.status === "done" && m.type === "text")
       .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
 
@@ -351,6 +392,16 @@ export default function ExplorePage() {
       })
 
       finishAiMessage(chatId, aiMsgId)
+      if (full) {
+        analyzeAndAttachScreening({
+          chatId,
+          aiMsgId,
+          latestUserMessage: text,
+          latestAssistantReply: full,
+          history,
+          source: "typed",
+        })
+      }
       // Try to generate a title on every exchange until we have one with real content
       if (full) generateTitle(chatId, text, full)
     } catch (err: any) {
@@ -379,7 +430,7 @@ export default function ExplorePage() {
     }))
     setIsLoading(true)
 
-    const history = messages
+    const history: ApiChatMessage[] = messages
       .filter((m) => m.status === "done" && m.type === "text" && m.id !== messageId)
       .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
 
@@ -391,8 +442,18 @@ export default function ExplorePage() {
         body: JSON.stringify({ message: userMsg.content, history }),
       })
       if (!res.ok) throw new Error("Network error")
-      await readStream(res, (chunk) => appendAiChunk(activeChatId, messageId, chunk))
+      const full = await readStream(res, (chunk) => appendAiChunk(activeChatId, messageId, chunk))
       finishAiMessage(activeChatId, messageId)
+      if (full) {
+        analyzeAndAttachScreening({
+          chatId: activeChatId,
+          aiMsgId: messageId,
+          latestUserMessage: userMsg.content,
+          latestAssistantReply: full,
+          history,
+          source: "typed",
+        })
+      }
     } catch (err: any) {
       failAiMessage(activeChatId, messageId, err.message || "Failed to get a response.")
     } finally {
@@ -460,7 +521,7 @@ export default function ExplorePage() {
             ),
           }))
 
-          const history = messages
+          const history: ApiChatMessage[] = messages
             .filter((m) => m.status === "done" && m.type === "text")
             .map((m) => ({ role: m.role === "ai" ? "assistant" : "user", content: m.content }))
 
@@ -474,6 +535,16 @@ export default function ExplorePage() {
 
           const full = await readStream(chatRes, (chunk) => appendAiChunk(chatId, aiMsgId, chunk))
           finishAiMessage(chatId, aiMsgId)
+          if (full) {
+            analyzeAndAttachScreening({
+              chatId,
+              aiMsgId,
+              latestUserMessage: transcribed,
+              latestAssistantReply: full,
+              history,
+              source: "voice",
+            })
+          }
           if (full) generateTitle(chatId, transcribed, full)
         } catch (err: any) {
           failAiMessage(chatId, aiMsgId, err.message || "Failed to get a response.")
@@ -511,6 +582,31 @@ export default function ExplorePage() {
     setInputText("")
     setSidebarOpen(false)
     setTimeout(() => inputRef.current?.focus(), 50)
+  }
+
+  const exportClassifierRecords = () => {
+    const records = chats.flatMap((chat) =>
+      chat.messages
+        .filter((message) => message.screening?.classifier_record)
+        .map((message) => ({
+          chat_id: chat.id,
+          chat_title: chat.title,
+          message_id: message.id,
+          ...message.screening!.classifier_record,
+        })),
+    )
+    if (records.length === 0) return
+
+    const jsonl = records.map((record) => JSON.stringify(record)).join("\n")
+    const blob = new Blob([jsonl], { type: "application/x-ndjson" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `vaakya-classifier-records-${new Date().toISOString().slice(0, 10)}.jsonl`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
   }
 
   const deleteChat = (chatId: string) => {
@@ -707,6 +803,20 @@ export default function ExplorePage() {
           className="px-4 py-4"
           style={{ borderTop: "1px solid rgba(255,255,255,0.06)" }}
         >
+          <button
+            type="button"
+            onClick={exportClassifierRecords}
+            disabled={classifierRecordCount === 0}
+            className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2 text-[12px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-45"
+            style={{
+              background: "rgba(255,255,255,0.06)",
+              border: "1px solid rgba(255,255,255,0.08)",
+              color: "#cbd5e1",
+            }}
+          >
+            <Download size={13} />
+            Export JSONL {classifierRecordCount > 0 ? `(${classifierRecordCount})` : ""}
+          </button>
           <p className="text-[10px] leading-4" style={{ color: "rgba(71,85,105,0.75)" }}>
             Screening support only · Not a diagnosis
           </p>
@@ -890,6 +1000,27 @@ export default function ExplorePage() {
                             style={{ color: "var(--ink-body)" }}
                           >
                             <ReactMarkdown>{msg.content}</ReactMarkdown>
+                          </div>
+                        )}
+                        {msg.screening && (
+                          <div
+                            className="mt-3 rounded-xl px-3 py-2 text-[11px] leading-5"
+                            style={{
+                              background: "rgba(14,107,100,0.06)",
+                              border: "1px solid rgba(14,107,100,0.14)",
+                              color: "var(--ink-muted)",
+                            }}
+                          >
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                              <span className="font-semibold" style={{ color: "var(--brand)" }}>
+                                Structured score saved
+                              </span>
+                              <span>
+                                {recommendationLabel[msg.screening.score.recommendation]} · {msg.screening.score.total_score}/{msg.screening.score.max_score}
+                              </span>
+                              <span>{msg.screening.score.affected_domain_count} domains</span>
+                              <span>{msg.screening.score.behavior_indicator_count} indicators</span>
+                            </div>
                           </div>
                         )}
                       </div>
