@@ -57,13 +57,14 @@ export type ScreeningScore = {
 }
 
 export type ClassifierTrainingRecord = {
-  schema_version: "vaakya.classifier_record.v1"
+  schema_version: "vaakya.classifier_record.v2"
   created_at: string
   input: {
     conversation_text: string
     latest_user_message: string
     latest_assistant_reply: string
   }
+  latest_extraction_from_llama: LlamaScreeningExtraction
   labels_from_llama: LlamaScreeningExtraction
   deterministic_score: ScreeningScore
   target_placeholders: {
@@ -76,6 +77,7 @@ export type ClassifierTrainingRecord = {
 
 export type ScreeningAnalysis = {
   schema_version: "vaakya.analysis.v1"
+  latest_extraction?: LlamaScreeningExtraction
   extraction: LlamaScreeningExtraction
   score: ScreeningScore
   classifier_record: ClassifierTrainingRecord
@@ -100,6 +102,14 @@ const STRENGTH_SCORE: Record<EvidenceStrength, number> = {
   mild: 1,
   moderate: 2,
   strong: 3,
+}
+
+const AGE_RELEVANCE_RANK: Record<DomainEvidence["age_relevance"], number> = {
+  unknown: 0,
+  typical: 1,
+  unclear: 2,
+  possibly_atypical: 3,
+  atypical: 4,
 }
 
 export function emptyDomainEvidence(): DomainEvidence {
@@ -217,7 +227,85 @@ export function scoreScreening(extraction: LlamaScreeningExtraction): ScreeningS
   }
 }
 
+function uniqueStrings(values: string[]) {
+  return Array.from(new Set(values.map((value) => value.trim()).filter(Boolean)))
+}
+
+function strongerEvidenceStrength(a: EvidenceStrength, b: EvidenceStrength): EvidenceStrength {
+  return STRENGTH_SCORE[a] >= STRENGTH_SCORE[b] ? a : b
+}
+
+function strongerAgeRelevance(a: DomainEvidence["age_relevance"], b: DomainEvidence["age_relevance"]) {
+  return AGE_RELEVANCE_RANK[a] >= AGE_RELEVANCE_RANK[b] ? a : b
+}
+
+export function mergeScreeningExtractions(
+  previous: LlamaScreeningExtraction | null | undefined,
+  latest: LlamaScreeningExtraction,
+): LlamaScreeningExtraction {
+  if (!previous) return latest
+
+  const domains = SCREENING_DOMAINS.reduce(
+    (acc, domain) => {
+      const prior = previous.domains[domain]
+      const next = latest.domains[domain]
+      const present = prior.present || next.present
+      acc[domain] = {
+        present,
+        strength: present ? strongerEvidenceStrength(prior.strength, next.strength) : "none",
+        indicators: uniqueStrings([...prior.indicators, ...next.indicators]),
+        caregiver_quotes: uniqueStrings([...prior.caregiver_quotes, ...next.caregiver_quotes]).slice(-8),
+        age_relevance: strongerAgeRelevance(prior.age_relevance, next.age_relevance),
+        notes: uniqueStrings([prior.notes, next.notes]).join(" "),
+      }
+      return acc
+    },
+    {} as Record<ScreeningDomain, DomainEvidence>,
+  )
+
+  return {
+    schema_version: "vaakya.screening.v1",
+    child: {
+      age_months: latest.child.age_months ?? previous.child.age_months,
+      age_text: latest.child.age_text ?? previous.child.age_text,
+      gender: latest.child.gender ?? previous.child.gender,
+    },
+    encounter: {
+      source: latest.encounter.source === "unknown" ? previous.encounter.source : latest.encounter.source,
+      language: latest.encounter.language ?? previous.encounter.language,
+      transcript_summary: uniqueStrings([
+        previous.encounter.transcript_summary,
+        latest.encounter.transcript_summary,
+      ]).join(" "),
+    },
+    domains,
+    red_flags: {
+      language_regression: previous.red_flags.language_regression || latest.red_flags.language_regression,
+      skill_regression: previous.red_flags.skill_regression || latest.red_flags.skill_regression,
+      self_harm_or_safety_risk:
+        previous.red_flags.self_harm_or_safety_risk || latest.red_flags.self_harm_or_safety_risk,
+      major_daily_impairment: previous.red_flags.major_daily_impairment || latest.red_flags.major_daily_impairment,
+    },
+    protective_or_contextual_factors: uniqueStrings([
+      ...previous.protective_or_contextual_factors,
+      ...latest.protective_or_contextual_factors,
+    ]),
+    missing_information: latest.missing_information.length > 0 ? latest.missing_information : previous.missing_information,
+    llama_confidence:
+      latest.llama_confidence === "high" || previous.llama_confidence === "high"
+        ? "high"
+        : latest.llama_confidence === "medium" || previous.llama_confidence === "medium"
+          ? "medium"
+          : "low",
+    classifier_training_notes: uniqueStrings([
+      previous.classifier_training_notes,
+      latest.classifier_training_notes,
+    ]).join(" "),
+  }
+}
+
 export function buildClassifierRecord(args: {
+  latestExtraction: LlamaScreeningExtraction
   extraction: LlamaScreeningExtraction
   score: ScreeningScore
   conversationText: string
@@ -225,13 +313,14 @@ export function buildClassifierRecord(args: {
   latestAssistantReply: string
 }): ClassifierTrainingRecord {
   return {
-    schema_version: "vaakya.classifier_record.v1",
+    schema_version: "vaakya.classifier_record.v2",
     created_at: new Date().toISOString(),
     input: {
       conversation_text: args.conversationText,
       latest_user_message: args.latestUserMessage,
       latest_assistant_reply: args.latestAssistantReply,
     },
+    latest_extraction_from_llama: args.latestExtraction,
     labels_from_llama: args.extraction,
     deterministic_score: args.score,
     target_placeholders: {

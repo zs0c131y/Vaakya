@@ -2,9 +2,11 @@ import { mkdir, appendFile } from "node:fs/promises"
 import path from "node:path"
 import {
   buildClassifierRecord,
+  mergeScreeningExtractions,
   normalizeExtraction,
   scoreScreening,
   type LlamaScreeningExtraction,
+  type ScreeningAnalysis,
 } from "@/lib/screening"
 
 export const runtime = "nodejs"
@@ -61,6 +63,7 @@ Rules:
 - If age is unknown, keep age_relevance as "unknown" unless the statement is age-independent, such as regression or safety risk.
 - Keep caregiver_quotes short and copy only relevant phrases.
 - Use missing_information for data that would materially improve screening confidence.
+- Only mark language_regression or skill_regression true when the caregiver clearly says the child lost a previously present word, language ability, social behavior, daily skill, or play skill. A recent change, new concern, or behavior that started a few months ago is NOT regression by itself.
 - This output will later become weak labels for a classifier, so prefer precise, conservative labels over dramatic labels.`
 
 type AnalyzeRequest = {
@@ -68,6 +71,10 @@ type AnalyzeRequest = {
   latestUserMessage?: string
   latestAssistantReply?: string
   source?: "typed" | "voice" | "mixed" | "unknown"
+  previousAnalysis?: ScreeningAnalysis | null
+  chatId?: string
+  chatTitle?: string
+  messageId?: string
 }
 
 const STORAGE_DIR = process.env.CLASSIFIER_STORAGE_DIR || "/files"
@@ -102,9 +109,34 @@ async function appendClassifierRecord(record: unknown) {
   return filePath
 }
 
+function hasRegressionEvidence(text: string) {
+  return /\b(lost|regress(?:ed|ion)?|stopped|no longer|used to|previously|before)\b/i.test(text)
+}
+
+function sanitizeRegressionFlags(extraction: LlamaScreeningExtraction, conversationText: string) {
+  if (hasRegressionEvidence(conversationText)) return extraction
+  return {
+    ...extraction,
+    red_flags: {
+      ...extraction.red_flags,
+      language_regression: false,
+      skill_regression: false,
+    },
+  }
+}
+
 export async function POST(req: Request) {
   try {
-    const { history = [], latestUserMessage = "", latestAssistantReply = "", source = "unknown" } =
+    const {
+      history = [],
+      latestUserMessage = "",
+      latestAssistantReply = "",
+      source = "unknown",
+      previousAnalysis = null,
+      chatId,
+      chatTitle,
+      messageId,
+    } =
       (await req.json()) as AnalyzeRequest
 
     if (!latestUserMessage || !latestAssistantReply) {
@@ -155,26 +187,42 @@ export async function POST(req: Request) {
     const data = await response.json()
     const content = data.choices?.[0]?.message?.content || "{}"
     const parsed = safeJsonParse(content)
-    const extraction = normalizeExtraction({
-      ...parsed,
-      encounter: {
-        source,
-        language: parsed.encounter?.language || null,
-        transcript_summary: parsed.encounter?.transcript_summary || "",
-      },
-    })
+    const latestExtraction = sanitizeRegressionFlags(
+      normalizeExtraction({
+        ...parsed,
+        encounter: {
+          source,
+          language: parsed.encounter?.language || null,
+          transcript_summary: parsed.encounter?.transcript_summary || "",
+        },
+      }),
+      conversationText,
+    )
+    const previousExtractionRaw =
+      previousAnalysis?.classifier_record?.labels_from_llama || previousAnalysis?.extraction || null
+    const previousExtraction = previousExtractionRaw
+      ? sanitizeRegressionFlags(previousExtractionRaw, conversationText)
+      : null
+    const extraction = mergeScreeningExtractions(previousExtraction, latestExtraction)
     const score = scoreScreening(extraction)
     const classifierRecord = buildClassifierRecord({
+      latestExtraction,
       extraction,
       score,
       conversationText,
       latestUserMessage,
       latestAssistantReply,
     })
+    const storedClassifierRecord = {
+      chat_id: chatId || null,
+      chat_title: chatTitle || null,
+      message_id: messageId || null,
+      ...classifierRecord,
+    }
     let storage: { saved: boolean; path: string | null; error?: string } = { saved: false, path: null }
 
     try {
-      const storedPath = await appendClassifierRecord(classifierRecord)
+      const storedPath = await appendClassifierRecord(storedClassifierRecord)
       storage = { saved: true, path: storedPath }
     } catch (storageError) {
       console.error("Classifier storage error:", storageError)
@@ -189,6 +237,7 @@ export async function POST(req: Request) {
       JSON.stringify({
         schema_version: "vaakya.analysis.v1",
         extraction,
+        latest_extraction: latestExtraction,
         score,
         classifier_record: classifierRecord,
         storage,

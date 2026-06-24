@@ -235,6 +235,15 @@ export default function ExplorePage() {
     })
   }, [updateChat])
 
+  const latestScreeningForChat = useCallback((chatId: string, excludeMessageId?: string) => {
+    const chat = chats.find((c) => c.id === chatId)
+    if (!chat) return null
+    return [...chat.messages]
+      .reverse()
+      .find((message) => message.id !== excludeMessageId && message.screening)
+      ?.screening ?? null
+  }, [chats])
+
   const analyzeAndAttachScreening = useCallback(async (args: {
     chatId: string
     aiMsgId: string
@@ -243,16 +252,22 @@ export default function ExplorePage() {
     history: ApiChatMessage[]
     source: "typed" | "voice"
   }) => {
+    const chat = chats.find((c) => c.id === args.chatId)
+    const previousAnalysis = latestScreeningForChat(args.chatId, args.aiMsgId)
     try {
       const res = await fetch("/api/screening/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         cache: "no-store",
         body: JSON.stringify({
+          chatId: args.chatId,
+          chatTitle: chat?.title || "New screening",
+          messageId: args.aiMsgId,
           history: args.history,
           latestUserMessage: args.latestUserMessage,
           latestAssistantReply: args.latestAssistantReply,
           source: args.source,
+          previousAnalysis,
         }),
       })
       if (!res.ok) return
@@ -261,7 +276,7 @@ export default function ExplorePage() {
     } catch {
       // Structured scoring is useful for research capture, but chat should not fail if it is unavailable.
     }
-  }, [attachScreening])
+  }, [attachScreening, chats, latestScreeningForChat])
 
   // ── Title generation ──────────────────────────────────────────────────────
   // Skip pure greetings — wait for a message with actual behavioral content.
