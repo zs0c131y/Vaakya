@@ -183,10 +183,10 @@ export default function Hero() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.85 }}
-              className="absolute -bottom-6 left-6 right-6 rounded-2xl border border-black/10 bg-[#fffdf8] p-4 shadow-panel"
+              className="mt-4 rounded-2xl border border-black/10 bg-[#fffdf8] p-4 shadow-panel"
             >
-              <div className="flex items-center gap-3">
-                <div className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+              <div className="flex items-start gap-3">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
                   <Sparkles size={16} />
                 </div>
                 <p className="text-sm leading-6 text-ink-body">

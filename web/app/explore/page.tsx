@@ -137,6 +137,8 @@ export default function ExplorePage() {
   const [activeChatId, setActiveChatId] = useState("")
   const [consentAccepted, setConsentAccepted] = useState(false)
   const [showConsent, setShowConsent] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [detailsOpen, setDetailsOpen] = useState(true)
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
@@ -697,7 +699,7 @@ export default function ExplorePage() {
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex w-[312px] shrink-0 flex-col border-r border-white/10 bg-[#101828] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        } ${sidebarCollapsed ? "lg:hidden" : "lg:flex"}`}
       >
         <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
           <Link href="/" className="flex items-center gap-2.5">
@@ -799,10 +801,26 @@ export default function ExplorePage() {
           <button type="button" onClick={() => setSidebarOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-white lg:hidden">
             <Menu size={18} />
           </button>
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((value) => !value)}
+            className="hidden h-10 items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-xs font-black text-ink-body transition hover:border-brand/30 hover:text-brand lg:inline-flex"
+          >
+            <Menu size={16} />
+            {sidebarCollapsed ? "Show sessions" : "Hide sessions"}
+          </button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-black text-ink-strong">{activeChat?.title || "New screening"}</p>
             <p className="truncate text-xs text-ink-muted">Preliminary screening support. Not a diagnosis.</p>
           </div>
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((value) => !value)}
+            className="hidden h-10 items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-xs font-black text-ink-body transition hover:border-brand/30 hover:text-brand lg:inline-flex"
+          >
+            <FileText size={15} />
+            {detailsOpen ? "Hide details" : "Show details"}
+          </button>
           <button type="button" onClick={() => setShowConsent(true)} className="hidden h-10 items-center gap-2 rounded-full border border-black/10 bg-white px-3 text-xs font-black text-ink-body sm:flex">
             <LockKeyhole size={14} className="text-brand" />
             Data notice
@@ -812,10 +830,10 @@ export default function ExplorePage() {
           </Link>
         </header>
 
-        <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(0,1fr)_330px]">
+        <div className={`grid min-h-0 flex-1 ${detailsOpen ? "lg:grid-cols-[minmax(0,1fr)_330px]" : "lg:grid-cols-1"}`}>
           <section className="relative flex min-h-0 flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-36 pt-6 sm:px-6 lg:pb-8">
-              <div className="mx-auto w-full max-w-3xl">
+              <div className={`mx-auto w-full ${detailsOpen ? "max-w-3xl" : "max-w-5xl"}`}>
                 {!hasUserMessages && (
                   <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mb-7">
                     <div className="surface p-5 sm:p-6">
@@ -907,7 +925,7 @@ export default function ExplorePage() {
             </div>
 
             <div className="absolute bottom-0 left-0 right-0 px-4 pb-4 pt-8 sm:px-6 lg:relative lg:p-6" style={{ background: "linear-gradient(to top, #f7f4ee 72%, rgba(247,244,238,0))" }}>
-              <div className="mx-auto max-w-3xl">
+              <div className={`mx-auto ${detailsOpen ? "max-w-3xl" : "max-w-5xl"}`}>
                 {!consentAccepted && (
                   <button type="button" onClick={() => setShowConsent(true)} className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-4 py-3 text-sm font-black text-[var(--accent)]">
                     <ShieldCheck size={16} />
@@ -930,7 +948,7 @@ export default function ExplorePage() {
                         disabled={!consentAccepted}
                         placeholder={consentAccepted ? "Describe what you have noticed..." : "Consent is required before chat starts"}
                         rows={1}
-                        className="max-h-36 min-h-[32px] w-full resize-none bg-transparent text-sm leading-6 text-ink-strong outline-none placeholder:text-ink-muted disabled:cursor-not-allowed"
+                        className="max-h-36 min-h-[32px] w-full resize-none bg-transparent text-sm leading-6 text-ink-strong outline-none placeholder:text-ink-muted focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed"
                       />
                     )}
                   </div>
@@ -962,6 +980,7 @@ export default function ExplorePage() {
             </div>
           </section>
 
+          {detailsOpen && (
           <aside className="hidden border-l border-black/10 bg-[#fffaf0] p-5 lg:block">
             <div className="sticky top-5 space-y-4">
               {!consentAccepted && (
@@ -1016,6 +1035,7 @@ export default function ExplorePage() {
               </div>
             </div>
           </aside>
+          )}
         </div>
       </main>
 

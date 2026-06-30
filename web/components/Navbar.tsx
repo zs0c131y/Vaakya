@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowUpRight, Menu, ShieldCheck, X } from "lucide-react"
+import { ArrowUpRight, Menu, X } from "lucide-react"
 
 const links = [
   { label: "Why", href: "#problem" },
@@ -58,10 +58,6 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center justify-end gap-2 lg:flex">
-          <span className="chip">
-            <ShieldCheck size={13} className="text-brand" />
-            Consent-led
-          </span>
           <a href="/explore" className="btn-primary">
             Open assistant
             <ArrowUpRight size={15} />
