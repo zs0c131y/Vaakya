@@ -4,9 +4,9 @@ import { motion } from "framer-motion"
 import { BarChart3, BookOpenText, CheckCircle2, FlaskConical, UsersRound } from "lucide-react"
 
 const milestones = [
-  "Consent-based prototype sessions",
+  "Consent-based screening sessions",
   "Clinician-labeled records",
-  "Classifier training and calibration",
+  "Model improvement and calibration",
   "Bias, safety, and usability validation",
 ]
 
@@ -25,8 +25,8 @@ export default function Impact() {
             <span className="section-kicker">Research path</span>
             <h2 className="section-title mt-5">From useful intake tool to validated screening model.</h2>
             <p className="section-lead">
-              The near-term value is organized observation. The research value comes later, after consented
-              records are reviewed, labeled, tested, and validated against clinical instruments.
+              Vaakya turns caregiver observations into reviewable screening evidence, while consented records
+              support validation, calibration, and responsible model improvement.
             </p>
 
             <div className="mt-8 grid gap-3">
@@ -56,8 +56,8 @@ export default function Impact() {
             {[
               { icon: UsersRound, value: "Caregivers", label: "Lower-friction narrative capture" },
               { icon: BookOpenText, value: "Clinicians", label: "Reviewable behavior summaries" },
-              { icon: FlaskConical, value: "Researchers", label: "Weak-label data pipeline" },
-              { icon: BarChart3, value: "Future model", label: "Classifier only after validation" },
+              { icon: FlaskConical, value: "Researchers", label: "Structured validation workflow" },
+              { icon: BarChart3, value: "Screening model", label: "Improved through reviewed evidence" },
             ].map((item) => {
               const Icon = item.icon
               return (

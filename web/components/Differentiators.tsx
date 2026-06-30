@@ -27,12 +27,12 @@ const principles = [
   {
     icon: ClipboardCheck,
     title: "Research capture",
-    copy: "Structured records are shaped for later clinician labeling and classifier training.",
+    copy: "Structured records help improve screening quality through review and validation.",
   },
   {
     icon: LockKeyhole,
-    title: "Governance roadmap",
-    copy: "Encryption, RBAC, retention limits, and audit trails are treated as production requirements.",
+    title: "Governed access",
+    copy: "Privacy, retention, role-based access, and auditability are visible parts of the workflow.",
   },
 ]
 

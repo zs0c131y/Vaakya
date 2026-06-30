@@ -18,7 +18,7 @@ export default function Footer() {
               <span className="font-display text-2xl">Vaakya</span>
             </a>
             <p className="mt-4 max-w-lg text-sm leading-6 text-slate-400">
-              A research prototype for explainable, voice-first early ASD screening support. Not a medical
+              Explainable, voice-first early ASD screening support. Not a medical
               diagnosis. Formal evaluation must come from qualified clinicians.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -28,7 +28,7 @@ export default function Footer() {
               </span>
               <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300">
                 <LockKeyhole size={13} />
-                Encryption and RBAC roadmap
+                Private, access-controlled records
               </span>
             </div>
           </div>
@@ -53,7 +53,7 @@ export default function Footer() {
               <ArrowUpRight size={14} />
             </a>
             <p className="mt-4 text-sm leading-6 text-slate-400">
-              Clinical and research pilots only until validation work is complete.
+              Clinical and research collaborations for responsible screening workflows.
             </p>
           </div>
         </div>

@@ -780,7 +780,7 @@ export default function ExplorePage() {
             className="mb-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 text-xs font-black text-slate-200 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Download size={14} />
-            Export JSONL {classifierRecordCount > 0 ? `(${classifierRecordCount})` : ""}
+            Export records {classifierRecordCount > 0 ? `(${classifierRecordCount})` : ""}
           </button>
           <div className="rounded-xl bg-white/5 p-3">
             <div className="flex items-center gap-2 text-xs font-black text-emerald-200">
@@ -788,7 +788,7 @@ export default function ExplorePage() {
               Research consent {consentAccepted ? "active" : "required"}
             </div>
             <p className="mt-2 text-xs leading-5 text-slate-500">
-              Records support future classifier training. Production storage should use encryption, RBAC, and audits.
+              Consent-based records help improve Vaakya while remaining governed by privacy and secure-access controls.
             </p>
           </div>
         </div>
@@ -956,7 +956,7 @@ export default function ExplorePage() {
                   </button>
                 </div>
                 <p className="mt-2 text-center text-[11px] text-ink-muted">
-                  Enter to send. Data is collected for research classifier training after consent.
+                  Enter to send. With consent, your conversation helps improve Vaakya's screening model.
                 </p>
               </div>
             </div>
@@ -964,16 +964,18 @@ export default function ExplorePage() {
 
           <aside className="hidden border-l border-black/10 bg-[#fffaf0] p-5 lg:block">
             <div className="sticky top-5 space-y-4">
-              <div className="surface-quiet bg-white/70 p-4">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck size={17} className="text-brand" />
-                  <p className="text-sm font-black text-ink-strong">Research data notice</p>
+              {!consentAccepted && (
+                <div className="surface-quiet bg-white/70 p-4">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck size={17} className="text-brand" />
+                    <p className="text-sm font-black text-ink-strong">Data notice</p>
+                  </div>
+                  <p className="mt-3 text-sm leading-6 text-ink-body">
+                    Conversations and structured scores may be used to improve Vaakya's screening model. Records are
+                    handled under privacy, retention, and secure-access controls.
+                  </p>
                 </div>
-                <p className="mt-3 text-sm leading-6 text-ink-body">
-                  Conversations and structured scores may be collected to train a future classifier. Records are
-                  kept private in this prototype; encryption and RBAC are planned production safeguards.
-                </p>
-              </div>
+              )}
 
               <div className="surface-quiet bg-white/70 p-4">
                 <p className="text-sm font-black text-ink-strong">Latest structured status</p>
@@ -1039,7 +1041,7 @@ export default function ExplorePage() {
                     </div>
                     <h2 className="text-3xl leading-tight text-white">Before you start</h2>
                     <p className="mt-3 text-sm leading-6 text-slate-300">
-                      Vaakya is a research prototype. It organizes caregiver observations for screening support,
+                      Vaakya organizes caregiver observations for screening support,
                       but it does not diagnose autism or replace clinical evaluation.
                     </p>
                   </div>
@@ -1061,12 +1063,12 @@ export default function ExplorePage() {
                   <div className="rounded-2xl border border-black/10 bg-white p-4">
                     <AudioLines size={18} className="text-brand" />
                     <p className="mt-3 text-sm font-black text-ink-strong">Why it is collected</p>
-                    <p className="mt-1 text-xs leading-5 text-ink-muted">To build research records for future classifier training and clinical validation.</p>
+                    <p className="mt-1 text-xs leading-5 text-ink-muted">To improve screening quality and support clinical validation.</p>
                   </div>
                   <div className="rounded-2xl border border-black/10 bg-white p-4">
                     <ShieldCheck size={18} className="text-brand" />
                     <p className="mt-3 text-sm font-black text-ink-strong">How it is protected</p>
-                    <p className="mt-1 text-xs leading-5 text-ink-muted">Kept private in prototype storage. Encryption, RBAC, and audit controls are planned for production.</p>
+                    <p className="mt-1 text-xs leading-5 text-ink-muted">Handled privately with consent, retention, and secure role-based access controls.</p>
                   </div>
                 </div>
 

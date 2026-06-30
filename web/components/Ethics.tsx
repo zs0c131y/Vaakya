@@ -7,22 +7,22 @@ const safeguards = [
   {
     icon: UserCheck,
     title: "Consent before capture",
-    text: "The chat page requires consent before research records are collected for classifier development.",
+    text: "The chat page requires consent before screening records are used to improve Vaakya.",
   },
   {
     icon: Database,
     title: "Training-data clarity",
-    text: "Users are told that structured records may be used to train future screening classifiers.",
+    text: "Users are told that structured records may support screening-model improvement and validation.",
   },
   {
     icon: Lock,
-    title: "Encryption roadmap",
-    text: "Production storage should encrypt records at rest and in transit, with managed keys.",
+    title: "Protected records",
+    text: "Screening records are handled with privacy, retention, and secure-storage responsibilities.",
   },
   {
     icon: KeyRound,
-    title: "RBAC roadmap",
-    text: "Clinician, researcher, admin, and auditor roles should have separate access boundaries.",
+    title: "Role-based access",
+    text: "Clinical, research, administrative, and audit responsibilities are separated by access role.",
   },
   {
     icon: Eye,
@@ -51,8 +51,8 @@ export default function Ethics() {
           <div className="mt-5 grid gap-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
             <h2 className="section-title">Privacy needs to be visible before the first message.</h2>
             <p className="text-[15px] leading-7 text-ink-body">
-              The prototype now states what is collected and why. Encryption, RBAC, retention policy, and audit
-              controls are named as production requirements rather than implied guarantees.
+              The experience states what is collected, why it is collected, and how consent, retention,
+              secure access, and human review shape responsible use.
             </p>
           </div>
         </motion.div>

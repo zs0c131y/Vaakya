@@ -60,7 +60,7 @@ export default function Navbar() {
         <div className="hidden items-center justify-end gap-2 lg:flex">
           <span className="chip">
             <ShieldCheck size={13} className="text-brand" />
-            Research preview
+            Consent-led
           </span>
           <a href="/explore" className="btn-primary">
             Open assistant

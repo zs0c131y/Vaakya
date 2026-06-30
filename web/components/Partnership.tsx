@@ -29,8 +29,8 @@ export default function Partnership() {
                 Help validate the tool before it becomes a model.
               </h2>
               <p className="mt-5 text-[15px] leading-7 text-slate-300">
-                We are looking for partners who can help turn prototype conversations into reviewed,
-                ethically collected, clinically meaningful evidence.
+                We work with clinical and research partners to review screening workflows, strengthen evidence
+                quality, and keep caregiver data governed responsibly.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
                 <a href="mailto:hello@vaakya.ai" className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-5 text-sm font-black text-slate-950">
@@ -67,8 +67,8 @@ export default function Partnership() {
                   <div className="flex items-start gap-3">
                     <ShieldCheck size={18} className="mt-0.5 text-brand" />
                     <p className="text-sm leading-6 text-ink-body">
-                      Production pilots should include consent language, retention rules, encryption, RBAC,
-                      and clinician review responsibilities.
+                      Every partnership begins with clear consent, privacy, retention, secure access, and
+                      clinician review responsibilities.
                     </p>
                   </div>
                   <span className="shrink-0 text-sm font-black text-brand">hello@vaakya.ai</span>

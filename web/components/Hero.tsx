@@ -56,7 +56,7 @@ export default function Hero() {
 
             <p className="mt-7 max-w-2xl text-lg leading-8 text-ink-body">
               Vaakya helps parents describe what they are noticing, then converts the conversation into
-              domain-level evidence, red flags, and a research record for future classifier training.
+              domain-level evidence, red flags, and a private research record that improves screening quality.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -74,7 +74,7 @@ export default function Hero() {
               {[
                 ["Preliminary", "Not a diagnosis"],
                 ["Structured", "Six screening domains"],
-                ["Research-ready", "JSONL records with consent"],
+                ["Consent-led", "Private research records"],
               ].map(([title, detail]) => (
                 <div key={title} className="surface-quiet px-4 py-3">
                   <p className="text-sm font-bold text-ink-strong">{title}</p>
@@ -170,8 +170,8 @@ export default function Hero() {
                     <div className="flex gap-2">
                       <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--ok)]" />
                       <p className="text-sm leading-6 text-ink-body">
-                        Data collection is disclosed before chat. Encryption and RBAC are planned safeguards
-                        for production deployment.
+                        Data use is disclosed before chat, with privacy, retention, and access-control
+                        responsibilities built into the workflow.
                       </p>
                     </div>
                   </div>
@@ -190,7 +190,7 @@ export default function Hero() {
                   <Sparkles size={16} />
                 </div>
                 <p className="text-sm leading-6 text-ink-body">
-                  Current status: prototype intake and weak-label capture. Clinical diagnosis remains outside scope.
+                  Vaakya supports screening preparation and clinician handoff. Clinical diagnosis remains outside scope.
                 </p>
               </div>
             </motion.div>

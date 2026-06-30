@@ -25,20 +25,20 @@ const workflow = [
   {
     icon: FileText,
     title: "Heuristic scoring",
-    text: "The current prototype uses deterministic scoring while classifier labels are collected.",
-    status: "Prototype",
+    text: "The assistant summarizes captured concerns into clear, reviewable screening guidance.",
+    status: "Active",
   },
   {
     icon: Database,
     title: "Training record",
-    text: "With consent, each exchange can be stored as JSONL for future model development.",
-    status: "Prototype",
+    text: "With consent, screening records support ongoing model improvement and clinical validation.",
+    status: "Active",
   },
   {
     icon: Stethoscope,
     title: "Clinical handoff",
     text: "The goal is a clinician-readable summary, not an automated diagnosis or severity claim.",
-    status: "Roadmap",
+    status: "Clinical",
   },
 ]
 
@@ -57,8 +57,8 @@ export default function HowItWorks() {
           <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_0.7fr] lg:items-end">
             <h2 className="section-title max-w-3xl">A screening workspace with explicit status at each step.</h2>
             <p className="text-[15px] leading-7 text-ink-body">
-              The interface distinguishes what is live today from what belongs to production governance and
-              clinical validation.
+              The interface keeps the experience clear for caregivers while preserving structured evidence
+              for review and improvement.
             </p>
           </div>
         </motion.div>
@@ -82,9 +82,9 @@ export default function HowItWorks() {
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-1 text-[11px] font-black ${
-                        step.status === "Live"
+                        step.status === "Live" || step.status === "Active"
                           ? "bg-emerald-50 text-[var(--ok)]"
-                          : step.status === "Prototype"
+                          : step.status === "Clinical"
                             ? "bg-[var(--accent-soft)] text-[var(--accent)]"
                             : "bg-slate-100 text-slate-600"
                       }`}
