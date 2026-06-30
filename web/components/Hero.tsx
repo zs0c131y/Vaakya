@@ -1,306 +1,202 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ArrowRight, AudioLines, Mic, ShieldCheck, Sparkles } from "lucide-react"
+import {
+  ArrowRight,
+  AudioLines,
+  CheckCircle2,
+  ClipboardList,
+  LockKeyhole,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react"
 
-const chatMessages = [
-  {
-    role: "caregiver" as const,
-    text: "He plays alone for long periods, repeats the same phrases, and gets very upset whenever his daily routine changes.",
-  },
-  {
-    role: "ai" as const,
-    text: "Based on what you've described, I'm noting possible indicators under ISAA Social Interaction and Repetitive Behavior domains. This is preliminary — a clinician review is the necessary next step.",
-    tags: ["ISAA #7", "ISAA #17", "ISAA #30"],
-  },
+const insightRows = [
+  { label: "Age context", value: "3 years 8 months", tone: "neutral" },
+  { label: "Captured domains", value: "Language, routines, sensory", tone: "brand" },
+  { label: "Current guidance", value: "Developmental check", tone: "accent" },
 ]
 
-const trustMetrics = [
-  { value: "6", label: "ISAA Domains" },
-  { value: "40+", label: "Behavioral Items" },
-  { value: "100%", label: "Explainable Output" },
+const conversation = [
+  {
+    who: "Caregiver",
+    text: "He repeats cartoon lines, avoids eye contact with visitors, and gets very upset if we take a different route home.",
+  },
+  {
+    who: "Vaakya",
+    text: "I’m noting speech repetition, social-communication concerns, and strong routine sensitivity. This is not a diagnosis, but it is enough to organize for a pediatrician or developmental specialist.",
+  },
 ]
 
 export default function Hero() {
   return (
-    <section className="relative min-h-screen overflow-hidden" style={{ background: "#0b1120" }}>
-      {/* Ambient glows */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div
-          className="absolute -top-40 left-1/3 h-[900px] w-[900px] -translate-x-1/2 rounded-full opacity-30"
-          style={{ background: "radial-gradient(circle, rgba(14,107,100,0.5) 0%, transparent 65%)" }}
-        />
-        <div
-          className="absolute right-0 top-1/2 h-[600px] w-[600px] -translate-y-1/2 rounded-full opacity-20"
-          style={{ background: "radial-gradient(circle, rgba(180,93,34,0.4) 0%, transparent 65%)" }}
-        />
-        <div
-          className="absolute bottom-0 left-1/4 h-[400px] w-[400px] rounded-full opacity-15"
-          style={{ background: "radial-gradient(circle, rgba(34,201,181,0.3) 0%, transparent 70%)" }}
-        />
-      </div>
-
-      {/* Subtle grid pattern */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.035]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)",
-          backgroundSize: "64px 64px",
-        }}
-      />
-
-      <div className="section-shell relative flex min-h-screen flex-col justify-center pb-16 pt-28 sm:pt-32 lg:pb-20">
-        {/* Top badge */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-8 flex lg:justify-start"
-        >
-          <span className="section-kicker-dark">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-            Early Support Intelligence · Research Preview
-          </span>
-        </motion.div>
-
-        <div className="grid items-center gap-12 lg:grid-cols-[1.15fr_0.85fr]">
-          {/* Left: Headline + CTA */}
+    <section className="relative overflow-hidden pb-20 pt-32 sm:pb-24 sm:pt-36">
+      <div className="section-shell">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.02fr_0.98fr]">
           <motion.div
             initial={{ opacity: 0, y: 22 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.08 }}
+            transition={{ duration: 0.55 }}
           >
-            <h1 className="text-[clamp(2.8rem,6.5vw,5rem)] leading-[1.02] tracking-tight text-white">
-              Helping caregivers
-              <em className="text-gradient-hero block"> speak.</em>
-              Helping children
-              <em className="text-gradient-hero block"> be heard.</em>
+            <div className="mb-6 flex flex-wrap gap-2">
+              <span className="section-kicker">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--ok)]" />
+                Voice-first ASD screening research
+              </span>
+              <span className="chip">
+                <LockKeyhole size={13} className="text-[var(--clinical)]" />
+                Consent-led data capture
+              </span>
+            </div>
+
+            <h1 className="max-w-4xl text-5xl leading-[0.98] text-ink-strong sm:text-6xl lg:text-7xl">
+              A calmer way to turn caregiver concerns into structured clinical notes.
             </h1>
 
-            <p className="mt-7 max-w-lg text-[15px] leading-7 sm:text-base" style={{ color: "rgba(148,163,184,0.9)" }}>
-              Vaakya converts natural caregiver descriptions into structured ISAA-aligned observations —
-              giving families and clinicians a transparent, explainable first layer of screening support.
+            <p className="mt-7 max-w-2xl text-lg leading-8 text-ink-body">
+              Vaakya helps parents describe what they are noticing, then converts the conversation into
+              domain-level evidence, red flags, and a research record for future classifier training.
             </p>
 
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="/explore" className="btn-hero-primary gap-2">
-                Try the Assistant
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a href="/explore" className="btn-primary">
+                Start a private screening chat
                 <ArrowRight size={16} />
               </a>
-              <a href="#how-it-works" className="btn-hero-secondary">
-                See the Methodology
+              <a href="#ethics" className="btn-secondary">
+                Review data policy
+                <ShieldCheck size={16} />
               </a>
             </div>
 
-            {/* Stats row */}
-            <div className="mt-10 grid grid-cols-3 gap-3">
-              {trustMetrics.map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-2xl p-4"
-                  style={{
-                    background: "rgba(255,255,255,0.04)",
-                    border: "1px solid rgba(255,255,255,0.08)",
-                  }}
-                >
-                  <div
-                    className="font-display text-2xl leading-none"
-                    style={{ color: "#fff" }}
-                  >
-                    {item.value}
-                  </div>
-                  <div
-                    className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.15em]"
-                    style={{ color: "rgba(100,116,139,0.9)" }}
-                  >
-                    {item.label}
-                  </div>
+            <div className="mt-8 grid gap-3 sm:grid-cols-3">
+              {[
+                ["Preliminary", "Not a diagnosis"],
+                ["Structured", "Six screening domains"],
+                ["Research-ready", "JSONL records with consent"],
+              ].map(([title, detail]) => (
+                <div key={title} className="surface-quiet px-4 py-3">
+                  <p className="text-sm font-bold text-ink-strong">{title}</p>
+                  <p className="mt-0.5 text-xs text-ink-muted">{detail}</p>
                 </div>
               ))}
             </div>
           </motion.div>
 
-          {/* Right: Chat preview card */}
           <motion.div
-            initial={{ opacity: 0, x: 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.65, delay: 0.2 }}
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.1 }}
             className="relative"
           >
-            {/* Glow behind card */}
-            <div
-              className="pointer-events-none absolute inset-4 -z-10 rounded-3xl blur-3xl"
-              style={{ background: "rgba(14,107,100,0.2)" }}
-            />
-
-            <div
-              className="rounded-3xl p-5 sm:p-6"
-              style={{
-                background: "rgba(15,22,41,0.7)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                backdropFilter: "blur(20px)",
-                WebkitBackdropFilter: "blur(20px)",
-              }}
-            >
-              {/* Card header */}
-              <div className="mb-5 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="grid h-9 w-9 place-items-center rounded-full"
-                    style={{ background: "linear-gradient(135deg, #0e6b64 0%, #22c9b5 100%)" }}
-                  >
-                    <Mic size={15} className="text-white" />
+            <div className="surface overflow-hidden">
+              <div className="border-b border-black/10 bg-[#101828] px-5 py-4 text-white sm:px-6">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/10">
+                      <MessageCircle size={18} />
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold">Live intake preview</p>
+                      <p className="text-xs text-slate-400">Conversation → structured record</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[13px] font-semibold text-white">Vaakya Assistant</p>
-                    <p className="text-[11px] font-medium text-emerald-400">● Live session</p>
+                  <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                    Human review needed
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid gap-0 lg:grid-cols-[1fr_0.8fr]">
+                <div className="border-b border-black/10 p-5 sm:p-6 lg:border-b-0 lg:border-r">
+                  <div className="space-y-4">
+                    {conversation.map((message, index) => (
+                      <motion.div
+                        key={message.who}
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.45 + index * 0.18 }}
+                        className={message.who === "Caregiver" ? "pr-8" : "pl-8"}
+                      >
+                        <div
+                          className={`rounded-2xl px-4 py-3 ${
+                            message.who === "Caregiver"
+                              ? "rounded-tl-md bg-[#f0eee7]"
+                              : "rounded-tr-md bg-[var(--brand)] text-white"
+                          }`}
+                        >
+                          <p className={`text-[11px] font-black uppercase ${message.who === "Caregiver" ? "text-ink-muted" : "text-white/70"}`}>
+                            {message.who}
+                          </p>
+                          <p className="mt-1 text-sm leading-6">{message.text}</p>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </div>
+
+                  <div className="mt-5 flex items-center gap-2 rounded-2xl border border-black/10 bg-white/70 px-3 py-2.5">
+                    <AudioLines size={16} className="text-brand" />
+                    <span className="text-sm text-ink-muted">Voice, typing, and transcript capture supported</span>
                   </div>
                 </div>
-                <span
-                  className="rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em]"
-                  style={{
-                    background: "rgba(180,93,34,0.15)",
-                    border: "1px solid rgba(180,93,34,0.22)",
-                    color: "#fbbf24",
-                  }}
-                >
-                  Preview
-                </span>
-              </div>
 
-              {/* Messages */}
-              <div className="space-y-4">
-                {chatMessages.map((msg, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: 0.55 + i * 0.35 }}
-                  >
-                    {msg.role === "caregiver" ? (
-                      <div className="flex gap-3">
-                        <div
-                          className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-bold text-white"
-                          style={{ background: "rgba(255,255,255,0.12)" }}
-                        >
-                          C
-                        </div>
-                        <div
-                          className="min-w-0 rounded-2xl rounded-tl-none px-4 py-3"
-                          style={{
-                            background: "rgba(255,255,255,0.06)",
-                            border: "1px solid rgba(255,255,255,0.08)",
-                          }}
-                        >
-                          <p
-                            className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em]"
-                            style={{ color: "rgba(100,116,139,0.8)" }}
-                          >
-                            Caregiver
-                          </p>
-                          <p className="text-sm leading-6" style={{ color: "rgba(203,213,225,0.9)" }}>
-                            {msg.text}
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="flex gap-3">
-                        <div
-                          className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full"
-                          style={{ background: "linear-gradient(135deg, #0e6b64 0%, #22c9b5 100%)" }}
-                        >
-                          <Sparkles size={12} className="text-white" />
-                        </div>
-                        <div
-                          className="min-w-0 rounded-2xl rounded-tl-none px-4 py-3"
-                          style={{
-                            background: "rgba(14,107,100,0.12)",
-                            border: "1px solid rgba(14,107,100,0.22)",
-                          }}
-                        >
-                          <p
-                            className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em]"
-                            style={{ color: "#34d399" }}
-                          >
-                            Vaakya
-                          </p>
-                          <p className="text-sm leading-6" style={{ color: "rgba(203,213,225,0.9)" }}>
-                            {msg.text}
-                          </p>
-                          {msg.tags && (
-                            <div className="mt-3 flex flex-wrap gap-1.5">
-                              {msg.tags.map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="rounded-full px-2 py-0.5 text-[10px] font-semibold"
-                                  style={{
-                                    background: "rgba(14,107,100,0.22)",
-                                    border: "1px solid rgba(14,107,100,0.35)",
-                                    color: "#6ee7b7",
-                                  }}
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </motion.div>
-                ))}
-              </div>
-
-              {/* Input bar */}
-              <div
-                className="mt-5 flex items-center gap-2.5 rounded-xl px-3 py-2.5"
-                style={{
-                  background: "rgba(255,255,255,0.04)",
-                  border: "1px solid rgba(255,255,255,0.07)",
-                }}
-              >
-                <AudioLines size={14} style={{ color: "#34d399" }} />
-                <p className="text-[12px]" style={{ color: "rgba(100,116,139,0.8)" }}>
-                  Voice input supported · DSM-5 & ISAA aligned
-                </p>
-              </div>
-
-              {/* Trust badges */}
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {[
-                  { icon: ShieldCheck, label: "Safety-first" },
-                  { icon: Sparkles, label: "Explainable" },
-                  { icon: AudioLines, label: "Speech-native" },
-                ].map(({ icon: Icon, label }) => (
-                  <div
-                    key={label}
-                    className="flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-[11px] font-medium"
-                    style={{
-                      background: "rgba(255,255,255,0.03)",
-                      border: "1px solid rgba(255,255,255,0.06)",
-                      color: "rgba(100,116,139,0.8)",
-                    }}
-                  >
-                    <Icon size={12} style={{ color: "#34d399", flexShrink: 0 }} />
-                    {label}
+                <div className="bg-[#fffaf0] p-5 sm:p-6">
+                  <div className="mb-5 flex items-center gap-2">
+                    <ClipboardList size={17} className="text-brand" />
+                    <p className="text-sm font-black text-ink-strong">Structured output</p>
                   </div>
-                ))}
+
+                  <div className="space-y-3">
+                    {insightRows.map((row) => (
+                      <div key={row.label} className="rounded-2xl border border-black/10 bg-white/70 p-3">
+                        <p className="text-[11px] font-bold uppercase text-ink-muted">{row.label}</p>
+                        <p
+                          className={`mt-1 text-sm font-bold ${
+                            row.tone === "brand"
+                              ? "text-brand"
+                              : row.tone === "accent"
+                                ? "text-[var(--accent)]"
+                                : "text-ink-strong"
+                          }`}
+                        >
+                          {row.value}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="mt-5 rounded-2xl border border-emerald-700/15 bg-emerald-50 px-4 py-3">
+                    <div className="flex gap-2">
+                      <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--ok)]" />
+                      <p className="text-sm leading-6 text-ink-body">
+                        Data collection is disclosed before chat. Encryption and RBAC are planned safeguards
+                        for production deployment.
+                      </p>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.85 }}
+              className="absolute -bottom-6 left-6 right-6 rounded-2xl border border-black/10 bg-[#fffdf8] p-4 shadow-panel"
+            >
+              <div className="flex items-center gap-3">
+                <div className="grid h-9 w-9 place-items-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">
+                  <Sparkles size={16} />
+                </div>
+                <p className="text-sm leading-6 text-ink-body">
+                  Current status: prototype intake and weak-label capture. Clinical diagnosis remains outside scope.
+                </p>
+              </div>
+            </motion.div>
           </motion.div>
         </div>
       </div>
-
-      {/* Bottom fade into light sections */}
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-32"
-        style={{ background: "linear-gradient(to bottom, transparent 0%, #0b1120 100%)" }}
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-16"
-        style={{ background: "linear-gradient(to bottom, transparent 0%, var(--bg-canvas) 100%)" }}
-      />
     </section>
   )
 }

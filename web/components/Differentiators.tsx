@@ -1,99 +1,89 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ArrowRight, Brain, Globe2, LockKeyhole, MessageCircleHeart, Microscope, Stethoscope } from "lucide-react"
+import { ArrowRight, ClipboardCheck, LockKeyhole, MessageSquareText, Radar, ShieldAlert, Workflow } from "lucide-react"
 
-const differentiators = [
+const principles = [
   {
-    icon: MessageCircleHeart,
-    title: "Conversation-first input",
-    copy: "Caregivers describe what they observe naturally, reducing form fatigue and improving context richness.",
+    icon: MessageSquareText,
+    title: "Natural intake first",
+    copy: "The caregiver does not need to know clinical terminology before starting.",
   },
   {
-    icon: Brain,
-    title: "Item-level mapping",
-    copy: "Outputs point to specific behavioral indicators instead of opaque category labels.",
+    icon: Workflow,
+    title: "Structured behind the scenes",
+    copy: "The system tracks age, context, domains, red flags, and missing details as the chat develops.",
   },
   {
-    icon: Microscope,
-    title: "Explainability as default",
-    copy: "Every response carries structured rationale reviewable during clinical follow-up.",
+    icon: ShieldAlert,
+    title: "Bounded guidance",
+    copy: "Responses avoid diagnosis and focus on what to observe, document, and discuss with a clinician.",
   },
   {
-    icon: Globe2,
-    title: "India-context language awareness",
-    copy: "Designed around multilingual and code-switched caregiver speech patterns across all regions.",
+    icon: Radar,
+    title: "Red-flag sensitive",
+    copy: "Regression, safety risk, and major impairment are surfaced as prompt clinical attention signals.",
+  },
+  {
+    icon: ClipboardCheck,
+    title: "Research capture",
+    copy: "Structured records are shaped for later clinician labeling and classifier training.",
   },
   {
     icon: LockKeyhole,
-    title: "Privacy-centric architecture",
-    copy: "Data handling is minimized and aligned with healthcare-grade governance principles.",
-  },
-  {
-    icon: Stethoscope,
-    title: "Validation-oriented roadmap",
-    copy: "Built for pilot rigor and medical collaboration before any broad deployment.",
+    title: "Governance roadmap",
+    copy: "Encryption, RBAC, retention limits, and audit trails are treated as production requirements.",
   },
 ]
 
 export default function Differentiators() {
   return (
-    <section id="differentiators" className="py-24 sm:py-28">
+    <section id="differentiators" className="py-20 sm:py-24">
       <div className="section-shell">
-        <div className="grid gap-14 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
-          {/* Left sticky label */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.5 }}
-            className="lg:sticky lg:top-28"
-          >
-            <span className="section-kicker">Why Vaakya</span>
-            <h2 className="section-title mt-4">
-              Designed for trust,
-              <span className="block text-brand"> not just prediction.</span>
-            </h2>
-            <p className="section-lead">
-              Every design decision traces back to whether it makes the system more trustworthy for caregivers
-              and more useful for clinicians.
-            </p>
-
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:flex-col">
-              <a href="/explore" className="btn-primary gap-2">
-                Try the Assistant
-                <ArrowRight size={16} />
+        <div className="surface-dark overflow-hidden">
+          <div className="grid gap-0 lg:grid-cols-[0.9fr_1.1fr]">
+            <motion.div
+              initial={{ opacity: 0, x: -22 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.48 }}
+              className="p-6 text-white sm:p-8 lg:p-10"
+            >
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-emerald-200">
+                Product stance
+              </span>
+              <h2 className="mt-5 max-w-xl text-4xl leading-tight text-white sm:text-5xl">
+                Trust comes from showing the boundary, not hiding it.
+              </h2>
+              <p className="mt-5 max-w-lg text-[15px] leading-7 text-slate-300">
+                Vaakya should feel modern, but never overconfident. The UI makes data capture, uncertainty,
+                and clinician review visible in the same place where the user chats.
+              </p>
+              <a href="/explore" className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-black text-slate-950 transition hover:bg-emerald-50">
+                Try the assistant
+                <ArrowRight size={15} />
               </a>
-              <a href="#partnership" className="btn-secondary">
-                Partner With Us
-              </a>
-            </div>
-          </motion.div>
+            </motion.div>
 
-          {/* Right: 2-column feature grid */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {differentiators.map((item, index) => {
-              const Icon = item.icon
-              return (
-                <motion.article
-                  key={item.title}
-                  initial={{ opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-50px" }}
-                  transition={{ duration: 0.4, delay: (index % 2) * 0.07 }}
-                  className="panel-soft group p-5 sm:p-6"
-                >
-                  <div
-                    className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-full text-brand transition-all duration-200 group-hover:scale-105 group-hover:bg-brand group-hover:text-white"
-                    style={{ background: "rgba(14,107,100,0.09)" }}
+            <div className="grid border-t border-white/10 sm:grid-cols-2 lg:border-l lg:border-t-0">
+              {principles.map((item, index) => {
+                const Icon = item.icon
+                return (
+                  <motion.article
+                    key={item.title}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-80px" }}
+                    transition={{ duration: 0.35, delay: index * 0.04 }}
+                    className="border-b border-white/10 p-5 sm:p-6"
                   >
-                    <Icon size={19} />
-                  </div>
-                  <h3 className="text-xl leading-snug text-ink-strong">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-ink-body">{item.copy}</p>
-                </motion.article>
-              )
-            })}
+                    <Icon size={19} className="text-emerald-300" />
+                    <h3 className="mt-5 text-xl text-white">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-400">{item.copy}</p>
+                  </motion.article>
+                )
+              })}
+            </div>
           </div>
         </div>
       </div>

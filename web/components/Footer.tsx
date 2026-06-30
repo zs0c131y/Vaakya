@@ -1,113 +1,66 @@
-import { ArrowUpRight, ShieldCheck } from "lucide-react"
+import { ArrowUpRight, LockKeyhole, ShieldCheck } from "lucide-react"
 
-const linkGroups = [
-  {
-    title: "Platform",
-    links: [
-      { label: "Challenge", href: "#problem" },
-      { label: "Method", href: "#how-it-works" },
-      { label: "Ethics", href: "#ethics" },
-      { label: "Impact", href: "#impact" },
-    ],
-  },
-  {
-    title: "Collaborate",
-    links: [
-      { label: "Clinical Pilots", href: "#partnership" },
-      { label: "Research Programs", href: "#partnership" },
-      { label: "Governance", href: "#ethics" },
-      { label: "hello@vaakya.ai", href: "mailto:hello@vaakya.ai" },
-    ],
-  },
+const links = [
+  { label: "Workflow", href: "#how-it-works" },
+  { label: "Governance", href: "#ethics" },
+  { label: "Pilot partners", href: "#partnership" },
+  { label: "Assistant", href: "/explore" },
 ]
 
 export default function Footer() {
   return (
-    <footer style={{ background: "#0b1120" }}>
-      {/* Top section */}
-      <div
-        className="section-shell py-14"
-        style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}
-      >
-        <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
-          {/* Brand */}
+    <footer className="bg-[#101828] text-white">
+      <div className="section-shell py-12">
+        <div className="grid gap-8 border-b border-white/10 pb-10 lg:grid-cols-[1.3fr_0.7fr_0.7fr]">
           <div>
-            <a href="#" className="flex items-center gap-2.5">
-              <div
-                className="grid h-9 w-9 place-items-center rounded-full text-sm font-bold text-white"
-                style={{ background: "linear-gradient(135deg, #0e6b64 0%, #22c9b5 100%)" }}
-              >
-                V
-              </div>
-              <span className="font-display text-[1.5rem] leading-none tracking-tight text-white">
-                Vaakya
-              </span>
+            <a href="#" className="inline-flex items-center gap-2.5">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-sm font-black">V</span>
+              <span className="font-display text-2xl">Vaakya</span>
             </a>
-            <p
-              className="mt-4 max-w-xs text-sm leading-6"
-              style={{ color: "rgba(100,116,139,0.9)" }}
-            >
-              Explainable voice intelligence for early autism screening support — built for caregiver clarity
-              and clinician collaboration.
+            <p className="mt-4 max-w-lg text-sm leading-6 text-slate-400">
+              A research prototype for explainable, voice-first early ASD screening support. Not a medical
+              diagnosis. Formal evaluation must come from qualified clinicians.
             </p>
-            <div
-              className="mt-5 inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs"
-              style={{
-                background: "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                color: "#6ee7b7",
-              }}
-            >
-              <ShieldCheck size={13} />
-              <span className="font-semibold">Ethics-forward research initiative</span>
-            </div>
-
-            <div className="mt-5">
-              <a
-                href="/explore"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold transition hover:text-white"
-                style={{ color: "#22d3bb" }}
-              >
-                Open the Assistant
-                <ArrowUpRight size={14} />
-              </a>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-emerald-200">
+                <ShieldCheck size={13} />
+                Consent-led
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300">
+                <LockKeyhole size={13} />
+                Encryption and RBAC roadmap
+              </span>
             </div>
           </div>
 
-          {linkGroups.map((group) => (
-            <div key={group.title}>
-              <h4
-                className="text-[10px] font-semibold uppercase tracking-[0.18em]"
-                style={{ color: "rgba(100,116,139,0.8)" }}
-              >
-                {group.title}
-              </h4>
-              <ul className="mt-4 space-y-3">
-                {group.links.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-sm text-slate-400/75 transition-colors hover:text-white"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
+          <div>
+            <h4 className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">Product</h4>
+            <ul className="mt-4 space-y-3">
+              {links.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className="text-sm text-slate-400 transition hover:text-white">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-      {/* Bottom bar */}
-      <div className="section-shell py-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs" style={{ color: "rgba(71,85,105,0.75)" }}>
-            © {new Date().getFullYear()} Vaakya. All rights reserved.
-          </p>
-          <p className="max-w-xl text-xs" style={{ color: "rgba(71,85,105,0.75)" }}>
-            Preliminary screening support only. Not a medical diagnosis. Formal clinical evaluation is required.
-          </p>
+          <div>
+            <h4 className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">Contact</h4>
+            <a href="mailto:hello@vaakya.ai" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-200">
+              hello@vaakya.ai
+              <ArrowUpRight size={14} />
+            </a>
+            <p className="mt-4 text-sm leading-6 text-slate-400">
+              Clinical and research pilots only until validation work is complete.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} Vaakya.</p>
+          <p>Preliminary screening support. No diagnosis or emergency-care function.</p>
         </div>
       </div>
     </footer>

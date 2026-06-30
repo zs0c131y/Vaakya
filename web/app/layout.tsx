@@ -17,9 +17,9 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: "VAAKYA - Explainable Voice AI for Early Autism Screening",
+  title: "VAAKYA - Voice-first ASD Screening Research Assistant",
   description:
-    "VAAKYA is a voice-based AI screening assistant that helps caregivers describe child behavior and receive explainable early-risk insights aligned with DSM-5 and ISAA criteria.",
+    "VAAKYA helps caregivers turn developmental concerns into structured, explainable screening observations for research and clinician handoff.",
   keywords: [
     "autism screening",
     "ASD",
@@ -31,8 +31,8 @@ export const metadata: Metadata = {
     "early intervention",
   ],
   openGraph: {
-    title: "VAAKYA - Explainable Voice AI for Early Autism Screening",
-    description: "Helping caregivers speak. Helping children be heard.",
+    title: "VAAKYA - Voice-first ASD Screening Research Assistant",
+    description: "Structured caregiver observations for screening support, research capture, and clinician handoff.",
     type: "website",
   },
 }

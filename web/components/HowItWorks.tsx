@@ -1,135 +1,105 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { AudioLines, ClipboardCheck, Compass, FileScan, Sparkles, Waypoints } from "lucide-react"
+import { AudioLines, Bot, Database, FileText, MessagesSquare, Stethoscope } from "lucide-react"
 
-const steps = [
+const workflow = [
+  {
+    icon: MessagesSquare,
+    title: "Conversation",
+    text: "Caregivers type or speak naturally. The assistant asks one focused follow-up at a time.",
+    status: "Live",
+  },
   {
     icon: AudioLines,
-    title: "Natural caregiver narration",
-    detail: "Families describe behavior in their own words — no checkboxes, no rigid forms.",
-    color: "rgba(14,107,100,0.1)",
-    iconColor: "var(--brand)",
+    title: "Transcription",
+    text: "Recorded audio is transcribed before being sent through the same chat and extraction path.",
+    status: "Live",
   },
   {
-    icon: FileScan,
-    title: "Speech-to-text normalization",
-    detail: "Voice input is transcribed and cleaned to handle multilingual and conversational patterns.",
-    color: "rgba(14,107,100,0.1)",
-    iconColor: "var(--brand)",
+    icon: Bot,
+    title: "Behavior extraction",
+    text: "A structured prompt extracts domains, quotes, red flags, missing information, and confidence.",
+    status: "Live",
   },
   {
-    icon: Waypoints,
-    title: "ISAA item mapping",
-    detail: "Behavioral phrases are mapped against specific ISAA domains and item-level indicators.",
-    color: "rgba(14,107,100,0.1)",
-    iconColor: "var(--brand)",
+    icon: FileText,
+    title: "Heuristic scoring",
+    text: "The current prototype uses deterministic scoring while classifier labels are collected.",
+    status: "Prototype",
   },
   {
-    icon: ClipboardCheck,
-    title: "Risk-pattern synthesis",
-    detail: "Signals are grouped into an explainable summary designed for clinician handoff.",
-    color: "rgba(14,107,100,0.1)",
-    iconColor: "var(--brand)",
+    icon: Database,
+    title: "Training record",
+    text: "With consent, each exchange can be stored as JSONL for future model development.",
+    status: "Prototype",
   },
   {
-    icon: Sparkles,
-    title: "Transparent assistant response",
-    detail: "The system returns plain-language reasoning and next-step guidance — not diagnostic claims.",
-    color: "rgba(14,107,100,0.1)",
-    iconColor: "var(--brand)",
-  },
-  {
-    icon: Compass,
-    title: "Referral-ready output",
-    detail: "Caregivers receive actionable follow-up suggestions for formal clinical evaluation pathways.",
-    color: "rgba(14,107,100,0.1)",
-    iconColor: "var(--brand)",
+    icon: Stethoscope,
+    title: "Clinical handoff",
+    text: "The goal is a clinician-readable summary, not an automated diagnosis or severity claim.",
+    status: "Roadmap",
   },
 ]
 
 export default function HowItWorks() {
   return (
-    <section
-      id="how-it-works"
-      className="py-24 sm:py-28"
-      style={{ background: "color-mix(in srgb, var(--bg-canvas) 70%, var(--bg-muted) 30%)" }}
-    >
+    <section id="how-it-works" className="py-20 sm:py-24">
       <div className="section-shell">
-        {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.5 }}
-          className="mb-14"
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ duration: 0.45 }}
+          className="mb-10"
         >
-          <span className="section-kicker">Method</span>
-          <h2 className="section-title mt-4 max-w-3xl">
-            Six-step screening workflow,
-            <span className="block text-brand"> built for explainability at every layer.</span>
-          </h2>
-          <p className="section-lead max-w-2xl">
-            Every stage is intentionally constrained around transparency and clinical context — so each output
-            remains auditable by both caregivers and professionals.
-          </p>
+          <span className="section-kicker">Workflow</span>
+          <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_0.7fr] lg:items-end">
+            <h2 className="section-title max-w-3xl">A screening workspace with explicit status at each step.</h2>
+            <p className="text-[15px] leading-7 text-ink-body">
+              The interface distinguishes what is live today from what belongs to production governance and
+              clinical validation.
+            </p>
+          </div>
         </motion.div>
 
-        {/* 3-column step grid */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {steps.map((step, index) => {
-            const Icon = step.icon
-            return (
-              <motion.article
-                key={step.title}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-50px" }}
-                transition={{ duration: 0.42, delay: (index % 3) * 0.07 }}
-                className="panel-soft group flex flex-col gap-4 p-6"
-              >
-                {/* Step number + icon row */}
-                <div className="flex items-center justify-between">
-                  <div className="step-number">{String(index + 1).padStart(2, "0")}</div>
-                  <div
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-brand transition-all group-hover:bg-brand group-hover:text-white"
-                    style={{ background: step.color }}
-                  >
-                    <Icon size={17} />
+        <div className="surface overflow-hidden">
+          <div className="grid md:grid-cols-2 xl:grid-cols-3">
+            {workflow.map((step, index) => {
+              const Icon = step.icon
+              return (
+                <motion.article
+                  key={step.title}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-80px" }}
+                  transition={{ duration: 0.35, delay: index * 0.04 }}
+                  className="border-b border-black/10 p-6 md:border-r xl:min-h-[230px]"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand/10 text-brand">
+                      <Icon size={19} />
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-black ${
+                        step.status === "Live"
+                          ? "bg-emerald-50 text-[var(--ok)]"
+                          : step.status === "Prototype"
+                            ? "bg-[var(--accent-soft)] text-[var(--accent)]"
+                            : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {step.status}
+                    </span>
                   </div>
-                </div>
-
-                <div>
-                  <h3 className="text-xl leading-snug text-ink-strong">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-ink-body">{step.detail}</p>
-                </div>
-
-                {/* Connector hint for non-last items */}
-                {index < steps.length - 1 && (
-                  <div
-                    className="hidden h-px w-full lg:block"
-                    style={{ background: "var(--line-soft)" }}
-                    aria-hidden
-                  />
-                )}
-              </motion.article>
-            )
-          })}
+                  <p className="mt-8 text-xs font-black text-ink-muted">0{index + 1}</p>
+                  <h3 className="mt-2 text-2xl text-ink-strong">{step.title}</h3>
+                  <p className="mt-3 text-sm leading-6 text-ink-body">{step.text}</p>
+                </motion.article>
+              )
+            })}
+          </div>
         </div>
-
-        {/* Bottom CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.45, delay: 0.2 }}
-          className="mt-8 flex items-center justify-center"
-        >
-          <a href="/explore" className="btn-primary gap-2">
-            Experience the full pipeline
-            <Sparkles size={15} />
-          </a>
-        </motion.div>
       </div>
     </section>
   )

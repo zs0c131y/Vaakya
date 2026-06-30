@@ -1,158 +1,73 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ArrowRight, BookOpenText, ClockArrowUp, Globe, Users } from "lucide-react"
+import { BarChart3, BookOpenText, CheckCircle2, FlaskConical, UsersRound } from "lucide-react"
 
-const impactTracks = [
-  {
-    icon: ClockArrowUp,
-    tag: "Clinical velocity",
-    num: "01",
-    title: "Shorter time to first structured assessment",
-    text: "Voice-first intake reduces friction and moves families toward formal evaluation pathways earlier.",
-  },
-  {
-    icon: Users,
-    tag: "Access",
-    num: "02",
-    title: "Higher caregiver participation",
-    text: "Conversational input lowers form fatigue, helping families share richer context in less time.",
-  },
-  {
-    icon: Globe,
-    tag: "Research value",
-    num: "03",
-    title: "India-context screening evidence",
-    text: "Structured outputs aligned to local language realities can strengthen population-relevant ASD research.",
-  },
-  {
-    icon: BookOpenText,
-    tag: "System impact",
-    num: "04",
-    title: "Translation to policy and practice",
-    text: "Pilot evidence can support publication, clinical protocol design, and public-health integration.",
-  },
-]
-
-const bigStats = [
-  { value: "6", label: "ISAA domains operationalized" },
-  { value: "40", label: "Behavioral indicators mapped" },
-  { value: "1", label: "Conversation → explainable output" },
+const milestones = [
+  "Consent-based prototype sessions",
+  "Clinician-labeled records",
+  "Classifier training and calibration",
+  "Bias, safety, and usability validation",
 ]
 
 export default function Impact() {
   return (
-    <section id="impact" className="py-24 sm:py-28">
+    <section id="impact" className="py-20 sm:py-24">
       <div className="section-shell">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
-          transition={{ duration: 0.5 }}
-          className="mb-14"
-        >
-          <span className="section-kicker">Impact Outlook</span>
-          <div className="mt-5 grid items-end gap-4 lg:grid-cols-[1fr_auto]">
-            <h2 className="section-title max-w-xl">
-              Earlier signals,
-              <span className="block text-brand"> earlier support.</span>
-            </h2>
-            <a
-              href="#partnership"
-              className="inline-flex items-center gap-2 pb-1 text-sm font-semibold text-brand transition hover:text-brand-deep"
-            >
-              Build pilots with us <ArrowRight size={15} />
-            </a>
-          </div>
-          <p className="section-lead mt-4">
-            The practical goal is simple — reduce delay between caregiver concern and clinically meaningful next
-            steps. Vaakya focuses on that first-mile gap where time is too often lost.
-          </p>
-        </motion.div>
-
-        <div className="grid gap-6 lg:grid-cols-[1fr_0.55fr] lg:items-start">
-          {/* Left: Impact tracks */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            {impactTracks.map((item, index) => {
-              const Icon = item.icon
-              return (
-                <motion.article
-                  key={item.title}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-50px" }}
-                  transition={{ duration: 0.4, delay: index * 0.07 }}
-                  className="panel-soft group p-5 sm:p-6"
-                >
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <span className="tag">
-                      <Icon size={11} />
-                      {item.tag}
-                    </span>
-                    <span className="font-display text-sm text-ink-muted">{item.num}</span>
-                  </div>
-                  <h3 className="text-[1.35rem] leading-snug text-ink-strong">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-ink-body">{item.text}</p>
-                </motion.article>
-              )
-            })}
-          </div>
-
-          {/* Right: Big numbers panel */}
+        <div className="grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
           <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            whileInView={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.5, delay: 0.15 }}
-            className="panel overflow-hidden lg:sticky lg:top-28"
+            transition={{ duration: 0.45 }}
+            className="surface p-6 sm:p-8 lg:p-10"
           >
-            {/* Dark header */}
-            <div
-              className="px-6 py-6"
-              style={{ background: "#0b1120" }}
-            >
-              <p
-                className="text-[11px] font-semibold uppercase tracking-[0.18em]"
-                style={{ color: "rgba(100,116,139,0.8)" }}
-              >
-                By the numbers
-              </p>
-              <p
-                className="mt-2 text-2xl leading-snug font-display"
-                style={{ color: "#fff" }}
-              >
-                Current research
-                <br />
-                implementation scope
-              </p>
-            </div>
+            <span className="section-kicker">Research path</span>
+            <h2 className="section-title mt-5">From useful intake tool to validated screening model.</h2>
+            <p className="section-lead">
+              The near-term value is organized observation. The research value comes later, after consented
+              records are reviewed, labeled, tested, and validated against clinical instruments.
+            </p>
 
-            {/* Stats */}
-            <div className="divide-y" style={{ borderColor: "var(--line-soft)" }}>
-              {bigStats.map((stat, i) => (
+            <div className="mt-8 grid gap-3">
+              {milestones.map((item, index) => (
                 <motion.div
-                  key={stat.label}
-                  initial={{ opacity: 0, x: 14 }}
+                  key={item}
+                  initial={{ opacity: 0, x: -12 }}
                   whileInView={{ opacity: 1, x: 0 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.35, delay: 0.2 + i * 0.08 }}
-                  className="px-6 py-5"
+                  transition={{ delay: index * 0.06 }}
+                  className="flex items-center gap-3 rounded-2xl border border-black/10 bg-white/60 px-4 py-3"
                 >
-                  <div className="font-display text-[3rem] leading-none text-ink-strong">{stat.value}</div>
-                  <p className="mt-1.5 text-xs font-semibold uppercase tracking-[0.13em] text-ink-muted">
-                    {stat.label}
-                  </p>
+                  <CheckCircle2 size={17} className="text-brand" />
+                  <span className="text-sm font-bold text-ink-strong">{item}</span>
                 </motion.div>
               ))}
             </div>
+          </motion.div>
 
-            <div className="px-6 pb-6 pt-4">
-              <a href="/explore" className="btn-primary w-full gap-2">
-                Try the Assistant
-                <ArrowRight size={15} />
-              </a>
-            </div>
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-80px" }}
+            transition={{ duration: 0.45, delay: 0.08 }}
+            className="grid gap-3 sm:grid-cols-2"
+          >
+            {[
+              { icon: UsersRound, value: "Caregivers", label: "Lower-friction narrative capture" },
+              { icon: BookOpenText, value: "Clinicians", label: "Reviewable behavior summaries" },
+              { icon: FlaskConical, value: "Researchers", label: "Weak-label data pipeline" },
+              { icon: BarChart3, value: "Future model", label: "Classifier only after validation" },
+            ].map((item) => {
+              const Icon = item.icon
+              return (
+                <div key={item.value} className="surface-quiet p-6">
+                  <Icon size={20} className="text-brand" />
+                  <h3 className="mt-6 text-2xl text-ink-strong">{item.value}</h3>
+                  <p className="mt-2 text-sm leading-6 text-ink-body">{item.label}</p>
+                </div>
+              )
+            })}
           </motion.div>
         </div>
       </div>
