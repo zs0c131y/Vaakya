@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { startTransition, useCallback, useEffect, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import { AnimatePresence, motion } from "framer-motion"
 import {
@@ -9,7 +9,6 @@ import {
   ArrowLeft,
   AudioLines,
   CheckCircle2,
-  Download,
   FileText,
   Home,
   LockKeyhole,
@@ -137,8 +136,6 @@ export default function ExplorePage() {
   const [activeChatId, setActiveChatId] = useState("")
   const [consentAccepted, setConsentAccepted] = useState(false)
   const [showConsent, setShowConsent] = useState(false)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [detailsOpen, setDetailsOpen] = useState(true)
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
@@ -150,17 +147,10 @@ export default function ExplorePage() {
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? chats[0]
   const messages = activeChat?.messages ?? []
   const hasUserMessages = messages.some((message) => message.role === "user")
+  const visibleMessages = hasUserMessages
+    ? messages.filter((message, index) => !(index === 0 && message.role === "ai" && message.content === WELCOME_MESSAGE.content))
+    : messages
   const canSend = inputText.trim().length > 0 && !isRecording && !isLoading && consentAccepted
-
-  const classifierRecordCount = useMemo(
-    () => chats.reduce((count, chat) => count + chat.messages.filter((message) => message.screening?.classifier_record).length, 0),
-    [chats],
-  )
-
-  const latestScreening = useMemo(
-    () => [...messages].reverse().find((message) => message.screening)?.screening ?? null,
-    [messages],
-  )
 
   useEffect(() => {
     const stored = loadChats()
@@ -646,29 +636,60 @@ export default function ExplorePage() {
     setRenameValue("")
   }
 
-  const exportClassifierRecords = () => {
-    const records = chats.flatMap((chat) =>
-      chat.messages
-        .filter((message) => message.screening?.classifier_record)
-        .map((message) => ({
-          chat_id: chat.id,
-          chat_title: chat.title,
-          message_id: message.id,
-          ...message.screening!.classifier_record,
-        })),
-    )
-    if (records.length === 0) return
-    const jsonl = records.map((record) => JSON.stringify(record)).join("\n")
-    const blob = new Blob([jsonl], { type: "application/x-ndjson" })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement("a")
-    link.href = url
-    link.download = `vaakya-classifier-records-${new Date().toISOString().slice(0, 10)}.jsonl`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
-  }
+  const composer = (
+    <div>
+      {!consentAccepted && (
+        <button type="button" onClick={() => setShowConsent(true)} className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-4 py-3 text-sm font-black text-[var(--accent)]">
+          <ShieldCheck size={16} />
+          Review consent before starting
+        </button>
+      )}
+      <div className="flex items-end gap-2 rounded-[1.75rem] border border-black/10 bg-[#fffdf8] p-3 shadow-panel">
+        <button
+          type="button"
+          aria-label={isRecording ? "Stop recording" : "Start voice input"}
+          onClick={isRecording ? stopRecording : startRecording}
+          disabled={isLoading && !isRecording}
+          className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl transition ${
+            isRecording ? "bg-red-600 text-white" : "border border-black/10 bg-white text-ink-body hover:text-brand"
+          } disabled:opacity-45`}
+        >
+          {isRecording ? <Square size={13} fill="currentColor" /> : <Mic size={17} />}
+        </button>
+        <div className="min-w-0 flex-1 py-1">
+          {isRecording ? (
+            <div className="flex h-9 items-center gap-2.5 px-1 text-red-700">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-red-600" />
+              <span className="text-sm font-black">Recording {formatTime(recordingDuration)}</span>
+            </div>
+          ) : (
+            <textarea
+              ref={inputRef}
+              value={inputText}
+              onChange={(event) => setInputText(event.target.value)}
+              onKeyDown={handleKeyDown}
+              disabled={!consentAccepted}
+              placeholder={consentAccepted ? "Describe what you have noticed..." : "Consent is required before chat starts"}
+              rows={1}
+              className="max-h-36 min-h-[34px] w-full resize-none bg-transparent text-[15px] leading-6 text-ink-strong outline-none placeholder:text-ink-muted focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed"
+            />
+          )}
+        </div>
+        <button
+          type="button"
+          aria-label="Send message"
+          onClick={() => handleSend()}
+          disabled={!canSend}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-white transition hover:bg-[var(--brand-deep)] disabled:bg-slate-300"
+        >
+          <Send size={17} />
+        </button>
+      </div>
+      <p className="mt-2 text-center text-[11px] text-ink-muted">
+        Not a diagnosis. With consent, records are saved privately for screening improvement.
+      </p>
+    </div>
+  )
 
   if (!mounted) {
     return (
@@ -697,11 +718,11 @@ export default function ExplorePage() {
       </AnimatePresence>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[312px] shrink-0 flex-col border-r border-white/10 bg-[#101828] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[304px] shrink-0 flex-col border-r border-white/10 bg-[#101828] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } ${sidebarCollapsed ? "lg:hidden" : "lg:flex"}`}
+        }`}
       >
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
+        <div className="flex h-16 items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-sm font-black">V</span>
             <span className="font-display text-xl">Vaakya</span>
@@ -711,15 +732,15 @@ export default function ExplorePage() {
           </button>
         </div>
 
-        <div className="border-b border-white/10 p-3">
-          <button type="button" onClick={createNewChat} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-black text-slate-950">
-            <Plus size={16} />
+        <div className="px-3 pb-3">
+          <button type="button" onClick={createNewChat} className="flex h-12 w-full items-center gap-3 rounded-2xl bg-white/10 px-4 text-sm font-black text-white transition hover:bg-white/15">
+            <Plus size={18} />
             New screening
           </button>
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto p-2">
-          <p className="px-2 py-2 text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">Recent sessions</p>
+        <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+          <p className="px-3 py-2 text-xs font-black text-slate-400">Recent sessions</p>
           <div className="space-y-1">
             {chats.map((chat) => {
               const isActive = chat.id === activeChatId
@@ -734,8 +755,8 @@ export default function ExplorePage() {
                       setSidebarOpen(false)
                     }
                   }}
-                  className={`group flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 transition ${
-                    isActive ? "border-emerald-300/20 bg-emerald-300/10" : "border-transparent hover:bg-white/5"
+                  className={`group flex cursor-pointer items-center gap-2 rounded-2xl px-3 py-2.5 transition ${
+                    isActive ? "bg-white/[0.12] text-white" : "text-slate-300 hover:bg-white/[0.07]"
                   }`}
                 >
                   <FileText size={14} className={isActive ? "text-emerald-300" : "text-slate-500"} />
@@ -756,14 +777,14 @@ export default function ExplorePage() {
                       className="min-w-0 flex-1 bg-transparent text-sm outline-none"
                     />
                   ) : (
-                    <span className="min-w-0 flex-1 truncate text-sm text-slate-300">{chat.title}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{chat.title}</span>
                   )}
                   {renamingChatId !== chat.id && (
                     <div className="flex opacity-0 transition group-hover:opacity-100">
-                      <button type="button" onClick={(event) => { event.stopPropagation(); startRename(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg hover:bg-white/10">
+                      <button type="button" aria-label="Rename session" onClick={(event) => { event.stopPropagation(); startRename(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg hover:bg-white/10">
                         <Pencil size={12} />
                       </button>
-                      <button type="button" onClick={(event) => { event.stopPropagation(); deleteChat(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg hover:bg-red-500/20">
+                      <button type="button" aria-label="Delete session" onClick={(event) => { event.stopPropagation(); deleteChat(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg hover:bg-red-500/20">
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -777,266 +798,129 @@ export default function ExplorePage() {
         <div className="border-t border-white/10 p-4">
           <button
             type="button"
-            onClick={exportClassifierRecords}
-            disabled={classifierRecordCount === 0}
-            className="mb-3 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 text-xs font-black text-slate-200 disabled:cursor-not-allowed disabled:opacity-45"
+            onClick={() => setShowConsent(true)}
+            className="flex w-full items-center gap-2 rounded-2xl bg-white/5 p-3 text-left text-xs leading-5 text-slate-400 transition hover:bg-white/10"
           >
-            <Download size={14} />
-            Export records {classifierRecordCount > 0 ? `(${classifierRecordCount})` : ""}
+            <ShieldCheck size={15} className={consentAccepted ? "text-emerald-300" : "text-amber-300"} />
+            <span>
+              <span className="block font-black text-slate-200">Research consent {consentAccepted ? "active" : "required"}</span>
+              Structured records save in the background after consent.
+            </span>
           </button>
-          <div className="rounded-xl bg-white/5 p-3">
-            <div className="flex items-center gap-2 text-xs font-black text-emerald-200">
-              <ShieldCheck size={14} />
-              Research consent {consentAccepted ? "active" : "required"}
-            </div>
-            <p className="mt-2 text-xs leading-5 text-slate-500">
-              Consent-based records help improve Vaakya while remaining governed by privacy and secure-access controls.
-            </p>
-          </div>
         </div>
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-black/10 bg-[#fffdf8]/86 px-4 backdrop-blur-xl">
-          <button type="button" onClick={() => setSidebarOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-white lg:hidden">
+      <main className="relative flex min-w-0 flex-1 flex-col">
+        <header className="absolute left-0 right-0 top-0 z-10 flex h-16 items-center justify-between px-4 sm:px-6">
+          <button type="button" onClick={() => setSidebarOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur lg:hidden">
             <Menu size={18} />
           </button>
-          <button
-            type="button"
-            onClick={() => setSidebarCollapsed((value) => !value)}
-            className="hidden h-10 items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-xs font-black text-ink-body transition hover:border-brand/30 hover:text-brand lg:inline-flex"
-          >
-            <Menu size={16} />
-            {sidebarCollapsed ? "Show sessions" : "Hide sessions"}
-          </button>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-black text-ink-strong">{activeChat?.title || "New screening"}</p>
-            <p className="truncate text-xs text-ink-muted">Preliminary screening support. Not a diagnosis.</p>
+          <div className="hidden min-w-0 lg:block">
+            <p className="truncate text-xs font-black uppercase tracking-[0.14em] text-ink-muted">Vaakya screening chat</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setDetailsOpen((value) => !value)}
-            className="hidden h-10 items-center gap-2 rounded-xl border border-black/10 bg-white px-3 text-xs font-black text-ink-body transition hover:border-brand/30 hover:text-brand lg:inline-flex"
-          >
-            <FileText size={15} />
-            {detailsOpen ? "Hide details" : "Show details"}
-          </button>
-          <button type="button" onClick={() => setShowConsent(true)} className="hidden h-10 items-center gap-2 rounded-full border border-black/10 bg-white px-3 text-xs font-black text-ink-body sm:flex">
-            <LockKeyhole size={14} className="text-brand" />
-            Data notice
-          </button>
-          <Link href="/" className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-white text-ink-body">
-            <Home size={17} />
-          </Link>
+          <div className="ml-auto flex items-center gap-2">
+            <button type="button" onClick={() => setShowConsent(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand" aria-label="Data notice">
+              <LockKeyhole size={16} />
+            </button>
+            <Link href="/" className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand" aria-label="Home">
+              <Home size={17} />
+            </Link>
+          </div>
         </header>
 
-        <div className={`grid min-h-0 flex-1 ${detailsOpen ? "lg:grid-cols-[minmax(0,1fr)_330px]" : "lg:grid-cols-1"}`}>
-          <section className="relative flex min-h-0 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-36 pt-6 sm:px-6 lg:pb-8">
-              <div className={`mx-auto w-full ${detailsOpen ? "max-w-3xl" : "max-w-5xl"}`}>
-                {!hasUserMessages && (
-                  <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mb-7">
-                    <div className="surface p-5 sm:p-6">
-                      <p className="text-2xl font-normal text-ink-strong sm:text-3xl">Start with one real observation.</p>
-                      <p className="mt-2 max-w-xl text-sm leading-6 text-ink-body">
-                        Mention age if you know it, what happens, how often it happens, and where you notice it.
-                      </p>
-                      <div className="mt-5 grid gap-2 sm:grid-cols-2">
-                        {starterPrompts.map((prompt) => (
-                          <button
-                            key={prompt}
-                            type="button"
-                            onClick={() => {
-                              if (!consentAccepted) {
-                                setShowConsent(true)
-                                return
-                              }
-                              setInputText(prompt)
-                              setTimeout(() => inputRef.current?.focus(), 50)
-                            }}
-                            className="rounded-2xl border border-black/10 bg-white/70 p-4 text-left text-sm leading-6 text-ink-body transition hover:border-brand/30 hover:bg-white"
-                          >
-                            {prompt}
-                          </button>
-                        ))}
+        {!hasUserMessages ? (
+          <section className="flex min-h-0 flex-1 items-center justify-center px-4 py-20 sm:px-6">
+            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-5xl">
+              <h1 className="text-center text-3xl leading-tight text-ink-strong sm:text-4xl">What have you noticed today?</h1>
+              <div className="mx-auto mt-9 max-w-4xl">{composer}</div>
+              <div className="mx-auto mt-8 grid max-w-4xl gap-2 sm:grid-cols-2">
+                {starterPrompts.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => {
+                      if (!consentAccepted) {
+                        setShowConsent(true)
+                        return
+                      }
+                      setInputText(prompt)
+                      setTimeout(() => inputRef.current?.focus(), 50)
+                    }}
+                    className="rounded-2xl border border-black/10 bg-[#fffdf8]/70 p-4 text-left text-sm leading-6 text-ink-body transition hover:border-brand/30 hover:bg-[#fffdf8]"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          </section>
+        ) : (
+          <section className="relative flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-40 pt-20 sm:px-6">
+              <div className="mx-auto w-full max-w-3xl space-y-6">
+                {visibleMessages.map((message) => (
+                  <motion.article
+                    key={message.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className={`flex gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                  >
+                    {message.role === "ai" && (
+                      <div className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-white">
+                        {message.status === "error" ? <AlertCircle size={16} /> : <Sparkles size={15} />}
                       </div>
-                    </div>
-                  </motion.div>
-                )}
+                    )}
 
-                <div className="space-y-5">
-                  {messages.map((message) => (
-                    <motion.article
-                      key={message.id}
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className={`flex gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                    <div
+                      className={`max-w-[86%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[76%] ${
+                        message.role === "user"
+                          ? "rounded-tr-md bg-[#101828] text-white"
+                          : message.status === "error"
+                            ? "rounded-tl-md border border-red-200 bg-red-50 text-red-900"
+                            : "rounded-tl-md border border-black/10 bg-[#fffdf8] text-ink-body"
+                      }`}
                     >
-                      {message.role === "ai" && (
-                        <div className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-white">
-                          {message.status === "error" ? <AlertCircle size={16} /> : <Sparkles size={15} />}
+                      {message.status === "error" ? (
+                        <div>
+                          <p className="text-sm leading-6">{message.content || "Something went wrong."}</p>
+                          <button type="button" onClick={() => handleRetry(message.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-black text-red-700">
+                            <RefreshCw size={12} />
+                            Try again
+                          </button>
                         </div>
+                      ) : message.role === "ai" ? (
+                        <div>
+                          <p className="mb-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-brand">Vaakya</p>
+                          {message.status === "streaming" && !message.content ? (
+                            <ThinkingDots />
+                          ) : (
+                            <div className="prose-sm">
+                              <ReactMarkdown>{message.content}</ReactMarkdown>
+                            </div>
+                          )}
+                          {message.screening && (
+                            <div className="mt-3 inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full border border-emerald-700/15 bg-emerald-50 px-3 py-1.5 text-xs leading-5 text-ink-body">
+                              <span className="font-black text-[var(--ok)]">Saved</span>
+                              <span>{recommendationLabel[message.screening.score.recommendation]}</span>
+                              <span className="text-ink-muted">{message.screening.score.total_score}/{message.screening.score.max_score}</span>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p>
                       )}
-
-                      <div
-                        className={`max-w-[86%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[76%] ${
-                          message.role === "user"
-                            ? "rounded-tr-md bg-[#101828] text-white"
-                            : message.status === "error"
-                              ? "rounded-tl-md border border-red-200 bg-red-50 text-red-900"
-                              : "rounded-tl-md border border-black/10 bg-[#fffdf8] text-ink-body"
-                        }`}
-                      >
-                        {message.status === "error" ? (
-                          <div>
-                            <p className="text-sm leading-6">{message.content || "Something went wrong."}</p>
-                            <button type="button" onClick={() => handleRetry(message.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-black text-red-700">
-                              <RefreshCw size={12} />
-                              Try again
-                            </button>
-                          </div>
-                        ) : message.role === "ai" ? (
-                          <div>
-                            <p className="mb-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-brand">Vaakya</p>
-                            {message.status === "streaming" && !message.content ? (
-                              <ThinkingDots />
-                            ) : (
-                              <div className="prose-sm">
-                                <ReactMarkdown>{message.content}</ReactMarkdown>
-                              </div>
-                            )}
-                            {message.screening && (
-                              <div className="mt-3 rounded-xl border border-emerald-700/15 bg-emerald-50 px-3 py-2 text-xs leading-5 text-ink-body">
-                                <span className="font-black text-[var(--ok)]">Structured record saved</span>
-                                <span className="mx-2 text-ink-muted">/</span>
-                                {recommendationLabel[message.screening.score.recommendation]} · {message.screening.score.total_score}/{message.screening.score.max_score}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p>
-                        )}
-                      </div>
-                    </motion.article>
-                  ))}
-                </div>
+                    </div>
+                  </motion.article>
+                ))}
                 <div ref={bottomRef} className="h-2" />
               </div>
             </div>
 
-            <div className="absolute bottom-0 left-0 right-0 px-4 pb-4 pt-8 sm:px-6 lg:relative lg:p-6" style={{ background: "linear-gradient(to top, #f7f4ee 72%, rgba(247,244,238,0))" }}>
-              <div className={`mx-auto ${detailsOpen ? "max-w-3xl" : "max-w-5xl"}`}>
-                {!consentAccepted && (
-                  <button type="button" onClick={() => setShowConsent(true)} className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-4 py-3 text-sm font-black text-[var(--accent)]">
-                    <ShieldCheck size={16} />
-                    Review consent before starting
-                  </button>
-                )}
-                <div className="flex items-end gap-2 rounded-2xl border border-black/10 bg-[#fffdf8] p-3 shadow-panel">
-                  <div className="min-w-0 flex-1 py-1">
-                    {isRecording ? (
-                      <div className="flex h-9 items-center gap-2.5 px-1 text-red-700">
-                        <span className="h-2 w-2 animate-pulse rounded-full bg-red-600" />
-                        <span className="text-sm font-black">Recording {formatTime(recordingDuration)}</span>
-                      </div>
-                    ) : (
-                      <textarea
-                        ref={inputRef}
-                        value={inputText}
-                        onChange={(event) => setInputText(event.target.value)}
-                        onKeyDown={handleKeyDown}
-                        disabled={!consentAccepted}
-                        placeholder={consentAccepted ? "Describe what you have noticed..." : "Consent is required before chat starts"}
-                        rows={1}
-                        className="max-h-36 min-h-[32px] w-full resize-none bg-transparent text-sm leading-6 text-ink-strong outline-none placeholder:text-ink-muted focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed"
-                      />
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={isRecording ? "Stop recording" : "Start voice input"}
-                    onClick={isRecording ? stopRecording : startRecording}
-                    disabled={isLoading && !isRecording}
-                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition ${
-                      isRecording ? "bg-red-600 text-white" : "border border-black/10 bg-white text-ink-body hover:text-brand"
-                    } disabled:opacity-45`}
-                  >
-                    {isRecording ? <Square size={13} fill="currentColor" /> : <Mic size={16} />}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Send message"
-                    onClick={() => handleSend()}
-                    disabled={!canSend}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand text-white transition hover:bg-[var(--brand-deep)] disabled:bg-slate-300"
-                  >
-                    <Send size={16} />
-                  </button>
-                </div>
-                <p className="mt-2 text-center text-[11px] text-ink-muted">
-                  Enter to send. With consent, your conversation helps improve Vaakya's screening model.
-                </p>
-              </div>
+            <div className="absolute bottom-0 left-0 right-0 px-4 pb-4 pt-10 sm:px-6" style={{ background: "linear-gradient(to top, #f7f4ee 72%, rgba(247,244,238,0))" }}>
+              <div className="mx-auto max-w-4xl">{composer}</div>
             </div>
           </section>
-
-          {detailsOpen && (
-          <aside className="hidden border-l border-black/10 bg-[#fffaf0] p-5 lg:block">
-            <div className="sticky top-5 space-y-4">
-              {!consentAccepted && (
-                <div className="surface-quiet bg-white/70 p-4">
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck size={17} className="text-brand" />
-                    <p className="text-sm font-black text-ink-strong">Data notice</p>
-                  </div>
-                  <p className="mt-3 text-sm leading-6 text-ink-body">
-                    Conversations and structured scores may be used to improve Vaakya's screening model. Records are
-                    handled under privacy, retention, and secure-access controls.
-                  </p>
-                </div>
-              )}
-
-              <div className="surface-quiet bg-white/70 p-4">
-                <p className="text-sm font-black text-ink-strong">Latest structured status</p>
-                {latestScreening ? (
-                  <div className="mt-4 space-y-3">
-                    <div className="rounded-xl bg-brand/8 p-3">
-                      <p className="text-[11px] font-black uppercase text-ink-muted">Recommendation</p>
-                      <p className="mt-1 text-sm font-black text-brand">
-                        {recommendationLabel[latestScreening.score.recommendation]}
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl border border-black/10 bg-white p-3">
-                        <p className="text-[11px] font-black text-ink-muted">Score</p>
-                        <p className="text-lg font-black text-ink-strong">{latestScreening.score.total_score}</p>
-                      </div>
-                      <div className="rounded-xl border border-black/10 bg-white p-3">
-                        <p className="text-[11px] font-black text-ink-muted">Domains</p>
-                        <p className="text-lg font-black text-ink-strong">{latestScreening.score.affected_domain_count}</p>
-                      </div>
-                    </div>
-                    <p className="text-xs leading-5 text-ink-muted">{latestScreening.score.recommendation_reason}</p>
-                  </div>
-                ) : (
-                  <p className="mt-3 text-sm leading-6 text-ink-muted">
-                    A structured record appears here after the assistant replies to a real caregiver concern.
-                  </p>
-                )}
-              </div>
-
-              <div className="surface-quiet bg-white/70 p-4">
-                <p className="text-sm font-black text-ink-strong">Safety boundary</p>
-                <ul className="mt-3 space-y-2 text-sm leading-6 text-ink-body">
-                  <li className="flex gap-2"><CheckCircle2 size={15} className="mt-1 shrink-0 text-brand" /> Not a diagnosis.</li>
-                  <li className="flex gap-2"><CheckCircle2 size={15} className="mt-1 shrink-0 text-brand" /> Regression or safety risks need prompt clinical attention.</li>
-                  <li className="flex gap-2"><CheckCircle2 size={15} className="mt-1 shrink-0 text-brand" /> Formal evaluation requires a qualified professional.</li>
-                </ul>
-              </div>
-            </div>
-          </aside>
-          )}
-        </div>
+        )}
       </main>
 
       <AnimatePresence>
