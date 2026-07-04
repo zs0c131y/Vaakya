@@ -576,7 +576,7 @@ export default function ExplorePage() {
         generateTitle(chatId, text, full)
       }
     } catch (err: any) {
-      failAiMessage(chatId, aiMsgId, err.message || "Cannot reach the Vaakya engine. Please try again.")
+      failAiMessage(chatId, aiMsgId, err.message || "The assistant is temporarily unavailable. Please try again.")
     } finally {
       setIsLoading(false)
       inputRef.current?.focus()
@@ -636,7 +636,7 @@ export default function ExplorePage() {
         })
       }
     } catch (err: any) {
-      failAiMessage(activeChat.id, messageId, err.message || "Failed to get a response.")
+      failAiMessage(activeChat.id, messageId, err.message || "The assistant could not complete the response. Please try again.")
     } finally {
       setIsLoading(false)
       inputRef.current?.focus()
@@ -755,7 +755,7 @@ export default function ExplorePage() {
             generateTitle(chatId, transcribed, full)
           }
         } catch (err: any) {
-          failAiMessage(chatId, aiMsgId, err.message || "Failed to get a response.")
+          failAiMessage(chatId, aiMsgId, err.message || "The assistant could not complete the response. Please try again.")
         }
       }
 
@@ -783,6 +783,14 @@ export default function ExplorePage() {
   }
 
   const createNewChat = () => {
+    if (activeChat && !activeChat.messages.some((message) => message.role === "user")) {
+      setActiveChatId(activeChat.id)
+      setInputText("")
+      setSidebarOpen(false)
+      setTimeout(() => inputRef.current?.focus(), 50)
+      return
+    }
+
     const chat = freshChat()
     setChats((prev) => [chat, ...prev])
     setActiveChatId(chat.id)
@@ -1168,7 +1176,7 @@ export default function ExplorePage() {
                     >
                       {message.status === "error" ? (
                         <div>
-                          <p className="text-sm leading-6">{message.content || "Something went wrong."}</p>
+                          <p className="text-sm leading-6">{message.content || "The response could not be completed."}</p>
                           <button type="button" onClick={() => handleRetry(message.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-black text-red-700">
                             <RefreshCw size={12} />
                             Try again

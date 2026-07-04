@@ -140,8 +140,8 @@ export default function SysaPage() {
             <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-white/10">
               <ShieldCheck size={22} />
             </div>
-            <h1 className="text-4xl text-white">System access</h1>
-            <p className="mt-3 text-sm leading-6 text-slate-300">Use the `SYSA_EMAIL` and `SYSA_PASSWORD` values configured in the environment.</p>
+            <h1 className="text-4xl text-white">Administrator sign in</h1>
+            <p className="mt-3 text-sm leading-6 text-slate-300">Access the private administration console to manage clinical reviewer accounts.</p>
           </div>
 
           <form onSubmit={login} className="space-y-4">
@@ -149,7 +149,7 @@ export default function SysaPage() {
               type="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="admin@example.com"
+              placeholder="Email address"
               className="h-12 w-full rounded-2xl border border-white/10 bg-white/10 px-4 text-sm text-white outline-none placeholder:text-slate-500"
               required
             />
@@ -163,7 +163,7 @@ export default function SysaPage() {
             />
             {error && <p className="rounded-2xl bg-red-500/15 px-4 py-3 text-sm text-red-100">{error}</p>}
             <button type="submit" disabled={loading} className="btn-primary w-full">
-              {loading ? "Checking..." : "Enter /sysa"}
+              {loading ? "Signing in..." : "Sign in"}
               <LockKeyhole size={16} />
             </button>
           </form>
@@ -177,9 +177,9 @@ export default function SysaPage() {
       <div className="mx-auto max-w-7xl">
         <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.14em] text-brand">/sysa</p>
-            <h1 className="mt-2 text-4xl">User administration</h1>
-            <p className="mt-2 text-sm leading-6 text-ink-muted">Create clinician accounts, reset access, and manage active reviewers.</p>
+            <p className="text-xs font-black uppercase tracking-[0.14em] text-brand">Administration</p>
+            <h1 className="mt-2 text-4xl">Account management</h1>
+            <p className="mt-2 text-sm leading-6 text-ink-muted">Create reviewer accounts, reset access, and manage active clinical users.</p>
           </div>
           <button type="button" onClick={loadData} className="btn-secondary">
             Refresh
@@ -288,4 +288,3 @@ export default function SysaPage() {
     </main>
   )
 }
-

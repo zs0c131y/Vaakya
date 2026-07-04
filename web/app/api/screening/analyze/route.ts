@@ -148,7 +148,7 @@ export async function POST(req: Request) {
 
     const apiKey = process.env.GROQ_API_KEY
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: "GROQ_API_KEY is not configured." }), {
+      return new Response(JSON.stringify({ error: "Structured screening analysis is temporarily unavailable." }), {
         status: 500,
         headers: { "Content-Type": "application/json" },
       })

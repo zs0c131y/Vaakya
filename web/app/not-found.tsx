@@ -27,7 +27,7 @@ export default function NotFound() {
 
             <p className="mb-4 text-sm font-semibold uppercase tracking-[0.28em] text-[#6ee7b7]">404</p>
             <h1 className="max-w-xl font-display text-5xl leading-[0.96] text-white sm:text-6xl lg:text-7xl">
-              This page wandered off the screening path.
+              We could not find this page.
             </h1>
             <p className="mt-6 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">
               The link may be outdated, mistyped, or moved. You can return home or start a fresh caregiver screening.
@@ -54,8 +54,8 @@ export default function NotFound() {
                       <MessageCircleHeart size={18} />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-white">Vaakya check-in</p>
-                      <p className="text-xs text-slate-400">Route recovery</p>
+                      <p className="text-sm font-semibold text-white">Vaakya support</p>
+                      <p className="text-xs text-slate-400">Navigation assistance</p>
                     </div>
                   </div>
                   <span className="rounded-full border border-[#22c9b5]/20 bg-[#22c9b5]/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6ee7b7]">
@@ -84,8 +84,8 @@ export default function NotFound() {
                 </div>
                 <div className="panel-dark-soft p-4">
                   <Search className="mb-3 text-[#6ee7b7]" size={18} />
-                  <p className="text-sm font-semibold text-white">Fresh route</p>
-                  <p className="mt-1 text-xs leading-5 text-slate-400">A new screening opens cleanly each time.</p>
+                  <p className="text-sm font-semibold text-white">Start again</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">Begin a new screening when you are ready.</p>
                 </div>
               </div>
             </div>

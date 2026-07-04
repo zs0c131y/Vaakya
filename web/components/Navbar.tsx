@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowUpRight, Menu, X } from "lucide-react"
+import { ArrowUpRight, LogIn, Menu, X } from "lucide-react"
 
 const links = [
   { label: "Why", href: "#problem" },
@@ -58,6 +58,10 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center justify-end gap-2 lg:flex">
+          <a href="/login" className="btn-secondary">
+            Sign in
+            <LogIn size={15} />
+          </a>
           <a href="/explore" className="btn-primary">
             Open assistant
             <ArrowUpRight size={15} />
@@ -95,6 +99,10 @@ export default function Navbar() {
                 </a>
               ))}
             </div>
+            <a href="/login" onClick={() => setOpen(false)} className="btn-secondary mt-3 w-full">
+              Sign in
+              <LogIn size={15} />
+            </a>
             <a href="/explore" onClick={() => setOpen(false)} className="btn-primary mt-3 w-full">
               Open assistant
               <ArrowUpRight size={15} />

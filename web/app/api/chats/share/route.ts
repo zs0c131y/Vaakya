@@ -70,7 +70,7 @@ async function upsertTranscript(clientId: string, chat: NonNullable<ShareRequest
 
 export async function POST(req: Request) {
   if (!isMongoConfigured()) {
-    return new Response(JSON.stringify({ error: "MONGO_URI is not configured." }), {
+    return new Response(JSON.stringify({ error: "Sharing is temporarily unavailable." }), {
       status: 503,
       headers: { "Content-Type": "application/json" },
     })
@@ -120,7 +120,7 @@ export async function POST(req: Request) {
 
 export async function DELETE(req: Request) {
   if (!isMongoConfigured()) {
-    return new Response(JSON.stringify({ error: "MONGO_URI is not configured." }), {
+    return new Response(JSON.stringify({ error: "Sharing is temporarily unavailable." }), {
       status: 503,
       headers: { "Content-Type": "application/json" },
     })

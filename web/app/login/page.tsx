@@ -116,7 +116,7 @@ export default function LoginPage() {
                 Forgot password?
               </Link>
               <Link href="/sysa" className="text-ink-muted hover:text-ink-strong">
-                System admin
+                Administrator sign in
               </Link>
             </div>
           </div>
@@ -125,4 +125,3 @@ export default function LoginPage() {
     </main>
   )
 }
-

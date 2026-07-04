@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     const { email = "", password = "" } = await req.json()
     const configured = sysaCredentials()
     if (!configured.email || !configured.password) {
-      return Response.json({ error: "SYSA_EMAIL and SYSA_PASSWORD are not configured." }, { status: 503 })
+      return Response.json({ error: "Administrator access is temporarily unavailable." }, { status: 503 })
     }
 
     if (
@@ -23,7 +23,6 @@ export async function POST(req: Request) {
     return Response.json({ ok: true, redirectTo: "/sysa" })
   } catch (error) {
     console.error("Sysa login error:", formatMongoError(error))
-    return Response.json({ error: "System admin login is temporarily unavailable." }, { status: 500 })
+    return Response.json({ error: "Administrator sign-in is temporarily unavailable." }, { status: 500 })
   }
 }
-

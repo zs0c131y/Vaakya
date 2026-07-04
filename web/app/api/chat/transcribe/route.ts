@@ -12,7 +12,7 @@ export async function POST(req: Request) {
 
     const apiKey = process.env.GROQ_API_KEY
     if (!apiKey) {
-      return new Response(JSON.stringify({ error: 'GROQ_API_KEY is not configured.' }), { status: 500 })
+      return new Response(JSON.stringify({ error: 'Voice transcription is temporarily unavailable.' }), { status: 500 })
     }
 
     const groqForm = new FormData()

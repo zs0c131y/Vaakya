@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { MessageSquareOff, ShieldCheck } from "lucide-react"
-import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
+import { formatMongoError, getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
 
 export const dynamic = "force-dynamic"
 
@@ -31,17 +31,23 @@ type SharePageProps = {
 }
 
 async function getSharedChat(token: string) {
+  if (!token || token.length < 12) return { state: "missing" as const }
   if (!isMongoConfigured()) return { state: "unconfigured" as const }
-  const db = await getVaakyaDb()
-  const share = await db.collection<ChatShareDocument>("chat_shares").findOne({ token })
+  try {
+    const db = await getVaakyaDb()
+    const share = await db.collection<ChatShareDocument>("chat_shares").findOne({ token })
 
-  if (!share) return { state: "missing" as const }
-  if (share.revokedAt) return { state: share.revokedReason === "deleted" ? "deleted" as const : "revoked" as const }
+    if (!share) return { state: "missing" as const }
+    if (share.revokedAt) return { state: share.revokedReason === "deleted" ? "deleted" as const : "revoked" as const }
 
-  const chat = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne({ _id: `${share.ownerClientId}:${share.chatId}` })
+    const chat = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne({ _id: `${share.ownerClientId}:${share.chatId}` })
 
-  if (!chat) return { state: "missing" as const }
-  return { state: "active" as const, chat }
+    if (!chat) return { state: "missing" as const }
+    return { state: "active" as const, chat }
+  } catch (error) {
+    console.error("Shared chat lookup error:", formatMongoError(error))
+    return { state: "temporarily_unavailable" as const }
+  }
 }
 
 export default async function SharedChatPage({ params }: SharePageProps) {
@@ -55,7 +61,9 @@ export default async function SharedChatPage({ params }: SharePageProps) {
         : result.state === "deleted"
           ? "This chat was deleted, so its shared link is no longer available."
         : result.state === "unconfigured"
-          ? "Shared chats are not configured for this deployment yet."
+          ? "Shared chats are temporarily unavailable."
+        : result.state === "temporarily_unavailable"
+          ? "We could not load this shared chat right now. Please try again in a moment."
           : "This shared chat link is not available."
 
     return (
