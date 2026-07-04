@@ -1,4 +1,4 @@
-import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
+import { formatMongoError, getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
       headers: { "Content-Type": "application/json" },
     })
   } catch (error) {
-    console.error("Chat sync error:", error)
+    console.error("Chat sync error:", formatMongoError(error))
     return new Response(JSON.stringify({ error: "Chat transcript could not be saved." }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
