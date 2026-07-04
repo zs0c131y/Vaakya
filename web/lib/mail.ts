@@ -92,7 +92,7 @@ export function resetRequestAdminEmail({ userName, userEmail }: { userName: stri
 function mailgunConfig() {
   const apiKey = process.env.MAILGUN_API_KEY || ""
   const baseUrl = (process.env.MAILGUN_BASE_URL || "https://api.mailgun.net").replace(/\/+$/, "")
-  const senderEmail = process.env.MAILGUN_SENDER_EMAIL || ""
+  const senderEmail = process.env.FROM_EMAIL || ""
   const senderName = process.env.MAILGUN_SENDER_NAME || "Vaakya"
   const domain = senderEmail.split("@")[1] || ""
   return { apiKey, baseUrl, senderEmail, senderName, domain }
