@@ -791,7 +791,27 @@ export default function ExplorePage() {
     setTimeout(() => inputRef.current?.focus(), 50)
   }
 
+  const revokeChatShare = (chatId: string, reason: "revoked" | "deleted" = "revoked") => {
+    if (!clientId) return
+    fetch("/api/chats/share", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      keepalive: true,
+      body: JSON.stringify({ clientId, chatId, reason }),
+    }).catch(() => {
+      // The local delete should not be blocked by temporary network failures.
+    })
+  }
+
   const deleteChat = (chatId: string) => {
+    revokeChatShare(chatId, "deleted")
+    setShareByChat((prev) => {
+      if (!prev[chatId]) return prev
+      const next = { ...prev }
+      delete next[chatId]
+      return next
+    })
     setChats((prev) => {
       const next = prev.filter((chat) => chat.id !== chatId)
       if (next.length === 0) {
@@ -860,16 +880,7 @@ export default function ExplorePage() {
     if (!activeChat || !clientId || !activeShare || shareBusy) return
     setShareBusy(true)
     try {
-      const res = await fetch("/api/chats/share", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({ clientId, chatId: activeChat.id }),
-      })
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}))
-        throw new Error(data.error || "Share link could not be revoked.")
-      }
+      revokeChatShare(activeChat.id, "revoked")
       setShareByChat((prev) => {
         const next = { ...prev }
         delete next[activeChat.id]
@@ -1058,7 +1069,7 @@ export default function ExplorePage() {
           <button type="button" onClick={() => setSidebarCollapsed(false)} className={`${sidebarCollapsed ? "hidden lg:grid" : "hidden"} h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand`} aria-label="Show sidebar">
             <Menu size={18} />
           </button>
-          <div className={`${sidebarCollapsed ? "ml-3" : ""} hidden min-w-0 lg:block`}>
+          <div className={`${sidebarCollapsed ? "ml-3" : ""} ${hasUserMessages ? "hidden" : "hidden lg:block"} min-w-0`}>
             <p className="truncate text-xs font-black uppercase tracking-[0.14em] text-ink-muted">Vaakya screening chat</p>
           </div>
           <div className="ml-auto flex items-center gap-2">

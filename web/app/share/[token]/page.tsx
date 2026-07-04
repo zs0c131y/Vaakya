@@ -16,6 +16,7 @@ type ChatShareDocument = {
   ownerClientId: string
   chatId: string
   revokedAt?: Date | null
+  revokedReason?: "revoked" | "deleted" | null
 }
 
 type ChatTranscriptDocument = {
@@ -35,7 +36,7 @@ async function getSharedChat(token: string) {
   const share = await db.collection<ChatShareDocument>("chat_shares").findOne({ token })
 
   if (!share) return { state: "missing" as const }
-  if (share.revokedAt) return { state: "revoked" as const }
+  if (share.revokedAt) return { state: share.revokedReason === "deleted" ? "deleted" as const : "revoked" as const }
 
   const chat = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne({ _id: `${share.ownerClientId}:${share.chatId}` })
 
@@ -51,6 +52,8 @@ export default async function SharedChatPage({ params }: SharePageProps) {
     const copy =
       result.state === "revoked"
         ? "This shared chat link has been revoked."
+        : result.state === "deleted"
+          ? "This chat was deleted, so its shared link is no longer available."
         : result.state === "unconfigured"
           ? "Shared chats are not configured for this deployment yet."
           : "This shared chat link is not available."

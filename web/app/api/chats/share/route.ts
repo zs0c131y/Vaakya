@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic"
 type ShareRequest = {
   clientId?: string
   chatId?: string
+  reason?: "revoked" | "deleted"
   chat?: {
     id: string
     title: string
@@ -33,6 +34,7 @@ type ChatShareDocument = {
   chatId: string
   createdAt: Date
   revokedAt: Date | null
+  revokedReason?: "revoked" | "deleted" | null
 }
 
 function token() {
@@ -125,7 +127,7 @@ export async function DELETE(req: Request) {
   }
 
   try {
-    const { clientId, chatId } = (await req.json()) as ShareRequest
+    const { clientId, chatId, reason = "revoked" } = (await req.json()) as ShareRequest
     if (!clientId || !chatId) {
       return new Response(JSON.stringify({ error: "clientId and chatId are required." }), {
         status: 400,
@@ -136,10 +138,10 @@ export async function DELETE(req: Request) {
     const db = await getVaakyaDb()
     await db.collection<ChatShareDocument>("chat_shares").updateMany(
       { ownerClientId: clientId, chatId, revokedAt: null },
-      { $set: { revokedAt: new Date() } },
+      { $set: { revokedAt: new Date(), revokedReason: reason } },
     )
 
-    return new Response(JSON.stringify({ revoked: true }), {
+    return new Response(JSON.stringify({ revoked: true, reason }), {
       headers: { "Content-Type": "application/json" },
     })
   } catch (error) {
