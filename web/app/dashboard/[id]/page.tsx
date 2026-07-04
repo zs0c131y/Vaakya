@@ -49,7 +49,8 @@ function latestScore(messages: TranscriptMessage[]) {
 
 export default async function TranscriptDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await requireCurrentUser()
-  const { id } = await params
+  const { id: rawId } = await params
+  const id = decodeURIComponent(rawId)
   const db = await getVaakyaDb()
   const transcript = await db.collection<TranscriptDoc>("chat_transcripts").findOne({ _id: id, deletedAt: { $exists: false } })
 

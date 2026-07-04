@@ -21,7 +21,8 @@ export async function PATCH(req: Request, context: RouteContext) {
   const { user } = await requireCurrentUser()
 
   try {
-    const { id } = await context.params
+    const { id: rawId } = await context.params
+    const id = decodeURIComponent(rawId)
     const body = await req.json()
 
     const confirmedAsd = TRI_STATE.includes(body.confirmed_asd) ? body.confirmed_asd : null
