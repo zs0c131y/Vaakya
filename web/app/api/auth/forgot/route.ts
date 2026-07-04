@@ -1,5 +1,5 @@
 import { sysaCredentials, usersCollection } from "@/lib/auth"
-import { sendMail } from "@/lib/mail"
+import { resetRequestAdminEmail, sendMail } from "@/lib/mail"
 import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
@@ -24,11 +24,8 @@ export async function POST(req: Request) {
 
       const adminEmail = sysaCredentials().email
       if (adminEmail) {
-        await sendMail({
-          to: adminEmail,
-          subject: "Vaakya: new password reset request",
-          text: `${user.name} (${normalizedEmail}) has requested a password reset. Review it in /sysa to issue a new password.`,
-        })
+        const { text, html } = resetRequestAdminEmail({ userName: user.name, userEmail: normalizedEmail })
+        await sendMail({ to: adminEmail, subject: "Vaakya: new password reset request", text, html })
       }
     }
 

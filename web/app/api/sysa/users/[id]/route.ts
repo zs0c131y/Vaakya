@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb"
 import { hashPassword, isSysaAuthenticated, type UserRole, usersCollection } from "@/lib/auth"
-import { sendMail } from "@/lib/mail"
+import { passwordResetEmail, sendMail } from "@/lib/mail"
 import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
@@ -40,11 +40,8 @@ export async function PATCH(req: Request, context: RouteContext) {
           .collection("password_reset_requests")
           .updateMany({ email: user.email, status: "open" }, { $set: { status: "resolved", updatedAt: new Date() } })
 
-        await sendMail({
-          to: user.email,
-          subject: "Vaakya: your password has been reset",
-          text: `Hi ${user.name},\n\nYour Vaakya password was reset by an administrator. Your new temporary password is:\n\n${body.password}\n\nSign in and change it as soon as possible.`,
-        })
+        const { text, html } = passwordResetEmail({ name: user.name, password: body.password })
+        await sendMail({ to: user.email, subject: "Vaakya: your password has been reset", text, html })
       }
     }
 

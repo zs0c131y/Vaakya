@@ -7,6 +7,88 @@ type SendMailInput = {
   html?: string
 }
 
+function escapeHtml(value: string) {
+  const entities: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }
+  return value.replace(/[&<>"']/g, (char) => entities[char])
+}
+
+function emailShell({ preheader, heading, bodyHtml }: { preheader: string; heading: string; bodyHtml: string }) {
+  return `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>${escapeHtml(heading)}</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#f1eee7;">
+    <span style="display:none;font-size:1px;color:#f1eee7;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${escapeHtml(preheader)}</span>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1eee7;">
+      <tr>
+        <td align="center" style="padding:32px 16px;">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background-color:#fffdf8;border-radius:20px;border:1px solid rgba(17,24,39,0.08);">
+            <tr>
+              <td style="padding:28px 32px 0 32px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;">
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="width:36px;height:36px;background-color:#08756f;border-radius:10px;text-align:center;vertical-align:middle;font-weight:700;color:#ffffff;font-size:16px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;">V</td>
+                    <td style="padding-left:10px;font-size:18px;color:#111827;font-family:Georgia,'Times New Roman',serif;">Vaakya</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:22px 32px 4px 32px;">
+                <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:24px;line-height:1.25;color:#111827;">${escapeHtml(heading)}</h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:8px 32px 30px 32px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#344054;">
+                ${bodyHtml}
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:16px 32px 26px 32px;border-top:1px solid rgba(17,24,39,0.08);font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#667085;">
+                This is an automated message from Vaakya administration. If you weren't expecting it, contact your system administrator.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`
+}
+
+export function passwordResetEmail({ name, password }: { name: string; password: string }) {
+  const text = `Hi ${name},\n\nAn administrator reset your Vaakya password. Your new temporary password is:\n\n${password}\n\nSign in and change it as soon as possible. If you didn't request this, contact your administrator immediately.`
+  const html = emailShell({
+    preheader: "Your Vaakya password has been reset.",
+    heading: "Your password has been reset",
+    bodyHtml: `
+      <p style="margin:0 0 16px 0;">Hi ${escapeHtml(name)},</p>
+      <p style="margin:0 0 16px 0;">An administrator reset your Vaakya account password. Use the temporary password below to sign in, then change it as soon as possible.</p>
+      <p style="margin:0 0 20px 0;">
+        <span style="display:inline-block;background-color:#f1eee7;border:1px solid rgba(17,24,39,0.14);border-radius:10px;padding:10px 16px;font-family:'Courier New',Courier,monospace;font-size:15px;font-weight:700;letter-spacing:0.5px;color:#111827;">${escapeHtml(password)}</span>
+      </p>
+      <p style="margin:0;">If you didn't request this, contact your administrator immediately.</p>
+    `,
+  })
+  return { text, html }
+}
+
+export function resetRequestAdminEmail({ userName, userEmail }: { userName: string; userEmail: string }) {
+  const text = `${userName} (${userEmail}) has requested a password reset. Review it in /sysa to issue a new password.`
+  const html = emailShell({
+    preheader: `${userName} requested a password reset.`,
+    heading: "New password reset request",
+    bodyHtml: `
+      <p style="margin:0 0 16px 0;"><strong style="color:#111827;">${escapeHtml(userName)}</strong> (${escapeHtml(userEmail)}) has requested a password reset.</p>
+      <p style="margin:0;">Review it in the <strong style="color:#111827;">/sysa</strong> administration console to issue a new password.</p>
+    `,
+  })
+  return { text, html }
+}
+
 function mailgunConfig() {
   const apiKey = process.env.MAILGUN_API_KEY || ""
   const baseUrl = (process.env.MAILGUN_BASE_URL || "https://api.mailgun.net").replace(/\/+$/, "")
