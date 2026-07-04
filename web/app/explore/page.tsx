@@ -1207,7 +1207,7 @@ export default function ExplorePage() {
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              className="w-full max-w-4xl overflow-hidden rounded-3xl bg-[#fffdf8] shadow-2xl max-[760px]:max-h-[calc(100dvh-1.5rem)] max-[760px]:overflow-y-auto"
+              className="w-full max-w-3xl overflow-x-hidden rounded-3xl bg-[#fffdf8] shadow-2xl"
             >
               <div className="bg-[#101828] p-5 text-white sm:p-7">
                 <div className="flex items-start justify-between gap-4">
@@ -1227,27 +1227,27 @@ export default function ExplorePage() {
                 </div>
               </div>
 
-              <div className="p-5 sm:p-7">
+              <div className="min-w-0 p-5 sm:p-7">
                 <div className="grid gap-3 md:grid-cols-3">
-                  <div className="rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
+                  <div className="min-w-0 rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
                     <FileText size={18} className="text-brand" />
                     <p className="mt-3 text-sm font-black text-ink-strong">What is collected</p>
-                    <p className="mt-1 text-xs leading-5 text-ink-muted">Chat text, voice transcripts, structured indicators, scores, and timestamps.</p>
+                    <p className="mt-1 break-words text-xs leading-5 text-ink-muted">Chat text, voice transcripts, structured indicators, scores, and timestamps.</p>
                   </div>
-                  <div className="rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
+                  <div className="min-w-0 rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
                     <AudioLines size={18} className="text-brand" />
                     <p className="mt-3 text-sm font-black text-ink-strong">Why it is collected</p>
-                    <p className="mt-1 text-xs leading-5 text-ink-muted">To improve screening quality and support clinical validation.</p>
+                    <p className="mt-1 break-words text-xs leading-5 text-ink-muted">To improve screening quality and support clinical validation.</p>
                   </div>
-                  <div className="rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
+                  <div className="min-w-0 rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
                     <ShieldCheck size={18} className="text-brand" />
                     <p className="mt-3 text-sm font-black text-ink-strong">How it is protected</p>
-                    <p className="mt-1 text-xs leading-5 text-ink-muted">Handled privately with consent, retention, and secure role-based access controls.</p>
+                    <p className="mt-1 break-words text-xs leading-5 text-ink-muted">Handled privately with consent, retention, and secure role-based access controls.</p>
                   </div>
                 </div>
 
-                <div className="mt-5 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] p-4">
-                  <p className="text-sm leading-6 text-ink-body">
+                <div className="mt-5 min-w-0 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] p-4">
+                  <p className="break-words text-sm leading-6 text-ink-body">
                     Continue only if you are comfortable with this research data capture. Do not share emergency
                     concerns here; contact local medical services or a clinician for urgent safety issues.
                   </p>
