@@ -76,14 +76,15 @@ export function passwordResetEmail({ name, password }: { name: string; password:
   return { text, html }
 }
 
-export function resetRequestAdminEmail({ userName, userEmail }: { userName: string; userEmail: string }) {
-  const text = `${userName} (${userEmail}) has requested a password reset. Review it in /sysa to issue a new password.`
+export function resetRequestReceivedEmail({ name }: { name: string }) {
+  const text = `Hi ${name},\n\nWe've received your request to reset your Vaakya password. A system administrator will review it and issue you a new temporary password by email shortly.\n\nIf you didn't request this, you can ignore this message.`
   const html = emailShell({
-    preheader: `${userName} requested a password reset.`,
-    heading: "New password reset request",
+    preheader: "We've received your password reset request.",
+    heading: "Reset request received",
     bodyHtml: `
-      <p style="margin:0 0 16px 0;"><strong style="color:#111827;">${escapeHtml(userName)}</strong> (${escapeHtml(userEmail)}) has requested a password reset.</p>
-      <p style="margin:0;">Review it in the <strong style="color:#111827;">/sysa</strong> administration console to issue a new password.</p>
+      <p style="margin:0 0 16px 0;">Hi ${escapeHtml(name)},</p>
+      <p style="margin:0 0 16px 0;">We've received your request to reset your Vaakya password. A system administrator will review it and issue you a new temporary password by email shortly.</p>
+      <p style="margin:0;">If you didn't request this, you can ignore this message.</p>
     `,
   })
   return { text, html }

@@ -1,0 +1,58 @@
+"use client"
+
+import { useState, type ReactNode } from "react"
+import { Eye, EyeOff } from "lucide-react"
+
+export default function PasswordInput({
+  value,
+  onChange,
+  placeholder,
+  autoComplete,
+  required,
+  minLength,
+  autoFocus,
+  icon,
+  wrapperClassName,
+  inputClassName = "min-w-0 flex-1 bg-transparent text-sm outline-none",
+  toggleClassName = "shrink-0 text-ink-muted transition hover:text-brand",
+}: {
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  autoComplete?: string
+  required?: boolean
+  minLength?: number
+  autoFocus?: boolean
+  icon?: ReactNode
+  wrapperClassName: string
+  inputClassName?: string
+  toggleClassName?: string
+}) {
+  const [visible, setVisible] = useState(false)
+
+  return (
+    <span className={wrapperClassName}>
+      {icon}
+      <input
+        type={visible ? "text" : "password"}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        required={required}
+        minLength={minLength}
+        autoFocus={autoFocus}
+        className={inputClassName}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((prev) => !prev)}
+        tabIndex={-1}
+        aria-label={visible ? "Hide password" : "Show password"}
+        className={toggleClassName}
+      >
+        {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+      </button>
+    </span>
+  )
+}

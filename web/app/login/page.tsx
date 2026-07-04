@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { FormEvent, useState } from "react"
 import { ArrowRight, LockKeyhole, Mail, Stethoscope } from "lucide-react"
+import PasswordInput from "@/components/PasswordInput"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -90,17 +91,15 @@ export default function LoginPage() {
 
               <label className="block">
                 <span className="text-xs font-black uppercase tracking-[0.12em] text-ink-muted">Password</span>
-                <span className="mt-2 flex h-12 items-center gap-3 rounded-2xl border border-black/10 bg-white px-4">
-                  <LockKeyhole size={17} className="text-ink-muted" />
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    className="min-w-0 flex-1 bg-transparent text-sm text-ink-strong outline-none"
-                    required
-                  />
-                </span>
+                <PasswordInput
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete="current-password"
+                  required
+                  icon={<LockKeyhole size={17} className="shrink-0 text-ink-muted" />}
+                  wrapperClassName="mt-2 flex h-12 items-center gap-3 rounded-2xl border border-black/10 bg-white px-4"
+                  inputClassName="min-w-0 flex-1 bg-transparent text-sm text-ink-strong outline-none"
+                />
               </label>
 
               {error && <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}

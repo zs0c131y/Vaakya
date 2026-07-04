@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react"
 import Select from "@/components/Select"
+import PasswordInput from "@/components/PasswordInput"
 
 type SysaUser = {
   _id: string
@@ -227,13 +228,14 @@ export default function SysaPage() {
               className="h-12 w-full rounded-2xl border border-white/10 bg-white/10 px-4 text-sm text-white outline-none placeholder:text-slate-500"
               required
             />
-            <input
-              type="password"
+            <PasswordInput
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={setPassword}
               placeholder="Password"
-              className="h-12 w-full rounded-2xl border border-white/10 bg-white/10 px-4 text-sm text-white outline-none placeholder:text-slate-500"
               required
+              wrapperClassName="flex h-12 w-full items-center gap-2 rounded-2xl border border-white/10 bg-white/10 px-4"
+              inputClassName="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+              toggleClassName="shrink-0 text-slate-400 transition hover:text-white"
             />
             {error && <p className="rounded-2xl bg-red-500/15 px-4 py-3 text-sm text-red-100">{error}</p>}
             <button type="submit" disabled={loading} className="btn-primary w-full">
@@ -328,13 +330,12 @@ export default function SysaPage() {
                 className="h-11 w-full rounded-2xl border border-black/10 bg-white px-4 text-sm outline-none"
                 required
               />
-              <input
-                type="password"
+              <PasswordInput
                 value={newUser.password}
-                onChange={(event) => setNewUser((prev) => ({ ...prev, password: event.target.value }))}
+                onChange={(value) => setNewUser((prev) => ({ ...prev, password: value }))}
                 placeholder="Temporary password"
-                className="h-11 w-full rounded-2xl border border-black/10 bg-white px-4 text-sm outline-none"
                 required
+                wrapperClassName="flex h-11 w-full items-center gap-2 rounded-2xl border border-black/10 bg-white px-4"
               />
               <Select
                 value={newUser.role}
@@ -467,13 +468,13 @@ export default function SysaPage() {
 
       {resetTarget && (
         <div
-          className="fixed inset-0 z-30 grid place-items-center bg-black/40 px-5"
+          className="fixed inset-0 z-30 grid place-items-center bg-black/60 px-5 backdrop-blur-sm"
           onClick={() => setResetTarget(null)}
         >
           <form
             onClick={(event) => event.stopPropagation()}
             onSubmit={submitReset}
-            className="surface w-full max-w-sm p-6"
+            className="w-full max-w-sm rounded-3xl border border-black/10 bg-[#fffdf8] p-6 shadow-2xl"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -489,15 +490,14 @@ export default function SysaPage() {
             <p className="text-sm leading-6 text-ink-muted">
               Setting a new password for <strong className="text-ink-strong">{resetTarget.name}</strong>. They will be emailed the new password automatically.
             </p>
-            <input
-              type="password"
+            <PasswordInput
               value={resetPassword}
-              onChange={(event) => setResetPassword(event.target.value)}
+              onChange={setResetPassword}
               placeholder="New password (min 8 characters)"
               minLength={8}
               autoFocus
-              className="mt-4 h-11 w-full rounded-2xl border border-black/10 bg-white px-4 text-sm outline-none"
               required
+              wrapperClassName="mt-4 flex h-11 w-full items-center gap-2 rounded-2xl border border-black/10 bg-white px-4"
             />
             <div className="mt-4 flex gap-2">
               <button type="button" onClick={() => setResetTarget(null)} className="btn-secondary h-11 flex-1">Cancel</button>
