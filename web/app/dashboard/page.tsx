@@ -41,13 +41,14 @@ function labelRecommendation(value?: string) {
 export default async function DashboardPage() {
   const { user } = await requireCurrentUser()
   const db = await getVaakyaDb()
+  const notDeleted = { deletedAt: { $exists: false } }
   const transcripts = await db
     .collection<TranscriptDoc>("chat_transcripts")
-    .find({})
+    .find(notDeleted)
     .sort({ updatedAt: -1 })
     .limit(12)
     .toArray()
-  const totalTranscripts = await db.collection("chat_transcripts").countDocuments()
+  const totalTranscripts = await db.collection("chat_transcripts").countDocuments(notDeleted)
   const activeShares = await db.collection("chat_shares").countDocuments({ revokedAt: null })
   const openResetRequests = await db.collection("password_reset_requests").countDocuments({ status: "open" })
   const scoredCount = transcripts.filter((transcript) => latestScore(transcript)).length
@@ -109,7 +110,11 @@ export default async function DashboardPage() {
                 const score = latestScore(transcript)
                 const userMessages = (transcript.messages || []).filter((message) => message.role === "user").length
                 return (
-                  <div key={transcript._id} className="grid gap-4 px-5 py-4 md:grid-cols-[minmax(0,1fr)_170px_150px] md:items-center">
+                  <Link
+                    key={transcript._id}
+                    href={`/dashboard/${encodeURIComponent(transcript._id)}`}
+                    className="grid gap-4 px-5 py-4 transition hover:bg-brand/5 md:grid-cols-[minmax(0,1fr)_170px_150px] md:items-center"
+                  >
                     <div className="min-w-0">
                       <p className="truncate font-bold text-ink-strong">{transcript.title || "Untitled screening"}</p>
                       <p className="mt-1 line-clamp-2 text-sm leading-6 text-ink-muted">
@@ -124,7 +129,7 @@ export default async function DashboardPage() {
                       <p className="font-black text-brand">{labelRecommendation(score?.recommendation)}</p>
                       <p className="text-xs text-ink-muted">{score ? `${score.total_score}/${score.max_score}` : "Awaiting score"}</p>
                     </div>
-                  </div>
+                  </Link>
                 )
               })
             )}

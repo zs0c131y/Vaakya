@@ -76,15 +76,18 @@ export function passwordResetEmail({ name, password }: { name: string; password:
   return { text, html }
 }
 
-export function resetRequestReceivedEmail({ name }: { name: string }) {
-  const text = `Hi ${name},\n\nWe've received your request to reset your Vaakya password. A system administrator will review it and issue you a new temporary password by email shortly.\n\nIf you didn't request this, you can ignore this message.`
+export function passwordResetLinkEmail({ name, resetUrl }: { name: string; resetUrl: string }) {
+  const text = `Hi ${name},\n\nWe received a request to reset your Vaakya password. Set a new one here:\n\n${resetUrl}\n\nThis link expires in 60 minutes. If you didn't request this, you can ignore this message.`
   const html = emailShell({
-    preheader: "We've received your password reset request.",
-    heading: "Reset request received",
+    preheader: "Set a new password for your Vaakya account.",
+    heading: "Reset your password",
     bodyHtml: `
       <p style="margin:0 0 16px 0;">Hi ${escapeHtml(name)},</p>
-      <p style="margin:0 0 16px 0;">We've received your request to reset your Vaakya password. A system administrator will review it and issue you a new temporary password by email shortly.</p>
-      <p style="margin:0;">If you didn't request this, you can ignore this message.</p>
+      <p style="margin:0 0 20px 0;">We received a request to reset your Vaakya password. Click below to set a new one. This link expires in 60 minutes.</p>
+      <p style="margin:0 0 20px 0;">
+        <a href="${escapeHtml(resetUrl)}" style="display:inline-block;background-color:#08756f;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px;">Set new password</a>
+      </p>
+      <p style="margin:0;">If you didn't request this, you can safely ignore this message.</p>
     `,
   })
   return { text, html }

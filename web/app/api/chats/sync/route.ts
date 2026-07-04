@@ -35,6 +35,7 @@ type ChatTranscriptDocument = {
   consentAccepted: boolean
   updatedAt: Date
   insertedAt: Date
+  deletedAt?: Date
 }
 
 function cleanChat(chat: ChatTranscript) {
@@ -98,6 +99,40 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Chat sync error:", formatMongoError(error))
     return new Response(JSON.stringify({ error: "Chat transcript could not be saved." }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    })
+  }
+}
+
+export async function DELETE(req: Request) {
+  if (!isMongoConfigured()) {
+    return new Response(JSON.stringify({ error: "Transcript deletion is temporarily unavailable." }), {
+      status: 503,
+      headers: { "Content-Type": "application/json" },
+    })
+  }
+
+  try {
+    const { clientId, chatId } = (await req.json()) as { clientId?: string; chatId?: string }
+    if (!clientId || !chatId) {
+      return new Response(JSON.stringify({ error: "clientId and chatId are required." }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
+
+    const db = await getVaakyaDb()
+    await db
+      .collection<ChatTranscriptDocument>("chat_transcripts")
+      .updateOne({ _id: `${clientId}:${chatId}` }, { $set: { deletedAt: new Date() } })
+
+    return new Response(JSON.stringify({ deleted: true }), {
+      headers: { "Content-Type": "application/json" },
+    })
+  } catch (error) {
+    console.error("Chat delete error:", formatMongoError(error))
+    return new Response(JSON.stringify({ error: "Chat transcript could not be deleted." }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
     })

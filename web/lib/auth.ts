@@ -29,9 +29,19 @@ export type AuthSession = {
   createdAt: Date
 }
 
+export type PasswordResetToken = {
+  tokenHash: string
+  userId: ObjectId
+  email: string
+  expiresAt: Date
+  createdAt: Date
+  usedAt?: Date
+}
+
 const USER_SESSION_COOKIE = "vaakya_session"
 const SYSA_SESSION_COOKIE = "vaakya_sysa"
 const SESSION_DAYS = 7
+const RESET_TOKEN_MINUTES = 60
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex")
@@ -57,6 +67,48 @@ export async function usersCollection(): Promise<Collection<ClinicianUser>> {
 
 async function sessionsCollection(): Promise<Collection<AuthSession>> {
   return (await getVaakyaDb()).collection<AuthSession>("auth_sessions")
+}
+
+async function passwordResetTokensCollection(): Promise<Collection<PasswordResetToken>> {
+  return (await getVaakyaDb()).collection<PasswordResetToken>("password_reset_tokens")
+}
+
+export async function createPasswordResetToken(userId: ObjectId, email: string) {
+  const token = randomBytes(32).toString("base64url")
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_MINUTES * 60 * 1000)
+  await (await passwordResetTokensCollection()).insertOne({
+    tokenHash: hashToken(token),
+    userId,
+    email,
+    expiresAt,
+    createdAt: new Date(),
+  })
+  return token
+}
+
+export async function findPasswordResetToken(token: string) {
+  if (!token) return null
+  return (await passwordResetTokensCollection()).findOne({
+    tokenHash: hashToken(token),
+    expiresAt: { $gt: new Date() },
+    usedAt: { $exists: false },
+  })
+}
+
+export async function consumePasswordResetToken(token: string, newPassword: string) {
+  const record = await findPasswordResetToken(token)
+  if (!record) return { ok: false as const }
+
+  await (await passwordResetTokensCollection()).updateOne({ _id: record._id }, { $set: { usedAt: new Date() } })
+  await (await usersCollection()).updateOne(
+    { _id: record.userId },
+    { $set: { passwordHash: hashPassword(newPassword), updatedAt: new Date() } },
+  )
+  await (await getVaakyaDb())
+    .collection("password_reset_requests")
+    .updateMany({ email: record.email, status: "open" }, { $set: { status: "resolved", updatedAt: new Date() } })
+
+  return { ok: true as const, email: record.email }
 }
 
 function sessionExpiry() {

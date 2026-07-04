@@ -812,8 +812,22 @@ export default function ExplorePage() {
     })
   }
 
+  const deleteChatTranscript = (chatId: string) => {
+    if (!clientId) return
+    fetch("/api/chats/sync", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      keepalive: true,
+      body: JSON.stringify({ clientId, chatId }),
+    }).catch(() => {
+      // The local delete should not be blocked by temporary network failures.
+    })
+  }
+
   const deleteChat = (chatId: string) => {
     revokeChatShare(chatId, "deleted")
+    deleteChatTranscript(chatId)
     setShareByChat((prev) => {
       if (!prev[chatId]) return prev
       const next = { ...prev }

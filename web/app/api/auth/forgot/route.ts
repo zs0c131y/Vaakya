@@ -1,5 +1,5 @@
-import { usersCollection } from "@/lib/auth"
-import { resetRequestReceivedEmail, sendMail } from "@/lib/mail"
+import { createPasswordResetToken, usersCollection } from "@/lib/auth"
+import { passwordResetLinkEmail, sendMail } from "@/lib/mail"
 import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
@@ -22,13 +22,15 @@ export async function POST(req: Request) {
         createdAt: new Date(),
       })
 
-      const { text, html } = resetRequestReceivedEmail({ name: user.name })
-      await sendMail({ to: normalizedEmail, subject: "Vaakya: password reset request received", text, html })
+      const token = await createPasswordResetToken(user._id, normalizedEmail)
+      const resetUrl = `${new URL(req.url).origin}/reset-password?token=${token}`
+      const { text, html } = passwordResetLinkEmail({ name: user.name, resetUrl })
+      await sendMail({ to: normalizedEmail, subject: "Vaakya: reset your password", text, html })
     }
 
     return Response.json({
       ok: true,
-      message: "If that account exists, we've emailed you confirming the reset request.",
+      message: "If that account exists, we've emailed you a link to set a new password.",
     })
   } catch (error) {
     console.error("Forgot password error:", formatMongoError(error))
