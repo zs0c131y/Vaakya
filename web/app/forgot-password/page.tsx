@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
             </div>
             <h1 className="text-3xl">Reset access</h1>
             <p className="mt-2 text-sm leading-6 text-ink-muted">
-              Enter your account email. The system administrator will see the request and can issue a new password.
+              Enter your account email. We'll send you a confirmation, and a system administrator will issue a new password shortly after.
             </p>
           </div>
 
