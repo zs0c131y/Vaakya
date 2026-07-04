@@ -1,0 +1,156 @@
+import "server-only"
+
+import { randomBytes, scryptSync, timingSafeEqual, createHash } from "node:crypto"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+import { ObjectId, type Collection, type WithId } from "mongodb"
+import { getVaakyaDb } from "@/lib/mongodb"
+
+export type UserRole = "clinician" | "researcher" | "admin"
+
+export type ClinicianUser = {
+  email: string
+  name: string
+  role: UserRole
+  passwordHash: string
+  active: boolean
+  createdAt: Date
+  updatedAt: Date
+  lastLoginAt?: Date
+}
+
+export type AuthSession = {
+  tokenHash: string
+  userId?: ObjectId
+  email: string
+  role: UserRole | "sysa"
+  kind: "user" | "sysa"
+  expiresAt: Date
+  createdAt: Date
+}
+
+const USER_SESSION_COOKIE = "vaakya_session"
+const SYSA_SESSION_COOKIE = "vaakya_sysa"
+const SESSION_DAYS = 7
+
+function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex")
+}
+
+export function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex")
+  const hash = scryptSync(password, salt, 64).toString("hex")
+  return `scrypt:${salt}:${hash}`
+}
+
+export function verifyPassword(password: string, stored: string) {
+  const [method, salt, expected] = stored.split(":")
+  if (method !== "scrypt" || !salt || !expected) return false
+  const actual = scryptSync(password, salt, 64)
+  const expectedBuffer = Buffer.from(expected, "hex")
+  return expectedBuffer.length === actual.length && timingSafeEqual(actual, expectedBuffer)
+}
+
+export async function usersCollection(): Promise<Collection<ClinicianUser>> {
+  return (await getVaakyaDb()).collection<ClinicianUser>("users")
+}
+
+async function sessionsCollection(): Promise<Collection<AuthSession>> {
+  return (await getVaakyaDb()).collection<AuthSession>("auth_sessions")
+}
+
+function sessionExpiry() {
+  const expiresAt = new Date()
+  expiresAt.setDate(expiresAt.getDate() + SESSION_DAYS)
+  return expiresAt
+}
+
+async function setSessionCookie(name: string, value: string, expires: Date) {
+  const cookieStore = await cookies()
+  cookieStore.set(name, value, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    expires,
+  })
+}
+
+export async function createUserSession(user: WithId<ClinicianUser>) {
+  const token = randomBytes(32).toString("base64url")
+  const expiresAt = sessionExpiry()
+  await (await sessionsCollection()).insertOne({
+    tokenHash: hashToken(token),
+    userId: user._id,
+    email: user.email,
+    role: user.role,
+    kind: "user",
+    expiresAt,
+    createdAt: new Date(),
+  })
+  await setSessionCookie(USER_SESSION_COOKIE, token, expiresAt)
+}
+
+export async function createSysaSession(email: string) {
+  const token = randomBytes(32).toString("base64url")
+  const expiresAt = sessionExpiry()
+  await (await sessionsCollection()).insertOne({
+    tokenHash: hashToken(token),
+    email,
+    role: "sysa",
+    kind: "sysa",
+    expiresAt,
+    createdAt: new Date(),
+  })
+  await setSessionCookie(SYSA_SESSION_COOKIE, token, expiresAt)
+}
+
+export async function getCurrentUser() {
+  const token = (await cookies()).get(USER_SESSION_COOKIE)?.value
+  if (!token) return null
+  const session = await (await sessionsCollection()).findOne({
+    tokenHash: hashToken(token),
+    kind: "user",
+    expiresAt: { $gt: new Date() },
+  })
+  if (!session?.userId) return null
+  const user = await (await usersCollection()).findOne({ _id: session.userId, active: true })
+  return user ? { user, session } : null
+}
+
+export async function requireCurrentUser() {
+  const auth = await getCurrentUser()
+  if (!auth) redirect("/login")
+  return auth
+}
+
+export async function isSysaAuthenticated() {
+  const token = (await cookies()).get(SYSA_SESSION_COOKIE)?.value
+  if (!token) return false
+  const session = await (await sessionsCollection()).findOne({
+    tokenHash: hashToken(token),
+    kind: "sysa",
+    expiresAt: { $gt: new Date() },
+  })
+  return Boolean(session)
+}
+
+export async function clearAuthCookies() {
+  const cookieStore = await cookies()
+  const userToken = cookieStore.get(USER_SESSION_COOKIE)?.value
+  const sysaToken = cookieStore.get(SYSA_SESSION_COOKIE)?.value
+  const tokenHashes = [userToken, sysaToken].filter(Boolean).map((token) => hashToken(token!))
+  if (tokenHashes.length) {
+    await (await sessionsCollection()).deleteMany({ tokenHash: { $in: tokenHashes } })
+  }
+  cookieStore.delete(USER_SESSION_COOKIE)
+  cookieStore.delete(SYSA_SESSION_COOKIE)
+}
+
+export function sysaCredentials() {
+  return {
+    email: process.env.SYSA_EMAIL || process.env.SYSADMIN_EMAIL || "",
+    password: process.env.SYSA_PASSWORD || process.env.SYSADMIN_PASSWORD || "",
+  }
+}
+
