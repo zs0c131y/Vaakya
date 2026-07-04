@@ -202,6 +202,7 @@ export default function ExplorePage() {
     : messages
   const canSend = inputText.trim().length > 0 && !isRecording && !isLoading && consentAccepted
   const activeShare = activeChat ? shareByChat[activeChat.id] : null
+  const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening ?? null
 
   useEffect(() => {
     latestChatRef.current = activeChat || null
@@ -932,7 +933,9 @@ export default function ExplorePage() {
         </button>
       </div>
       <p className="mt-3 text-center text-[11px] leading-5 text-ink-muted">
-        Not a diagnosis. With consent, records are saved privately for screening improvement.
+        {latestScreening
+          ? `Latest saved status: ${recommendationLabel[latestScreening.score.recommendation]} (${latestScreening.score.total_score}/${latestScreening.score.max_score})`
+          : "Not a diagnosis. With consent, records are saved privately for screening improvement."}
       </p>
     </div>
   )
@@ -1168,13 +1171,6 @@ export default function ExplorePage() {
                           ) : (
                             <div className="prose-sm">
                               <ReactMarkdown>{message.content}</ReactMarkdown>
-                            </div>
-                          )}
-                          {message.screening && (
-                            <div className="mt-3 inline-flex max-w-full flex-wrap items-center gap-x-2 rounded-full border border-emerald-700/15 bg-emerald-50 px-3 py-1.5 text-xs leading-5 text-ink-body">
-                              <span className="font-black text-[var(--ok)]">Saved</span>
-                              <span>{recommendationLabel[message.screening.score.recommendation]}</span>
-                              <span className="text-ink-muted">{message.screening.score.total_score}/{message.screening.score.max_score}</span>
                             </div>
                           )}
                         </div>
