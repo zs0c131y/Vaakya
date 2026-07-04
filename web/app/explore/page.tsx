@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   AudioLines,
   CheckCircle2,
+  Copy,
   FileText,
   Home,
   LockKeyhole,
@@ -18,6 +19,7 @@ import {
   Plus,
   RefreshCw,
   Send,
+  Share2,
   ShieldCheck,
   Sparkles,
   Square,
@@ -43,10 +45,13 @@ type Chat = {
 }
 
 type ApiChatMessage = { role: "user" | "assistant"; content: string }
+type ShareInfo = { token: string; shareUrl: string }
 
 const STORAGE_KEY = "vaakya-chats"
 const ACTIVE_KEY = "vaakya-active"
 const CONSENT_KEY = "vaakya-research-consent-v1"
+const CLIENT_KEY = "vaakya-client-id"
+const SHARES_KEY = "vaakya-chat-shares"
 const isServer = typeof window === "undefined"
 
 const starterPrompts = [
@@ -103,6 +108,43 @@ function loadChats(): Chat[] {
   }
 }
 
+function loadShares(): Record<string, ShareInfo> {
+  if (isServer) return {}
+  try {
+    const raw = localStorage.getItem(SHARES_KEY)
+    if (!raw) return {}
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}
+  } catch {
+    return {}
+  }
+}
+
+function syncChatSnapshot(args: { clientId: string; consentAccepted: boolean; chat: Chat; immediate?: boolean }) {
+  if (isServer || !args.clientId || !args.chat.messages.some((message) => message.role === "user")) {
+    return Promise.resolve()
+  }
+
+  const body = JSON.stringify({
+    clientId: args.clientId,
+    consentAccepted: args.consentAccepted,
+    chat: args.chat,
+  })
+
+  if (args.immediate && navigator.sendBeacon) {
+    const sent = navigator.sendBeacon("/api/chats/sync", new Blob([body], { type: "application/json" }))
+    if (sent) return Promise.resolve()
+  }
+
+  return fetch("/api/chats/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+    keepalive: args.immediate,
+    body,
+  }).then(() => undefined)
+}
+
 function ThinkingDots() {
   return (
     <span className="inline-flex items-center gap-1 py-1">
@@ -136,6 +178,11 @@ export default function ExplorePage() {
   const [activeChatId, setActiveChatId] = useState("")
   const [consentAccepted, setConsentAccepted] = useState(false)
   const [showConsent, setShowConsent] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [clientId, setClientId] = useState("")
+  const [shareByChat, setShareByChat] = useState<Record<string, ShareInfo>>({})
+  const [shareBusy, setShareBusy] = useState(false)
+  const [shareMessage, setShareMessage] = useState("")
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
@@ -143,6 +190,9 @@ export default function ExplorePage() {
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const titleGeneratedRef = useRef<Set<string>>(new Set())
+  const latestChatRef = useRef<Chat | null>(null)
+  const clientIdRef = useRef("")
+  const consentAcceptedRef = useRef(false)
 
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? chats[0]
   const messages = activeChat?.messages ?? []
@@ -151,6 +201,19 @@ export default function ExplorePage() {
     ? messages.filter((message, index) => !(index === 0 && message.role === "ai" && message.content === WELCOME_MESSAGE.content))
     : messages
   const canSend = inputText.trim().length > 0 && !isRecording && !isLoading && consentAccepted
+  const activeShare = activeChat ? shareByChat[activeChat.id] : null
+
+  useEffect(() => {
+    latestChatRef.current = activeChat || null
+  }, [activeChat])
+
+  useEffect(() => {
+    clientIdRef.current = clientId
+  }, [clientId])
+
+  useEffect(() => {
+    consentAcceptedRef.current = consentAccepted
+  }, [consentAccepted])
 
   useEffect(() => {
     const stored = loadChats()
@@ -161,6 +224,13 @@ export default function ExplorePage() {
     const accepted = !isServer && localStorage.getItem(CONSENT_KEY) === "accepted"
     setConsentAccepted(accepted)
     setShowConsent(!accepted)
+    let browserClientId = !isServer ? localStorage.getItem(CLIENT_KEY) : null
+    if (!browserClientId && !isServer) {
+      browserClientId = createId()
+      localStorage.setItem(CLIENT_KEY, browserClientId)
+    }
+    setClientId(browserClientId || "")
+    setShareByChat(loadShares())
     setMounted(true)
   }, [])
 
@@ -181,6 +251,63 @@ export default function ExplorePage() {
       // localStorage can be disabled.
     }
   }, [activeChatId, mounted])
+
+  useEffect(() => {
+    if (!mounted) return
+    try {
+      localStorage.setItem(SHARES_KEY, JSON.stringify(shareByChat))
+    } catch {
+      // localStorage can be full or disabled.
+    }
+  }, [mounted, shareByChat])
+
+  useEffect(() => {
+    if (!mounted || !clientId || !activeChat || !hasUserMessages) return
+    const timeout = setTimeout(() => {
+      syncChatSnapshot({ clientId, consentAccepted, chat: activeChat }).catch(() => {
+        // Mongo persistence is best-effort from the chat UI.
+      })
+    }, 900)
+
+    return () => clearTimeout(timeout)
+  }, [activeChat, clientId, consentAccepted, hasUserMessages, mounted])
+
+  useEffect(() => {
+    if (!mounted) return
+    const flushLatest = () => {
+      const chat = latestChatRef.current
+      const currentClientId = clientIdRef.current
+      if (!chat || !currentClientId) return
+      syncChatSnapshot({
+        clientId: currentClientId,
+        consentAccepted: consentAcceptedRef.current,
+        chat,
+        immediate: true,
+      }).catch(() => {
+        // The browser may terminate unload requests.
+      })
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") flushLatest()
+    }
+
+    window.addEventListener("pagehide", flushLatest)
+    window.addEventListener("beforeunload", flushLatest)
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener("pagehide", flushLatest)
+      window.removeEventListener("beforeunload", flushLatest)
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
+    }
+  }, [mounted])
+
+  useEffect(() => {
+    if (!shareMessage) return
+    const timeout = setTimeout(() => setShareMessage(""), 3200)
+    return () => clearTimeout(timeout)
+  }, [shareMessage])
 
   useEffect(() => {
     if (mounted && consentAccepted) inputRef.current?.focus()
@@ -390,18 +517,27 @@ export default function ExplorePage() {
     const history = buildHistory()
     const userMsg: Message = { id: userMsgId, role: "user", type: "text", content: text, status: "done" }
     const aiMsg: Message = { id: aiMsgId, role: "ai", type: "text", content: "", status: "streaming" }
+    const isFirstMessage = !activeChat.messages.some((message) => message.role === "user")
+    const queuedChat: Chat = {
+      ...activeChat,
+      title: isFirstMessage ? text.slice(0, 46) + (text.length > 46 ? "..." : "") : activeChat.title,
+      messages: [...activeChat.messages, userMsg, aiMsg],
+    }
 
     updateChat(chatId, (chat) => {
-      const isFirst = !chat.messages.some((message) => message.role === "user")
       return {
         ...chat,
-        title: isFirst ? text.slice(0, 46) + (text.length > 46 ? "..." : "") : chat.title,
+        title: queuedChat.title,
         messages: [...chat.messages, userMsg, aiMsg],
       }
     })
 
     setInputText("")
     setIsLoading(true)
+    latestChatRef.current = queuedChat
+    syncChatSnapshot({ clientId, consentAccepted, chat: queuedChat, immediate: true }).catch(() => {
+      // Chat remains usable if remote persistence is temporarily unavailable.
+    })
 
     try {
       const res = await fetch("/api/chat", {
@@ -418,6 +554,16 @@ export default function ExplorePage() {
       const full = await readStream(res, (chunk) => appendAiChunk(chatId, aiMsgId, chunk))
       finishAiMessage(chatId, aiMsgId)
       if (full) {
+        const completedChat: Chat = {
+          ...queuedChat,
+          messages: queuedChat.messages.map((message) =>
+            message.id === aiMsgId ? { ...message, content: full, status: "done" as const } : message,
+          ),
+        }
+        latestChatRef.current = completedChat
+        syncChatSnapshot({ clientId, consentAccepted, chat: completedChat, immediate: true }).catch(() => {
+          // Chat remains usable if remote persistence is temporarily unavailable.
+        })
         analyzeAndAttachScreening({
           chatId,
           aiMsgId,
@@ -469,6 +615,16 @@ export default function ExplorePage() {
       const full = await readStream(res, (chunk) => appendAiChunk(activeChat.id, messageId, chunk))
       finishAiMessage(activeChat.id, messageId)
       if (full) {
+        const completedRetryChat: Chat = {
+          ...activeChat,
+          messages: activeChat.messages.map((message) =>
+            message.id === messageId ? { ...message, content: full, status: "done" as const } : message,
+          ),
+        }
+        latestChatRef.current = completedRetryChat
+        syncChatSnapshot({ clientId, consentAccepted, chat: completedRetryChat, immediate: true }).catch(() => {
+          // Chat remains usable if remote persistence is temporarily unavailable.
+        })
         analyzeAndAttachScreening({
           chatId: activeChat.id,
           aiMsgId: messageId,
@@ -514,15 +670,21 @@ export default function ExplorePage() {
         const userMsgId = createId()
         const aiMsgId = createId()
         const history = buildHistory()
+        const voiceUserMsg: Message = { id: userMsgId, role: "user", type: "text", content: "Transcribing audio...", status: "streaming" }
+        const voiceAiMsg: Message = { id: aiMsgId, role: "ai", type: "text", content: "", status: "streaming" }
+        const queuedVoiceChat: Chat = {
+          ...chat,
+          messages: [...chat.messages, voiceUserMsg, voiceAiMsg],
+        }
 
         updateChat(chatId, (current) => ({
           ...current,
-          messages: [
-            ...current.messages,
-            { id: userMsgId, role: "user" as const, type: "text" as const, content: "Transcribing audio...", status: "streaming" as const },
-            { id: aiMsgId, role: "ai" as const, type: "text" as const, content: "", status: "streaming" as const },
-          ],
+          messages: [...current.messages, voiceUserMsg, voiceAiMsg],
         }))
+        latestChatRef.current = queuedVoiceChat
+        syncChatSnapshot({ clientId, consentAccepted, chat: queuedVoiceChat, immediate: true }).catch(() => {
+          // Chat remains usable if remote persistence is temporarily unavailable.
+        })
         stream.getTracks().forEach((track) => track.stop())
 
         try {
@@ -543,12 +705,22 @@ export default function ExplorePage() {
           }
 
           const transcribed = txData.text
+          const transcribedChat: Chat = {
+            ...queuedVoiceChat,
+            messages: queuedVoiceChat.messages.map((message) =>
+              message.id === userMsgId ? { ...message, content: transcribed, status: "done" as const } : message,
+            ),
+          }
           updateChat(chatId, (current) => ({
             ...current,
             messages: current.messages.map((message) =>
               message.id === userMsgId ? { ...message, content: transcribed, status: "done" as const } : message,
             ),
           }))
+          latestChatRef.current = transcribedChat
+          syncChatSnapshot({ clientId, consentAccepted, chat: transcribedChat, immediate: true }).catch(() => {
+            // Chat remains usable if remote persistence is temporarily unavailable.
+          })
 
           const chatRes = await fetch("/api/chat", {
             method: "POST",
@@ -561,6 +733,16 @@ export default function ExplorePage() {
           const full = await readStream(chatRes, (chunk) => appendAiChunk(chatId, aiMsgId, chunk))
           finishAiMessage(chatId, aiMsgId)
           if (full) {
+            const completedVoiceChat: Chat = {
+              ...transcribedChat,
+              messages: transcribedChat.messages.map((message) =>
+                message.id === aiMsgId ? { ...message, content: full, status: "done" as const } : message,
+              ),
+            }
+            latestChatRef.current = completedVoiceChat
+            syncChatSnapshot({ clientId, consentAccepted, chat: completedVoiceChat, immediate: true }).catch(() => {
+              // Chat remains usable if remote persistence is temporarily unavailable.
+            })
             analyzeAndAttachScreening({
               chatId,
               aiMsgId,
@@ -636,6 +818,70 @@ export default function ExplorePage() {
     setRenameValue("")
   }
 
+  const copyShareUrl = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setShareMessage("Share link copied.")
+    } catch {
+      setShareMessage(url)
+    }
+  }
+
+  const shareChat = async () => {
+    if (!activeChat || !hasUserMessages || !clientId || shareBusy) return
+    if (activeShare) {
+      await copyShareUrl(activeShare.shareUrl)
+      return
+    }
+
+    setShareBusy(true)
+    setShareMessage("")
+    try {
+      const res = await fetch("/api/chats/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ clientId, chat: activeChat }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.shareUrl || !data.token) throw new Error(data.error || "Share link could not be created.")
+      const share = { token: data.token as string, shareUrl: data.shareUrl as string }
+      setShareByChat((prev) => ({ ...prev, [activeChat.id]: share }))
+      await copyShareUrl(share.shareUrl)
+    } catch (error) {
+      setShareMessage(error instanceof Error ? error.message : "Share link could not be created.")
+    } finally {
+      setShareBusy(false)
+    }
+  }
+
+  const revokeShare = async () => {
+    if (!activeChat || !clientId || !activeShare || shareBusy) return
+    setShareBusy(true)
+    try {
+      const res = await fetch("/api/chats/share", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ clientId, chatId: activeChat.id }),
+      })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || "Share link could not be revoked.")
+      }
+      setShareByChat((prev) => {
+        const next = { ...prev }
+        delete next[activeChat.id]
+        return next
+      })
+      setShareMessage("Share link revoked.")
+    } catch (error) {
+      setShareMessage(error instanceof Error ? error.message : "Share link could not be revoked.")
+    } finally {
+      setShareBusy(false)
+    }
+  }
+
   const composer = (
     <div>
       {!consentAccepted && (
@@ -644,19 +890,19 @@ export default function ExplorePage() {
           Review consent before starting
         </button>
       )}
-      <div className="flex items-end gap-2 rounded-[1.75rem] border border-black/10 bg-[#fffdf8] p-3 shadow-panel">
+      <div className="flex min-h-[76px] items-center gap-4 rounded-[2rem] border border-black/10 bg-[#fffdf8] px-6 py-3 shadow-panel">
         <button
           type="button"
           aria-label={isRecording ? "Stop recording" : "Start voice input"}
           onClick={isRecording ? stopRecording : startRecording}
           disabled={isLoading && !isRecording}
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl transition ${
-            isRecording ? "bg-red-600 text-white" : "border border-black/10 bg-white text-ink-body hover:text-brand"
+          className={`grid h-10 w-6 shrink-0 place-items-center transition ${
+            isRecording ? "text-red-600" : "text-brand hover:text-[var(--brand-deep)]"
           } disabled:opacity-45`}
         >
-          {isRecording ? <Square size={13} fill="currentColor" /> : <Mic size={17} />}
+          {isRecording ? <Square size={14} fill="currentColor" /> : <Mic size={21} />}
         </button>
-        <div className="min-w-0 flex-1 py-1">
+        <div className="min-w-0 flex-1">
           {isRecording ? (
             <div className="flex h-9 items-center gap-2.5 px-1 text-red-700">
               <span className="h-2 w-2 animate-pulse rounded-full bg-red-600" />
@@ -671,7 +917,7 @@ export default function ExplorePage() {
               disabled={!consentAccepted}
               placeholder={consentAccepted ? "Describe what you have noticed..." : "Consent is required before chat starts"}
               rows={1}
-              className="max-h-36 min-h-[34px] w-full resize-none bg-transparent text-[15px] leading-6 text-ink-strong outline-none placeholder:text-ink-muted focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed"
+              className="block max-h-36 min-h-[28px] w-full resize-none bg-transparent py-0 text-[15px] leading-7 text-ink-strong outline-none placeholder:text-ink-muted focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed sm:text-base"
             />
           )}
         </div>
@@ -680,12 +926,12 @@ export default function ExplorePage() {
           aria-label="Send message"
           onClick={() => handleSend()}
           disabled={!canSend}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-white transition hover:bg-[var(--brand-deep)] disabled:bg-slate-300"
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-white transition hover:bg-[var(--brand-deep)] disabled:bg-slate-300"
         >
           <Send size={17} />
         </button>
       </div>
-      <p className="mt-2 text-center text-[11px] text-ink-muted">
+      <p className="mt-3 text-center text-[11px] leading-5 text-ink-muted">
         Not a diagnosis. With consent, records are saved privately for screening improvement.
       </p>
     </div>
@@ -720,13 +966,16 @@ export default function ExplorePage() {
       <aside
         className={`fixed inset-y-0 left-0 z-40 flex w-[304px] shrink-0 flex-col border-r border-white/10 bg-[#101828] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        } ${sidebarCollapsed ? "lg:hidden" : "lg:flex"}`}
       >
         <div className="flex h-16 items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-sm font-black">V</span>
             <span className="font-display text-xl">Vaakya</span>
           </Link>
+          <button type="button" onClick={() => setSidebarCollapsed(true)} className="hidden h-9 w-9 place-items-center rounded-xl bg-white/5 transition hover:bg-white/10 lg:grid" aria-label="Collapse sidebar">
+            <Menu size={17} />
+          </button>
           <button type="button" onClick={() => setSidebarOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl bg-white/5 lg:hidden">
             <X size={17} />
           </button>
@@ -795,19 +1044,7 @@ export default function ExplorePage() {
           </div>
         </nav>
 
-        <div className="border-t border-white/10 p-4">
-          <button
-            type="button"
-            onClick={() => setShowConsent(true)}
-            className="flex w-full items-center gap-2 rounded-2xl bg-white/5 p-3 text-left text-xs leading-5 text-slate-400 transition hover:bg-white/10"
-          >
-            <ShieldCheck size={15} className={consentAccepted ? "text-emerald-300" : "text-amber-300"} />
-            <span>
-              <span className="block font-black text-slate-200">Research consent {consentAccepted ? "active" : "required"}</span>
-              Structured records save in the background after consent.
-            </span>
-          </button>
-        </div>
+        <div className="h-4 shrink-0" />
       </aside>
 
       <main className="relative flex min-w-0 flex-1 flex-col">
@@ -815,10 +1052,32 @@ export default function ExplorePage() {
           <button type="button" onClick={() => setSidebarOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur lg:hidden">
             <Menu size={18} />
           </button>
-          <div className="hidden min-w-0 lg:block">
+          <button type="button" onClick={() => setSidebarCollapsed(false)} className={`${sidebarCollapsed ? "hidden lg:grid" : "hidden"} h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand`} aria-label="Show sidebar">
+            <Menu size={18} />
+          </button>
+          <div className={`${sidebarCollapsed ? "ml-3" : ""} hidden min-w-0 lg:block`}>
             <p className="truncate text-xs font-black uppercase tracking-[0.14em] text-ink-muted">Vaakya screening chat</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
+            {activeShare && (
+              <button type="button" onClick={revokeShare} disabled={shareBusy} className="grid h-10 w-10 place-items-center rounded-xl border border-red-200 bg-red-50 text-xs font-black text-red-700 transition hover:bg-red-100 disabled:opacity-50 sm:inline-flex sm:w-auto sm:px-3" aria-label="Revoke share link">
+                <X size={14} />
+                <span className="hidden sm:inline">Revoke</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={shareChat}
+              disabled={!hasUserMessages || shareBusy}
+              className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
+              aria-label={activeShare ? "Copy share link" : "Share chat"}
+            >
+              <span className="hidden items-center gap-2 text-xs font-black sm:flex">
+                {activeShare ? <Copy size={15} /> : <Share2 size={15} />}
+                {activeShare ? "Copy link" : "Share"}
+              </span>
+              <span className="sm:hidden">{activeShare ? <Copy size={16} /> : <Share2 size={16} />}</span>
+            </button>
             <button type="button" onClick={() => setShowConsent(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand" aria-label="Data notice">
               <LockKeyhole size={16} />
             </button>
@@ -827,6 +1086,19 @@ export default function ExplorePage() {
             </Link>
           </div>
         </header>
+
+        <AnimatePresence>
+          {shareMessage && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="absolute left-1/2 top-16 z-20 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-black/10 bg-[#fffdf8] px-4 py-2 text-center text-xs font-black text-ink-body shadow-panel"
+            >
+              {shareMessage}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {!hasUserMessages ? (
           <section className="flex min-h-0 flex-1 items-center justify-center px-4 py-20 sm:px-6">
@@ -929,47 +1201,45 @@ export default function ExplorePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 grid place-items-center bg-slate-950/55 px-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-4"
           >
             <motion.div
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              className="w-full max-w-2xl overflow-hidden rounded-3xl bg-[#fffdf8] shadow-2xl"
+              className="w-full max-w-4xl overflow-hidden rounded-3xl bg-[#fffdf8] shadow-2xl max-[760px]:max-h-[calc(100dvh-1.5rem)] max-[760px]:overflow-y-auto"
             >
-              <div className="bg-[#101828] p-6 text-white sm:p-7">
+              <div className="bg-[#101828] p-5 text-white sm:p-7">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <div className="mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-white/10">
+                    <div className="mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-white/10 sm:h-12 sm:w-12">
                       <LockKeyhole size={20} />
                     </div>
-                    <h2 className="text-3xl leading-tight text-white">Before you start</h2>
-                    <p className="mt-3 text-sm leading-6 text-slate-300">
+                    <h2 className="text-2xl leading-tight text-white sm:text-3xl">{consentAccepted ? "Data notice" : "Before you start"}</h2>
+                    <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300 sm:text-base">
                       Vaakya organizes caregiver observations for screening support,
                       but it does not diagnose autism or replace clinical evaluation.
                     </p>
                   </div>
-                  {consentAccepted && (
-                    <button type="button" onClick={() => setShowConsent(false)} className="grid h-9 w-9 place-items-center rounded-xl bg-white/10">
-                      <X size={17} />
-                    </button>
-                  )}
+                  <button type="button" onClick={() => setShowConsent(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 transition hover:bg-white/15">
+                    <X size={17} />
+                  </button>
                 </div>
               </div>
 
-              <div className="p-6 sm:p-7">
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-2xl border border-black/10 bg-white p-4">
+              <div className="p-5 sm:p-7">
+                <div className="grid gap-3 md:grid-cols-3">
+                  <div className="rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
                     <FileText size={18} className="text-brand" />
                     <p className="mt-3 text-sm font-black text-ink-strong">What is collected</p>
                     <p className="mt-1 text-xs leading-5 text-ink-muted">Chat text, voice transcripts, structured indicators, scores, and timestamps.</p>
                   </div>
-                  <div className="rounded-2xl border border-black/10 bg-white p-4">
+                  <div className="rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
                     <AudioLines size={18} className="text-brand" />
                     <p className="mt-3 text-sm font-black text-ink-strong">Why it is collected</p>
                     <p className="mt-1 text-xs leading-5 text-ink-muted">To improve screening quality and support clinical validation.</p>
                   </div>
-                  <div className="rounded-2xl border border-black/10 bg-white p-4">
+                  <div className="rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
                     <ShieldCheck size={18} className="text-brand" />
                     <p className="mt-3 text-sm font-black text-ink-strong">How it is protected</p>
                     <p className="mt-1 text-xs leading-5 text-ink-muted">Handled privately with consent, retention, and secure role-based access controls.</p>
@@ -984,14 +1254,23 @@ export default function ExplorePage() {
                 </div>
 
                 <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                  <Link href="/" className="btn-secondary">
-                    Back to home
-                    <ArrowLeft size={15} />
-                  </Link>
-                  <button type="button" onClick={acceptConsent} className="btn-primary">
-                    I understand and agree
-                    <CheckCircle2 size={16} />
-                  </button>
+                  {consentAccepted ? (
+                    <button type="button" onClick={() => setShowConsent(false)} className="btn-primary">
+                      OK
+                      <CheckCircle2 size={16} />
+                    </button>
+                  ) : (
+                    <>
+                      <Link href="/" className="btn-secondary">
+                        Back to home
+                        <ArrowLeft size={15} />
+                      </Link>
+                      <button type="button" onClick={acceptConsent} className="btn-primary">
+                        I understand and agree
+                        <CheckCircle2 size={16} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </motion.div>
