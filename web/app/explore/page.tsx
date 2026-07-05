@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { startTransition, useCallback, useEffect, useRef, useState } from "react"
+import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import { AnimatePresence, motion } from "framer-motion"
 import {
@@ -188,6 +188,7 @@ export default function ExplorePage() {
   const audioChunksRef = useRef<Blob[]>([])
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
+  const scrollAreaRef = useRef<HTMLDivElement | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const titleGeneratedRef = useRef<Set<string>>(new Set())
   const latestChatRef = useRef<Chat | null>(null)
@@ -203,6 +204,9 @@ export default function ExplorePage() {
   const canSend = inputText.trim().length > 0 && !isRecording && !isLoading && consentAccepted
   const activeShare = activeChat ? shareByChat[activeChat.id] : null
   const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening ?? null
+  const scrollSignature = visibleMessages
+    .map((message) => `${message.id}:${message.status ?? "done"}:${message.content.length}:${message.screening ? "screening" : ""}`)
+    .join("|")
 
   useEffect(() => {
     latestChatRef.current = activeChat || null
@@ -320,9 +324,22 @@ export default function ExplorePage() {
     }
   }, [])
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ block: "end" })
-  }, [messages])
+  const scrollChatToBottom = useCallback(() => {
+    const scrollArea = scrollAreaRef.current
+    if (!scrollArea) return
+
+    requestAnimationFrame(() => {
+      scrollArea.scrollTop = scrollArea.scrollHeight
+      requestAnimationFrame(() => {
+        scrollArea.scrollTop = scrollArea.scrollHeight
+      })
+    })
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!mounted) return
+    scrollChatToBottom()
+  }, [activeChatId, mounted, scrollChatToBottom, scrollSignature])
 
   useEffect(() => {
     const textarea = inputRef.current
@@ -1164,7 +1181,7 @@ export default function ExplorePage() {
           </section>
         ) : (
           <section className="relative flex min-h-0 flex-1 flex-col">
-            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-40 pt-20 sm:px-6">
+            <div ref={scrollAreaRef} className="min-h-0 flex-1 overflow-y-auto px-4 pb-40 pt-20 sm:px-6">
               <div className="mx-auto w-full max-w-3xl space-y-6">
                 {visibleMessages.map((message) => (
                   <motion.article

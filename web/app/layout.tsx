@@ -1,19 +1,20 @@
 import type { Metadata } from "next"
-import { Instrument_Serif, Inter } from "next/font/google"
+import { IBM_Plex_Sans, IBM_Plex_Serif } from "next/font/google"
 import "./globals.css"
 
-const instrumentSerif = Instrument_Serif({
+const plexSerif = IBM_Plex_Serif({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
   style: ["normal", "italic"],
-  weight: "400",
+  weight: ["400", "500", "600", "700"],
 })
 
-const inter = Inter({
+const plexSans = IBM_Plex_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
+  weight: ["400", "500", "600", "700"],
 })
 
 export const metadata: Metadata = {
@@ -43,7 +44,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${instrumentSerif.variable} ${inter.variable}`}>
+    <html lang="en" className={`${plexSerif.variable} ${plexSans.variable}`}>
       <body className="antialiased">{children}</body>
     </html>
   )
