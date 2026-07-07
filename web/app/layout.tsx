@@ -41,7 +41,30 @@ export const metadata: Metadata = {
 const assetRecoveryScript = `
 (() => {
   const reloadKey = "vaakya_asset_reload_attempted";
+  let pageLoaded = false;
+
+  const isNextAsset = (url) => {
+    try {
+      return new URL(url, window.location.href).pathname.startsWith("/_next/static/");
+    } catch {
+      return false;
+    }
+  };
+
+  const isCriticalAsset = (target) => {
+    if (target instanceof HTMLScriptElement) return isNextAsset(target.src);
+    if (!(target instanceof HTMLLinkElement)) return false;
+
+    const rel = (target.rel || "").toLowerCase();
+    const as = (target.as || "").toLowerCase();
+    const href = target.href || "";
+
+    if (!isNextAsset(href)) return false;
+    return rel === "stylesheet" || (rel === "preload" && (as === "script" || as === "style"));
+  };
+
   const showFallback = () => {
+    if (pageLoaded) return;
     if (document.getElementById("vaakya-load-fallback")) return;
     const root = document.createElement("div");
     root.id = "vaakya-load-fallback";
@@ -53,6 +76,7 @@ const assetRecoveryScript = `
   };
 
   const recover = () => {
+    if (pageLoaded) return;
     try {
       if (!sessionStorage.getItem(reloadKey)) {
         sessionStorage.setItem(reloadKey, "1");
@@ -64,11 +88,11 @@ const assetRecoveryScript = `
   };
 
   window.addEventListener("load", () => {
+    pageLoaded = true;
     try { sessionStorage.removeItem(reloadKey); } catch {}
   });
   window.addEventListener("error", (event) => {
-    const target = event.target;
-    if (target instanceof HTMLScriptElement || target instanceof HTMLLinkElement) recover();
+    if (isCriticalAsset(event.target)) recover();
   }, true);
   window.addEventListener("unhandledrejection", (event) => {
     const message = String(event.reason?.message || event.reason || "");
