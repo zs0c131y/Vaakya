@@ -27,10 +27,10 @@ function emailShell({ preheader, heading, bodyHtml }: { preheader: string; headi
         <td align="center" style="padding:32px 16px;">
           <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="max-width:480px;width:100%;background-color:#fffdf8;border-radius:20px;border:1px solid rgba(17,24,39,0.08);">
             <tr>
-              <td style="padding:28px 32px 0 32px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;">
+              <td style="padding:28px 32px 0 32px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
                 <table role="presentation" cellpadding="0" cellspacing="0">
                   <tr>
-                    <td style="width:36px;height:36px;background-color:#08756f;border-radius:10px;text-align:center;vertical-align:middle;font-weight:700;color:#ffffff;font-size:16px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;">V</td>
+                    <td style="width:36px;height:36px;background-color:#08756f;border-radius:10px;text-align:center;vertical-align:middle;font-weight:700;color:#ffffff;font-size:16px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">V</td>
                     <td style="padding-left:10px;font-size:18px;color:#111827;font-family:Georgia,'Times New Roman',serif;">Vaakya</td>
                   </tr>
                 </table>
@@ -42,12 +42,12 @@ function emailShell({ preheader, heading, bodyHtml }: { preheader: string; headi
               </td>
             </tr>
             <tr>
-              <td style="padding:8px 32px 30px 32px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#344054;">
+              <td style="padding:8px 32px 30px 32px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#344054;">
                 ${bodyHtml}
               </td>
             </tr>
             <tr>
-              <td style="padding:16px 32px 26px 32px;border-top:1px solid rgba(17,24,39,0.08);font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#667085;">
+              <td style="padding:16px 32px 26px 32px;border-top:1px solid rgba(17,24,39,0.08);font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#667085;">
                 This is an automated message from Vaakya administration. If you weren't expecting it, contact your system administrator.
               </td>
             </tr>
@@ -68,7 +68,7 @@ export function passwordResetEmail({ name, password }: { name: string; password:
       <p style="margin:0 0 16px 0;">Hi ${escapeHtml(name)},</p>
       <p style="margin:0 0 16px 0;">An administrator reset your Vaakya account password. Use the temporary password below to sign in, then change it as soon as possible.</p>
       <p style="margin:0 0 20px 0;">
-        <span style="display:inline-block;background-color:#f1eee7;border:1px solid rgba(17,24,39,0.14);border-radius:10px;padding:10px 16px;font-family:'Courier New',Courier,monospace;font-size:15px;font-weight:700;letter-spacing:0.5px;color:#111827;">${escapeHtml(password)}</span>
+        <span style="display:inline-block;background-color:#f1eee7;border:1px solid rgba(17,24,39,0.14);border-radius:10px;padding:10px 16px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;letter-spacing:0;color:#111827;">${escapeHtml(password)}</span>
       </p>
       <p style="margin:0;">If you didn't request this, contact your administrator immediately.</p>
     `,
@@ -116,22 +116,22 @@ export function accountInviteEmail({
       <p style="margin:0 0 20px 0;">Your Vaakya reviewer account is ready. Use the credentials below to sign in and begin reviewing screening records assigned to your team.</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px 0;background-color:#f7f4ee;border:1px solid rgba(17,24,39,0.1);border-radius:14px;">
         <tr>
-          <td style="padding:16px 18px 6px 18px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#667085;">Account</td>
+          <td style="padding:16px 18px 6px 18px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#667085;">Account</td>
         </tr>
         <tr>
-          <td style="padding:0 18px 14px 18px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:#111827;">
+          <td style="padding:0 18px 14px 18px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:#111827;">
             <strong>Email</strong><br />
             <span style="color:#344054;">${escapeHtml(email)}</span>
           </td>
         </tr>
         <tr>
-          <td style="padding:0 18px 16px 18px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:#111827;">
+          <td style="padding:0 18px 16px 18px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:#111827;">
             <strong>Temporary password</strong><br />
-            <span style="display:inline-block;margin-top:6px;background-color:#ffffff;border:1px solid rgba(17,24,39,0.14);border-radius:10px;padding:9px 13px;font-family:'Courier New',Courier,monospace;font-size:15px;font-weight:700;letter-spacing:0.5px;color:#111827;">${escapeHtml(password)}</span>
+            <span style="display:inline-block;margin-top:6px;background-color:#ffffff;border:1px solid rgba(17,24,39,0.14);border-radius:10px;padding:9px 13px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;font-weight:700;letter-spacing:0;color:#111827;">${escapeHtml(password)}</span>
           </td>
         </tr>
         <tr>
-          <td style="padding:0 18px 18px 18px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:#667085;">
+          <td style="padding:0 18px 18px 18px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:#667085;">
             Access level: <strong style="color:#344054;">${escapeHtml(roleLabel)}</strong>
           </td>
         </tr>

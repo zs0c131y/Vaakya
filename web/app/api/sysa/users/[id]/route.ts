@@ -35,6 +35,8 @@ export async function PATCH(req: Request, context: RouteContext) {
     const isPasswordReset = typeof body.password === "string" && body.password.length >= 8
     if (isPasswordReset) {
       update.passwordHash = hashPassword(body.password)
+      update.passwordChangeRecommended = true
+      update.passwordChangeSkippedAt = null
     }
 
     const objectId = new ObjectId(id)

@@ -32,6 +32,9 @@ type SysaUser = {
   createdAt: string
   updatedAt?: string
   lastLoginAt?: string
+  passwordChangeRecommended?: boolean
+  passwordChangedAt?: string
+  passwordChangeSkippedAt?: string
 }
 
 type ResetRequest = {
@@ -364,9 +367,7 @@ export default function SysaPage() {
           <div>
             <p className="text-xs font-black uppercase tracking-[0.14em] text-brand">Account operations</p>
             <h1 className="mt-2 font-sans text-3xl font-black tracking-tight text-ink-strong sm:text-4xl">Manage access</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">
-              Create reviewer accounts, keep access current, and handle password support requests from one workspace.
-            </p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">Create reviewer accounts, manage access, and review password support requests.</p>
           </div>
           <label className="flex h-11 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 shadow-sm lg:w-80">
             <Search size={15} className="text-slate-400" />
@@ -416,7 +417,7 @@ export default function SysaPage() {
                 </div>
                 <div>
                   <h2 className="font-sans text-base font-black text-ink-strong">Create account</h2>
-                  <p className="text-xs text-ink-muted">Invite a reviewer with a temporary password.</p>
+                  <p className="text-xs text-ink-muted">Create access and send an onboarding email.</p>
                 </div>
               </div>
               <div className="space-y-3">
@@ -458,7 +459,7 @@ export default function SysaPage() {
             <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
               <div className="border-b border-slate-200 px-5 py-4">
                 <h2 className="font-sans text-base font-black text-ink-strong">Password requests</h2>
-                <p className="mt-1 text-xs text-ink-muted">Open requests that need administrator review.</p>
+                <p className="mt-1 text-xs text-ink-muted">Open account recovery requests.</p>
               </div>
               <div className="divide-y divide-slate-100">
                 {requests.length === 0 ? (
@@ -467,7 +468,7 @@ export default function SysaPage() {
                       <CheckCircle2 size={18} />
                     </div>
                     <p className="mt-3 text-sm font-bold text-ink-strong">No open requests</p>
-                    <p className="mt-1 text-xs leading-5 text-ink-muted">New password support requests will appear here.</p>
+                  <p className="mt-1 text-xs leading-5 text-ink-muted">No account recovery requests are open.</p>
                   </div>
                 ) : (
                   requests.map((request) => (
@@ -477,7 +478,7 @@ export default function SysaPage() {
                           <Mail size={15} />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-ink-strong">{request.email}</p>
+                          <p className="break-all text-sm font-bold text-ink-strong">{request.email}</p>
                           <p className="mt-1 text-xs text-ink-muted">{formatDate(request.createdAt)}</p>
                         </div>
                       </div>
@@ -529,7 +530,7 @@ export default function SysaPage() {
                     <Search size={18} />
                   </div>
                   <p className="mt-3 text-sm font-bold text-ink-strong">No matching accounts</p>
-                  <p className="mt-1 text-xs leading-5 text-ink-muted">Try a different name, email address, or role.</p>
+                  <p className="mt-1 text-xs leading-5 text-ink-muted">No accounts match the current search filters.</p>
                 </div>
               ) : (
                 filteredUsers.map((user) => (
@@ -540,7 +541,7 @@ export default function SysaPage() {
                       </span>
                       <div className="min-w-0">
                         <p className="truncate font-bold text-ink-strong">{user.name}</p>
-                        <p className="truncate text-sm text-ink-muted">{user.email}</p>
+                        <p className="break-all text-sm text-ink-muted">{user.email}</p>
                       </div>
                     </div>
                     <Select
@@ -618,7 +619,7 @@ export default function SysaPage() {
                     <h2 id="account-details-title" className="truncate font-sans text-lg font-black text-ink-strong">
                       Account details
                     </h2>
-                    <p className="mt-1 truncate text-sm text-ink-muted">{detailTarget.email}</p>
+                    <p className="mt-1 break-all text-sm text-ink-muted">{detailTarget.email}</p>
                   </div>
                 </div>
                 <button
@@ -642,6 +643,9 @@ export default function SysaPage() {
                   { label: "Created", value: formatDateTime(detailTarget.createdAt) },
                   { label: "Updated", value: formatDateTime(detailTarget.updatedAt) },
                   { label: "Last sign in", value: formatDateTime(detailTarget.lastLoginAt) },
+                  { label: "Password change prompt", value: detailTarget.passwordChangeRecommended ? "Pending" : "Not active" },
+                  { label: "Password changed", value: formatDateTime(detailTarget.passwordChangedAt) },
+                  { label: "Prompt skipped", value: formatDateTime(detailTarget.passwordChangeSkippedAt) },
                   { label: "Account reference", value: detailTarget._id },
                 ].map((item) => (
                   <div key={item.label} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
@@ -703,7 +707,7 @@ export default function SysaPage() {
               </p>
               <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
                 <p className="truncate text-sm font-bold text-ink-strong">{deleteTarget.name}</p>
-                <p className="truncate text-sm text-ink-muted">{deleteTarget.email}</p>
+                <p className="break-all text-sm text-ink-muted">{deleteTarget.email}</p>
               </div>
               <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" onClick={() => setDeleteTarget(null)} className="btn-secondary h-11 rounded-lg sm:min-w-28">

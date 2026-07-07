@@ -20,10 +20,13 @@ export async function POST(req: Request) {
 
     await users.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date(), updatedAt: new Date() } })
     await createUserSession(user)
-    return Response.json({ ok: true, redirectTo: "/dashboard" })
+    return Response.json({
+      ok: true,
+      redirectTo: user.passwordChangeRecommended ? "/change-password" : "/dashboard",
+      passwordChangeRecommended: Boolean(user.passwordChangeRecommended),
+    })
   } catch (error) {
     console.error("Login error:", formatMongoError(error))
     return Response.json({ error: "Login is temporarily unavailable." }, { status: 500 })
   }
 }
-

@@ -13,6 +13,9 @@ export type ClinicianUser = {
   name: string
   role: UserRole
   passwordHash: string
+  passwordChangeRecommended?: boolean
+  passwordChangedAt?: Date
+  passwordChangeSkippedAt?: Date
   active: boolean
   createdAt: Date
   updatedAt: Date
@@ -205,4 +208,3 @@ export function sysaCredentials() {
     password: process.env.SYSA_PASSWORD || process.env.SYSADMIN_PASSWORD || "",
   }
 }
-
