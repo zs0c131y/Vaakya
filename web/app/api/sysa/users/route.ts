@@ -1,6 +1,7 @@
 import { hashPassword, isSysaAuthenticated, type UserRole, usersCollection } from "@/lib/auth"
 import { accountInviteEmail, sendMail } from "@/lib/mail"
 import { formatMongoError } from "@/lib/mongodb"
+import { appOrigin } from "@/lib/url"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
       updatedAt: now,
     })
 
-    const loginUrl = `${new URL(req.url).origin}/login`
+    const loginUrl = `${appOrigin(req)}/login`
     const { text, html } = accountInviteEmail({
       name: cleanName,
       email: normalizedEmail,

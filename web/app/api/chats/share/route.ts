@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto"
 import { formatMongoError, getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
+import { appOrigin } from "@/lib/url"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -67,13 +68,6 @@ function cleanSharedMessages(messages: unknown[]) {
     .filter(Boolean)
 }
 
-function originFromRequest(req: Request) {
-  const forwardedProto = req.headers.get("x-forwarded-proto")
-  const forwardedHost = req.headers.get("x-forwarded-host")
-  if (forwardedProto && forwardedHost) return `${forwardedProto}://${forwardedHost}`
-  return new URL(req.url).origin
-}
-
 async function upsertTranscript(clientId: string, chat: NonNullable<ShareRequest["chat"]>) {
   const db = await getVaakyaDb()
   const now = new Date()
@@ -131,7 +125,7 @@ export async function POST(req: Request) {
       })
     }
 
-    const shareUrl = `${originFromRequest(req)}/share/${shareToken}`
+    const shareUrl = `${appOrigin(req)}/share/${shareToken}`
     return new Response(JSON.stringify({ token: shareToken, shareUrl }), {
       headers: { "Content-Type": "application/json" },
     })

@@ -1,6 +1,7 @@
 import { createPasswordResetToken, usersCollection } from "@/lib/auth"
 import { passwordResetLinkEmail, sendMail } from "@/lib/mail"
 import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
+import { appOrigin } from "@/lib/url"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
       })
 
       const token = await createPasswordResetToken(user._id, normalizedEmail)
-      const resetUrl = `${new URL(req.url).origin}/reset-password?token=${token}`
+      const resetUrl = `${appOrigin(req)}/reset-password?token=${token}`
       const { text, html } = passwordResetLinkEmail({ name: user.name, resetUrl })
       await sendMail({ to: normalizedEmail, subject: "Vaakya: reset your password", text, html })
     }
@@ -37,4 +38,3 @@ export async function POST(req: Request) {
     return Response.json({ error: "Password reset is temporarily unavailable." }, { status: 500 })
   }
 }
-
