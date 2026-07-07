@@ -10,6 +10,7 @@ import {
   AudioLines,
   CheckCircle2,
   Copy,
+  Download,
   FileText,
   Home,
   LockKeyhole,
@@ -27,6 +28,7 @@ import {
   X,
 } from "lucide-react"
 import type { ScreeningAnalysis } from "@/lib/screening"
+import { formatTranscript, recommendationLabel, safeTranscriptFileName, scoreBreakdown } from "@/lib/transcript"
 
 type Message = {
   id: string
@@ -69,7 +71,7 @@ const WELCOME_MESSAGE: Message = {
   content: "Tell me what you have noticed. I will help organize it into clear observations, not a diagnosis.",
 }
 
-const recommendationLabel: Record<ScreeningAnalysis["score"]["recommendation"], string> = {
+const recommendationText: Record<ScreeningAnalysis["score"]["recommendation"], string> = {
   continue_observing: "Continue observing",
   monitor_and_discuss: "Monitor and discuss",
   developmental_check: "Developmental check",
@@ -443,21 +445,34 @@ export default function ExplorePage() {
     }
   }, [attachScreening, chats, consentAccepted, latestScreeningForChat])
 
-  const generateTitle = useCallback(async (chatId: string, userText: string, aiText: string) => {
-    if (titleGeneratedRef.current.has(chatId)) return
-    const trimmed = userText.trim()
+  const generateTitle = useCallback(async (chat: Chat) => {
+    const userTurns = chat.messages.filter((message) => message.role === "user").length
+    const lastUserMessage = [...chat.messages].reverse().find((message) => message.role === "user")?.content || ""
+    const shouldRefresh =
+      userTurns === 1 ||
+      userTurns === 3 ||
+      userTurns === 6 ||
+      userTurns % 10 === 0 ||
+      /\b(poison|diesel|petrol|fuel|ethanol|alcohol|overdose|emergency|hospital|doctor|flight)\b/i.test(lastUserMessage)
+    const generationKey = `${chat.id}:${userTurns}`
+    if (!shouldRefresh || titleGeneratedRef.current.has(generationKey)) return
+    const trimmed = lastUserMessage.trim()
     if (trimmed.length < 18 || /^(hi|hello|hey|namaste)[\s!?.]*$/i.test(trimmed)) return
-    titleGeneratedRef.current.add(chatId)
+    titleGeneratedRef.current.add(generationKey)
     try {
       const res = await fetch("/api/chat/title", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ firstMessage: userText, firstReply: aiText }),
+        body: JSON.stringify({
+          messages: chat.messages
+            .filter((message) => message.status === "done" && message.type === "text")
+            .map((message) => ({ role: message.role === "ai" ? "assistant" : "user", content: message.content })),
+        }),
       })
       if (!res.ok) return
       const data = await res.json()
       if (data.title && data.title !== "New screening") {
-        setChats((prev) => prev.map((chat) => (chat.id === chatId ? { ...chat, title: data.title } : chat)))
+        setChats((prev) => prev.map((item) => (item.id === chat.id ? { ...item, title: data.title } : item)))
       }
     } catch {
       // Non-critical.
@@ -594,7 +609,7 @@ export default function ExplorePage() {
           history,
           source: "typed",
         })
-        generateTitle(chatId, text, full)
+        generateTitle(completedChat)
       }
     } catch (err) {
       failAiMessage(chatId, aiMsgId, errorMessage(err, "The assistant is temporarily unavailable. Please try again."))
@@ -773,7 +788,7 @@ export default function ExplorePage() {
               history,
               source: "voice",
             })
-            generateTitle(chatId, transcribed, full)
+            generateTitle(completedVoiceChat)
           }
         } catch (err) {
           failAiMessage(chatId, aiMsgId, errorMessage(err, "The assistant could not complete the response. Please try again."))
@@ -937,6 +952,20 @@ export default function ExplorePage() {
     }
   }
 
+  const downloadTranscript = () => {
+    if (!activeChat || !hasUserMessages) return
+    const text = formatTranscript(activeChat)
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = safeTranscriptFileName(activeChat.title)
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+  }
+
   const composer = (
     <div>
       {!consentAccepted && (
@@ -988,7 +1017,7 @@ export default function ExplorePage() {
       </div>
       <p className="mt-3 text-center text-[11px] leading-5 text-ink-muted">
         {latestScreening
-          ? `Latest saved status: ${recommendationLabel[latestScreening.score.recommendation]} (${latestScreening.score.total_score}/${latestScreening.score.max_score})`
+          ? `Latest saved status: ${recommendationText[latestScreening.score.recommendation]} (${latestScreening.score.total_score}/${latestScreening.score.max_score})`
           : "Not a diagnosis. With consent, records are saved privately for screening improvement."}
       </p>
     </div>
@@ -1135,6 +1164,21 @@ export default function ExplorePage() {
               </span>
               <span className="sm:hidden">{activeShare ? <Copy size={16} /> : <Share2 size={16} />}</span>
             </button>
+            <button
+              type="button"
+              onClick={downloadTranscript}
+              disabled={!hasUserMessages}
+              className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
+              aria-label="Download transcript"
+            >
+              <span className="hidden items-center gap-2 text-xs font-black sm:flex">
+                <Download size={15} />
+                Download
+              </span>
+              <span className="sm:hidden">
+                <Download size={16} />
+              </span>
+            </button>
             <button type="button" onClick={() => setShowConsent(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand" aria-label="Data notice">
               <LockKeyhole size={16} />
             </button>
@@ -1225,6 +1269,19 @@ export default function ExplorePage() {
                           ) : (
                             <div className="prose-sm">
                               <ReactMarkdown>{message.content}</ReactMarkdown>
+                            </div>
+                          )}
+                          {message.screening && (
+                            <div className="mt-3 border-t border-black/10 pt-3 text-xs leading-5 text-ink-muted">
+                              <p className="font-black text-ink-strong">Why this status</p>
+                              <ul className="mt-1 space-y-1">
+                                {scoreBreakdown(message.screening).map((item) => (
+                                  <li key={item}>{item}</li>
+                                ))}
+                              </ul>
+                              <p className="mt-2 font-black text-brand">
+                                {recommendationLabel(message.screening.score.recommendation)} · {message.screening.score.total_score}/{message.screening.score.max_score}
+                              </p>
                             </div>
                           )}
                         </div>

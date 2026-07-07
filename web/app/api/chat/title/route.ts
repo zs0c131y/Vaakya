@@ -1,12 +1,28 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+type TitleMessage = { role: 'user' | 'assistant'; content: string }
+
+function cleanText(value: unknown, max = 1000) {
+  return String(value || '').replace(/\s+/g, ' ').trim().slice(0, max)
+}
+
+function cleanMessages(value: unknown): TitleMessage[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((message) => message?.role === 'user' || message?.role === 'assistant')
+    .map((message) => ({ role: message.role, content: cleanText(message.content) }))
+    .filter((message) => message.content)
+    .slice(-12)
+}
+
 export async function POST(req: Request) {
   try {
-    const { firstMessage, firstReply } = await req.json()
+    const { firstMessage, firstReply, messages: rawMessages } = await req.json()
+    const messages = cleanMessages(rawMessages)
 
-    if (!firstMessage || !firstReply) {
-      return new Response(JSON.stringify({ error: 'firstMessage and firstReply are required.' }), { status: 400 })
+    if (messages.length === 0 && (!firstMessage || !firstReply)) {
+      return new Response(JSON.stringify({ error: 'Conversation messages are required.' }), { status: 400 })
     }
 
     const apiKey = process.env.GROQ_API_KEY
@@ -28,11 +44,14 @@ export async function POST(req: Request) {
           {
             role: 'system',
             content:
-              'Generate a very short title (3-6 words) for a conversation between a caregiver and Vaakya (an ASD screening assistant). The title should capture the key behavioral concern. Respond with ONLY the title, no quotes, no punctuation at the end. Examples: "Eye Contact Concerns", "Repetitive Speech in 3-Year-Old", "Routine Change Sensitivity"',
+              'Generate a very short title (3-6 words) for a conversation with Vaakya. Use the most important current concern from the full conversation, especially any safety or substance-exposure concern. Do not invent developmental concerns that were not stated. If the conversation is off-topic or medical-safety related, title that concern plainly instead of forcing an ASD title. Respond with ONLY the title, no quotes, no punctuation at the end. Examples: "Diesel Ingestion Concern", "Eye Contact Concerns", "Routine Change Sensitivity"',
           },
           {
             role: 'user',
-            content: `Caregiver: ${firstMessage}\nVaakya: ${firstReply}`,
+            content:
+              messages.length > 0
+                ? messages.map((message) => `${message.role === 'user' ? 'User' : 'Vaakya'}: ${message.content}`).join('\n')
+                : `User: ${cleanText(firstMessage)}\nVaakya: ${cleanText(firstReply)}`,
           },
         ],
         max_tokens: 32,
@@ -46,7 +65,9 @@ export async function POST(req: Request) {
     }
 
     const data = await response.json()
-    const title = data.choices?.[0]?.message?.content?.trim() || 'New screening'
+    const title = (data.choices?.[0]?.message?.content?.trim() || 'New screening')
+      .replace(/^["'“”‘’]+|["'“”‘’.!?]+$/g, '')
+      .slice(0, 80)
 
     return new Response(JSON.stringify({ title }), {
       headers: { 'Content-Type': 'application/json' },

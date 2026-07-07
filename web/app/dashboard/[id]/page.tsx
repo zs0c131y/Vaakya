@@ -1,26 +1,21 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { AlertTriangle, ArrowLeft, Bot, User } from "lucide-react"
+import DownloadTranscriptButton from "@/components/DownloadTranscriptButton"
 import LogoutButton from "@/components/LogoutButton"
 import TranscriptLabelForm, { type ClinicianLabels } from "@/components/TranscriptLabelForm"
 import { requireCurrentUser } from "@/lib/auth"
 import { getVaakyaDb } from "@/lib/mongodb"
+import type { ScreeningAnalysis } from "@/lib/screening"
+import { recommendationLabel, scoreBreakdown } from "@/lib/transcript"
 
 export const dynamic = "force-dynamic"
-
-type ScreeningScore = {
-  recommendation?: string
-  recommendation_reason?: string
-  total_score?: number
-  max_score?: number
-  needs_prompt_clinical_attention?: boolean
-}
 
 type TranscriptMessage = {
   id?: string
   role: "user" | "ai"
   content: string
-  screening?: { score?: ScreeningScore } | null
+  screening?: ScreeningAnalysis | null
 }
 
 type TranscriptDoc = {
@@ -38,11 +33,6 @@ function formatDate(date?: Date) {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(date)
 }
 
-function labelRecommendation(value?: string) {
-  if (!value) return "Unscored"
-  return value.replaceAll("_", " ").replace(/\b\w/g, (char) => char.toUpperCase())
-}
-
 function latestScore(messages: TranscriptMessage[]) {
   return [...messages].reverse().find((message) => message.screening?.score)?.screening?.score || null
 }
@@ -58,6 +48,16 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
 
   const messages = transcript.messages || []
   const score = latestScore(messages)
+  const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening || null
+  const downloadableTranscript = {
+    title: transcript.title,
+    createdAt: transcript.createdAt?.getTime(),
+    messages: messages.map((message) => ({
+      role: message.role,
+      content: message.content,
+      screening: message.screening || null,
+    })),
+  }
 
   return (
     <main className="min-h-[100dvh] bg-[#f7f4ee] text-ink-body">
@@ -86,16 +86,26 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
             <h1 className="mt-2 text-3xl leading-tight">{transcript.title || "Untitled screening"}</h1>
             <p className="mt-2 text-sm text-ink-muted">Captured {formatDate(transcript.createdAt)} &middot; Updated {formatDate(transcript.updatedAt)}</p>
           </div>
-          {score && (
-            <div className="w-full shrink-0 rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm sm:w-64">
-              <p className="flex items-center gap-1.5 font-black text-brand">
-                {score.needs_prompt_clinical_attention && <AlertTriangle size={14} className="text-[var(--warning)]" />}
-                {labelRecommendation(score.recommendation)}
-              </p>
-              <p className="text-xs text-ink-muted">{score.total_score}/{score.max_score} structured score</p>
-              {score.recommendation_reason && <p className="mt-2 text-xs leading-5 text-ink-muted">{score.recommendation_reason}</p>}
-            </div>
-          )}
+          <div className="flex w-full shrink-0 flex-col gap-3 sm:w-72">
+            <DownloadTranscriptButton transcript={downloadableTranscript} />
+            {score && (
+              <div className="rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm">
+                <p className="flex items-center gap-1.5 font-black text-brand">
+                  {score.needs_prompt_clinical_attention && <AlertTriangle size={14} className="text-[var(--warning)]" />}
+                  {recommendationLabel(score.recommendation)}
+                </p>
+                <p className="text-xs text-ink-muted">{score.total_score}/{score.max_score} structured score</p>
+                {score.recommendation_reason && <p className="mt-2 text-xs leading-5 text-ink-muted">{score.recommendation_reason}</p>}
+                {latestScreening && (
+                  <ul className="mt-2 space-y-1 border-t border-black/10 pt-2 text-xs leading-5 text-ink-muted">
+                    {scoreBreakdown(latestScreening).map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="space-y-4">
@@ -117,9 +127,19 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                   <div className={`max-w-[80%] rounded-2xl border border-black/10 px-4 py-3 ${isCaregiver ? "bg-white" : "bg-[#fffdf8]"}`}>
                     <p className="prose-sm whitespace-pre-wrap">{message.content}</p>
                     {messageScore && (
-                      <p className="mt-2 border-t border-black/10 pt-2 text-xs font-bold text-brand">
-                        {labelRecommendation(messageScore.recommendation)} &middot; {messageScore.total_score}/{messageScore.max_score}
-                      </p>
+                      <div className="mt-2 border-t border-black/10 pt-2 text-xs leading-5 text-ink-muted">
+                        <p className="font-black text-ink-strong">Why this status</p>
+                        {message.screening && (
+                          <ul className="mt-1 space-y-1">
+                            {scoreBreakdown(message.screening).map((item) => (
+                              <li key={item}>{item}</li>
+                            ))}
+                          </ul>
+                        )}
+                        <p className="mt-2 font-bold text-brand">
+                          {recommendationLabel(messageScore.recommendation)} &middot; {messageScore.total_score}/{messageScore.max_score}
+                        </p>
+                      </div>
                     )}
                   </div>
                 </div>
