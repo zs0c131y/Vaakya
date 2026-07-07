@@ -23,6 +23,6 @@ export async function POST(req: Request) {
     return Response.json({ ok: true, redirectTo: "/sysa" })
   } catch (error) {
     console.error("Sysa login error:", formatMongoError(error))
-    return Response.json({ error: "Administrator sign-in is temporarily unavailable." }, { status: 500 })
+    return Response.json({ error: "Account services are temporarily unavailable. Please try again shortly." }, { status: 503 })
   }
 }

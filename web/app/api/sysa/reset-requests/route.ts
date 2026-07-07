@@ -10,7 +10,7 @@ export async function GET() {
   try {
     const requests = await (await getVaakyaDb())
       .collection("password_reset_requests")
-      .find({})
+      .find({ status: "open" })
       .sort({ createdAt: -1 })
       .limit(50)
       .toArray()
@@ -20,4 +20,3 @@ export async function GET() {
     return Response.json({ error: "Reset requests could not be loaded." }, { status: 500 })
   }
 }
-

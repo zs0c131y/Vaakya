@@ -93,6 +93,58 @@ export function passwordResetLinkEmail({ name, resetUrl }: { name: string; reset
   return { text, html }
 }
 
+export function accountInviteEmail({
+  name,
+  email,
+  password,
+  role,
+  loginUrl,
+}: {
+  name: string
+  email: string
+  password: string
+  role: string
+  loginUrl: string
+}) {
+  const roleLabel = role.charAt(0).toUpperCase() + role.slice(1)
+  const text = `Hi ${name},\n\nYour Vaakya account is ready.\n\nSign in: ${loginUrl}\nEmail: ${email}\nTemporary password: ${password}\nRole: ${roleLabel}\n\nFor security, change your password after signing in.`
+  const html = emailShell({
+    preheader: "Your Vaakya reviewer account is ready.",
+    heading: "Welcome to Vaakya",
+    bodyHtml: `
+      <p style="margin:0 0 16px 0;">Hi ${escapeHtml(name)},</p>
+      <p style="margin:0 0 20px 0;">Your Vaakya reviewer account is ready. Use the credentials below to sign in and begin reviewing screening records assigned to your team.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px 0;background-color:#f7f4ee;border:1px solid rgba(17,24,39,0.1);border-radius:14px;">
+        <tr>
+          <td style="padding:16px 18px 6px 18px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#667085;">Account</td>
+        </tr>
+        <tr>
+          <td style="padding:0 18px 14px 18px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:#111827;">
+            <strong>Email</strong><br />
+            <span style="color:#344054;">${escapeHtml(email)}</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 18px 16px 18px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:#111827;">
+            <strong>Temporary password</strong><br />
+            <span style="display:inline-block;margin-top:6px;background-color:#ffffff;border:1px solid rgba(17,24,39,0.14);border-radius:10px;padding:9px 13px;font-family:'Courier New',Courier,monospace;font-size:15px;font-weight:700;letter-spacing:0.5px;color:#111827;">${escapeHtml(password)}</span>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 18px 18px 18px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.7;color:#667085;">
+            Access level: <strong style="color:#344054;">${escapeHtml(roleLabel)}</strong>
+          </td>
+        </tr>
+      </table>
+      <p style="margin:0 0 20px 0;">
+        <a href="${escapeHtml(loginUrl)}" style="display:inline-block;background-color:#08756f;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px;">Sign in to Vaakya</a>
+      </p>
+      <p style="margin:0;color:#667085;">For security, change your password after signing in.</p>
+    `,
+  })
+  return { text, html }
+}
+
 function mailgunConfig() {
   const apiKey = process.env.MAILGUN_API_KEY || ""
   const baseUrl = (process.env.MAILGUN_BASE_URL || "https://api.mailgun.net").replace(/\/+$/, "")

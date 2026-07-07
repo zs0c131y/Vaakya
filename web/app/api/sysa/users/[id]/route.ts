@@ -1,5 +1,5 @@
-import { ObjectId } from "mongodb"
-import { hashPassword, isSysaAuthenticated, type UserRole, usersCollection } from "@/lib/auth"
+import { ObjectId, type WithId } from "mongodb"
+import { hashPassword, isSysaAuthenticated, type ClinicianUser, type UserRole, usersCollection } from "@/lib/auth"
 import { passwordResetEmail, sendMail } from "@/lib/mail"
 import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
 
@@ -7,6 +7,13 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 const roles: UserRole[] = ["clinician", "researcher", "admin"]
+
+function serializeUser(user: WithId<ClinicianUser> | null) {
+  if (!user) return null
+  const { passwordHash: _passwordHash, ...safeUser } = user
+  void _passwordHash
+  return { ...safeUser, _id: user._id.toString() }
+}
 
 type RouteContext = {
   params: Promise<{ id: string }>
@@ -31,10 +38,13 @@ export async function PATCH(req: Request, context: RouteContext) {
     }
 
     const objectId = new ObjectId(id)
-    await (await usersCollection()).updateOne({ _id: objectId }, { $set: update })
+    const users = await usersCollection()
+    const result = await users.updateOne({ _id: objectId }, { $set: update })
+    if (result.matchedCount === 0) return Response.json({ error: "User not found." }, { status: 404 })
+
+    const user = await users.findOne({ _id: objectId })
 
     if (isPasswordReset) {
-      const user = await (await usersCollection()).findOne({ _id: objectId })
       if (user) {
         await (await getVaakyaDb())
           .collection("password_reset_requests")
@@ -45,7 +55,7 @@ export async function PATCH(req: Request, context: RouteContext) {
       }
     }
 
-    return Response.json({ ok: true })
+    return Response.json({ ok: true, user: serializeUser(user) })
   } catch (error) {
     console.error("Sysa user update error:", formatMongoError(error))
     return Response.json({ error: "User could not be updated." }, { status: 500 })
@@ -65,4 +75,3 @@ export async function DELETE(_req: Request, context: RouteContext) {
     return Response.json({ error: "User could not be deleted." }, { status: 500 })
   }
 }
-

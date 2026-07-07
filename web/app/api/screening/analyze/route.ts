@@ -77,14 +77,33 @@ type AnalyzeRequest = {
   messageId?: string
 }
 
-const STORAGE_DIR = process.env.CLASSIFIER_STORAGE_DIR || "/files"
+const STORAGE_DIR = path.resolve(process.env.CLASSIFIER_STORAGE_DIR || path.join(process.cwd(), "log"))
 const CLASSIFIER_JSONL = "vaakya-classifier-records.jsonl"
+const MAX_HISTORY_MESSAGES = 40
+const MAX_MESSAGE_CHARS = 4000
+const MAX_CONVERSATION_CHARS = 28000
+
+function cleanText(value: unknown, max = MAX_MESSAGE_CHARS) {
+  return String(value || "").replace(/\s+\n/g, "\n").trim().slice(0, max)
+}
+
+function cleanHistory(history: AnalyzeRequest["history"]) {
+  if (!Array.isArray(history)) return []
+  return history
+    .filter((message) => message?.role === "user" || message?.role === "assistant")
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map((message) => ({
+      role: message.role,
+      content: cleanText(message.content),
+    }))
+    .filter((message) => message.content)
+}
 
 function buildConversationText(history: AnalyzeRequest["history"], latestUserMessage: string, latestAssistantReply: string) {
   const previous = (history || [])
     .map((message) => `${message.role === "user" ? "Caregiver" : "Vaakya"}: ${message.content}`)
     .join("\n")
-  return [previous, `Caregiver: ${latestUserMessage}`, `Vaakya: ${latestAssistantReply}`].filter(Boolean).join("\n")
+  return [previous, `Caregiver: ${latestUserMessage}`, `Vaakya: ${latestAssistantReply}`].filter(Boolean).join("\n").slice(-MAX_CONVERSATION_CHARS)
 }
 
 function safeJsonParse(text: string): Partial<LlamaScreeningExtraction> {
@@ -128,9 +147,9 @@ function sanitizeRegressionFlags(extraction: LlamaScreeningExtraction, conversat
 export async function POST(req: Request) {
   try {
     const {
-      history = [],
-      latestUserMessage = "",
-      latestAssistantReply = "",
+      history: rawHistory = [],
+      latestUserMessage: rawLatestUserMessage = "",
+      latestAssistantReply: rawLatestAssistantReply = "",
       source = "unknown",
       previousAnalysis = null,
       chatId,
@@ -138,6 +157,10 @@ export async function POST(req: Request) {
       messageId,
     } =
       (await req.json()) as AnalyzeRequest
+
+    const history = cleanHistory(rawHistory)
+    const latestUserMessage = cleanText(rawLatestUserMessage)
+    const latestAssistantReply = cleanText(rawLatestAssistantReply)
 
     if (!latestUserMessage || !latestAssistantReply) {
       return new Response(JSON.stringify({ error: "latestUserMessage and latestAssistantReply are required." }), {

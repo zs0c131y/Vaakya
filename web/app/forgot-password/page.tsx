@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
             </div>
             <h1 className="text-3xl">Reset access</h1>
             <p className="mt-2 text-sm leading-6 text-ink-muted">
-              Enter your account email and we'll send you a link to set a new password yourself.
+              Enter your account email and we&apos;ll send you a link to set a new password yourself.
             </p>
           </div>
 
@@ -81,4 +81,3 @@ export default function ForgotPasswordPage() {
     </main>
   )
 }
-

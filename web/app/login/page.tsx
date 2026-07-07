@@ -45,11 +45,11 @@ export default function LoginPage() {
           <div className="max-w-xl">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-black uppercase tracking-[0.14em] text-emerald-200">
               <Stethoscope size={14} />
-              Clinician workspace
+              Clinical review
             </div>
-            <h1 className="text-5xl leading-[1.02] text-white">Review caregiver observations without hunting through chats.</h1>
+            <h1 className="text-5xl leading-[1.02] text-white">Developmental screening review workspace</h1>
             <p className="mt-5 text-base leading-8 text-slate-300">
-              Access structured screening transcripts, triage status, and shared records from one quiet clinical dashboard.
+              Structured transcripts, triage indicators, and shared records for clinician-led review.
             </p>
           </div>
         </div>

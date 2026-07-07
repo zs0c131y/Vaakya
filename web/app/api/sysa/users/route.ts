@@ -1,4 +1,5 @@
 import { hashPassword, isSysaAuthenticated, type UserRole, usersCollection } from "@/lib/auth"
+import { accountInviteEmail, sendMail } from "@/lib/mail"
 import { formatMongoError } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
     const users = await usersCollection()
     await users.createIndex({ email: 1 }, { unique: true })
     const now = new Date()
-    await users.insertOne({
+    const insertResult = await users.insertOne({
       email: normalizedEmail,
       name: cleanName,
       role: cleanRole,
@@ -48,9 +49,41 @@ export async function POST(req: Request) {
       updatedAt: now,
     })
 
-    return Response.json({ ok: true }, { status: 201 })
-  } catch (error: any) {
-    if (error?.code === 11000) return Response.json({ error: "A user with that email already exists." }, { status: 409 })
+    const loginUrl = `${new URL(req.url).origin}/login`
+    const { text, html } = accountInviteEmail({
+      name: cleanName,
+      email: normalizedEmail,
+      password: String(password),
+      role: cleanRole,
+      loginUrl,
+    })
+    const emailResult = await sendMail({
+      to: normalizedEmail,
+      subject: "Welcome to Vaakya",
+      text,
+      html,
+    })
+
+    return Response.json(
+      {
+        ok: true,
+        emailSent: emailResult.ok,
+        user: {
+          _id: insertResult.insertedId.toString(),
+          email: normalizedEmail,
+          name: cleanName,
+          role: cleanRole,
+          active: true,
+          createdAt: now,
+          updatedAt: now,
+        },
+      },
+      { status: 201 },
+    )
+  } catch (error) {
+    if (typeof error === "object" && error && "code" in error && error.code === 11000) {
+      return Response.json({ error: "A user with that email already exists." }, { status: 409 })
+    }
     console.error("Sysa user create error:", formatMongoError(error))
     return Response.json({ error: "User could not be created." }, { status: 500 })
   }

@@ -37,8 +37,34 @@ type ChatShareDocument = {
   revokedReason?: "revoked" | "deleted" | null
 }
 
+const MAX_SHARED_MESSAGES = 120
+const MAX_SHARED_MESSAGE_CHARS = 6000
+
 function token() {
   return randomBytes(18).toString("base64url")
+}
+
+function cleanText(value: unknown, max = MAX_SHARED_MESSAGE_CHARS) {
+  return String(value || "").trim().slice(0, max)
+}
+
+function cleanSharedMessages(messages: unknown[]) {
+  return messages
+    .slice(-MAX_SHARED_MESSAGES)
+    .map((message) => {
+      if (!message || typeof message !== "object") return null
+      const item = message as { id?: unknown; role?: unknown; type?: unknown; content?: unknown; status?: unknown }
+      const content = cleanText(item.content)
+      if (!content) return null
+      return {
+        id: cleanText(item.id, 120) || token(),
+        role: item.role === "user" ? "user" : "ai",
+        type: "text",
+        content,
+        status: item.status === "error" ? "error" : "done",
+      }
+    })
+    .filter(Boolean)
 }
 
 function originFromRequest(req: Request) {
@@ -57,8 +83,8 @@ async function upsertTranscript(clientId: string, chat: NonNullable<ShareRequest
       $set: {
         ownerClientId: clientId,
         chatId: chat.id,
-        title: String(chat.title || "New screening").slice(0, 160),
-        messages: Array.isArray(chat.messages) ? chat.messages : [],
+        title: cleanText(chat.title || "New screening", 160),
+        messages: Array.isArray(chat.messages) ? cleanSharedMessages(chat.messages) : [],
         createdAt: new Date(Number(chat.createdAt || Date.now())),
         updatedAt: now,
       },

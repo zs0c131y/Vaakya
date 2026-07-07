@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import { AnimatePresence, motion } from "framer-motion"
 import {
@@ -85,6 +85,10 @@ const formatTime = (seconds: number) => {
   const minutes = Math.floor(seconds / 60)
   const rest = seconds % 60
   return `${minutes}:${rest < 10 ? "0" : ""}${rest}`
+}
+
+function errorMessage(error: unknown, fallback: string) {
+  return error instanceof Error && error.message ? error.message : fallback
 }
 
 function freshChat(): Chat {
@@ -196,7 +200,7 @@ export default function ExplorePage() {
   const consentAcceptedRef = useRef(false)
 
   const activeChat = chats.find((chat) => chat.id === activeChatId) ?? chats[0]
-  const messages = activeChat?.messages ?? []
+  const messages = useMemo(() => activeChat?.messages ?? [], [activeChat])
   const hasUserMessages = messages.some((message) => message.role === "user")
   const visibleMessages = hasUserMessages
     ? messages.filter((message, index) => !(index === 0 && message.role === "ai" && message.content === WELCOME_MESSAGE.content))
@@ -592,8 +596,8 @@ export default function ExplorePage() {
         })
         generateTitle(chatId, text, full)
       }
-    } catch (err: any) {
-      failAiMessage(chatId, aiMsgId, err.message || "The assistant is temporarily unavailable. Please try again.")
+    } catch (err) {
+      failAiMessage(chatId, aiMsgId, errorMessage(err, "The assistant is temporarily unavailable. Please try again."))
     } finally {
       setIsLoading(false)
       inputRef.current?.focus()
@@ -652,8 +656,8 @@ export default function ExplorePage() {
           source: "typed",
         })
       }
-    } catch (err: any) {
-      failAiMessage(activeChat.id, messageId, err.message || "The assistant could not complete the response. Please try again.")
+    } catch (err) {
+      failAiMessage(activeChat.id, messageId, errorMessage(err, "The assistant could not complete the response. Please try again."))
     } finally {
       setIsLoading(false)
       inputRef.current?.focus()
@@ -771,8 +775,8 @@ export default function ExplorePage() {
             })
             generateTitle(chatId, transcribed, full)
           }
-        } catch (err: any) {
-          failAiMessage(chatId, aiMsgId, err.message || "The assistant could not complete the response. Please try again.")
+        } catch (err) {
+          failAiMessage(chatId, aiMsgId, errorMessage(err, "The assistant could not complete the response. Please try again."))
         }
       }
 

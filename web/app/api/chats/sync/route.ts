@@ -38,20 +38,36 @@ type ChatTranscriptDocument = {
   deletedAt?: Date
 }
 
+const MAX_MESSAGES = 120
+const MAX_MESSAGE_CHARS = 6000
+const MAX_SCREENING_BYTES = 60000
+
+function cleanText(value: unknown, max = MAX_MESSAGE_CHARS) {
+  return String(value || "").trim().slice(0, max)
+}
+
+function boundedJson(value: unknown, maxBytes = MAX_SCREENING_BYTES) {
+  if (!value) return null
+  const serialized = JSON.stringify(value)
+  if (serialized.length > maxBytes) return null
+  return value
+}
+
 function cleanChat(chat: ChatTranscript) {
   return {
-    id: String(chat.id || ""),
-    title: String(chat.title || "New screening").slice(0, 160),
+    id: cleanText(chat.id, 120),
+    title: cleanText(chat.title || "New screening", 160),
     createdAt: Number(chat.createdAt || Date.now()),
     messages: Array.isArray(chat.messages)
-      ? chat.messages.map((message) => ({
-          id: String(message.id || ""),
+      ? chat.messages.slice(-MAX_MESSAGES).map((message) => ({
+          id: cleanText(message.id, 120),
           role: message.role === "user" ? "user" : "ai",
           type: "text" as const,
-          content: String(message.content || ""),
-          status: message.status || "done",
-          screening: message.screening || null,
+          content: cleanText(message.content),
+          status: message.status === "streaming" || message.status === "error" ? message.status : "done",
+          screening: boundedJson(message.screening),
         }))
+        .filter((message) => message.id && message.content)
       : [],
   }
 }
