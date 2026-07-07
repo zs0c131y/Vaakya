@@ -1,7 +1,7 @@
 "use client"
 
 import { FormEvent, useState } from "react"
-import { ClipboardCheck } from "lucide-react"
+import { ChevronDown, ChevronUp, ClipboardCheck } from "lucide-react"
 import Select from "@/components/Select"
 
 export type ClinicianLabels = {
@@ -35,6 +35,7 @@ function formatDate(value?: string) {
 }
 
 export default function TranscriptLabelForm({ transcriptId, initialLabels }: { transcriptId: string; initialLabels: ClinicianLabels | null }) {
+  const [expanded, setExpanded] = useState(false)
   const [confirmedAsd, setConfirmedAsd] = useState(initialLabels?.confirmed_asd || "")
   const [referralNeeded, setReferralNeeded] = useState(initialLabels?.referral_needed || "")
   const [severityLevel, setSeverityLevel] = useState(initialLabels?.severity_level || "")
@@ -73,68 +74,89 @@ export default function TranscriptLabelForm({ transcriptId, initialLabels }: { t
     }
   }
 
+  const statusText = error ? (
+    <span className="text-crimson">{error}</span>
+  ) : message ? (
+    <span className="text-[var(--sage)]">{message}</span>
+  ) : savedMeta.at ? (
+    `Labeled by ${savedMeta.name || "a reviewer"} · ${formatDate(savedMeta.at)}`
+  ) : (
+    "Not yet labeled"
+  )
+
   return (
-    <form onSubmit={submit} className="mt-6 overflow-hidden rounded-3xl border border-black/10 bg-[#fffdf8] shadow-panel">
-      <div className="flex items-center gap-3 border-b border-black/10 px-5 py-4">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-brand/10 text-brand">
-          <ClipboardCheck size={16} />
-        </div>
-        <div>
-          <h2 className="font-sans text-base font-black text-ink-strong">Clinician labels</h2>
-          <p className="text-xs text-ink-muted">Ground-truth labels for this transcript, used for classifier training.</p>
-        </div>
-      </div>
-
-      <div className="grid gap-4 p-5 sm:grid-cols-2">
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-[0.12em] text-ink-muted">Confirmed ASD</span>
-          <Select value={confirmedAsd} onChange={setConfirmedAsd} options={TRI_STATE_OPTIONS} className="mt-2" />
-        </label>
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-[0.12em] text-ink-muted">Referral needed</span>
-          <Select value={referralNeeded} onChange={setReferralNeeded} options={TRI_STATE_OPTIONS} className="mt-2" />
-        </label>
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-[0.12em] text-ink-muted">Severity level</span>
-          <Select value={severityLevel} onChange={setSeverityLevel} options={SEVERITY_OPTIONS} className="mt-2" />
-        </label>
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-[0.12em] text-ink-muted">Validated instrument used</span>
-          <input
-            value={validatedInstrument}
-            onChange={(event) => setValidatedInstrument(event.target.value)}
-            placeholder="e.g. M-CHAT-R/F, ADOS-2"
-            className="mt-2 h-11 w-full rounded-2xl border border-black/10 bg-white px-4 text-sm outline-none"
-          />
-        </label>
-        <label className="block sm:col-span-2">
-          <span className="text-xs font-black uppercase tracking-[0.12em] text-ink-muted">Clinical notes</span>
-          <textarea
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-            rows={3}
-            placeholder="Optional context for this assessment."
-            className="mt-2 w-full resize-none rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm outline-none"
-          />
-        </label>
-      </div>
-
-      <div className="flex flex-col gap-3 border-t border-black/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-ink-muted">
-          {error ? (
-            <span className="text-red-700">{error}</span>
-          ) : message ? (
-            <span className="text-[var(--ok)]">{message}</span>
-          ) : savedMeta.at ? (
-            `Last labeled by ${savedMeta.name || "a reviewer"} on ${formatDate(savedMeta.at)}`
-          ) : (
-            "Not yet labeled."
+    <form onSubmit={submit} className="overflow-hidden rounded-card border border-line-faint bg-card shadow-lift">
+      <button
+        type="button"
+        onClick={() => setExpanded((value) => !value)}
+        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-oat"
+        aria-expanded={expanded}
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-peach text-terra-deep">
+            <ClipboardCheck size={17} />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-extrabold text-espresso">Ground-truth labeler</span>
+            <span className="block truncate text-xs font-semibold text-taupe">{statusText}</span>
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-3">
+          {!expanded && (
+            <span className="hidden text-xs font-bold text-terra-deep sm:inline">Open to label this record</span>
           )}
-        </p>
-        <button type="submit" disabled={saving} className="btn-primary h-10 px-5">
-          {saving ? "Saving..." : "Save labels"}
-        </button>
-      </div>
+          {expanded ? <ChevronDown size={18} className="text-taupe" /> : <ChevronUp size={18} className="text-taupe" />}
+        </span>
+      </button>
+
+      {expanded && (
+        <>
+          <div className="grid gap-4 border-t border-line-faint p-5 sm:grid-cols-2 lg:grid-cols-4">
+            <label className="block">
+              <span className="field-label">Confirmed ASD</span>
+              <Select value={confirmedAsd} onChange={setConfirmedAsd} options={TRI_STATE_OPTIONS} className="mt-2" />
+            </label>
+            <label className="block">
+              <span className="field-label">Referral needed</span>
+              <Select value={referralNeeded} onChange={setReferralNeeded} options={TRI_STATE_OPTIONS} className="mt-2" />
+            </label>
+            <label className="block">
+              <span className="field-label">Severity level</span>
+              <Select value={severityLevel} onChange={setSeverityLevel} options={SEVERITY_OPTIONS} className="mt-2" />
+            </label>
+            <label className="block">
+              <span className="field-label">Instrument used</span>
+              <span className="field h-11">
+                <input
+                  value={validatedInstrument}
+                  onChange={(event) => setValidatedInstrument(event.target.value)}
+                  placeholder="e.g. M-CHAT-R/F, ADOS-2"
+                  className="field-input"
+                />
+              </span>
+            </label>
+            <label className="block sm:col-span-2 lg:col-span-4">
+              <span className="field-label">Clinical notes</span>
+              <textarea
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                rows={2}
+                placeholder="Optional context for this assessment."
+                className="mt-2 w-full resize-none rounded-el border-[1.5px] border-line bg-card px-4 py-3 text-sm text-espresso outline-none transition focus:border-terra"
+              />
+            </label>
+          </div>
+
+          <div className="flex items-center justify-end gap-3 border-t border-line-faint bg-oat px-5 py-3.5">
+            <button type="button" onClick={() => setExpanded(false)} className="btn-secondary h-10">
+              Close
+            </button>
+            <button type="submit" disabled={saving} className="btn-primary h-10 px-6">
+              {saving ? "Saving..." : "Save & label record"}
+            </button>
+          </div>
+        </>
+      )}
     </form>
   )
 }

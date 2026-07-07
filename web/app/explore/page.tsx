@@ -22,7 +22,6 @@ import {
   Send,
   Share2,
   ShieldCheck,
-  Sparkles,
   Square,
   Trash2,
   X,
@@ -48,12 +47,14 @@ type Chat = {
 
 type ApiChatMessage = { role: "user" | "assistant"; content: string }
 type ShareInfo = { token: string; shareUrl: string }
+type FollowUpSuggestion = { label: string; message: string }
 
 const STORAGE_KEY = "vaakya-chats"
 const ACTIVE_KEY = "vaakya-active"
 const CONSENT_KEY = "vaakya-research-consent-v1"
 const CLIENT_KEY = "vaakya-client-id"
 const SHARES_KEY = "vaakya-chat-shares"
+const FOLLOW_UP_ACTION_KEY = "vaakya-follow-up-action"
 const isServer = typeof window === "undefined"
 
 const starterPrompts = [
@@ -78,6 +79,8 @@ const recommendationText: Record<ScreeningAnalysis["score"]["recommendation"], s
   prompt_referral: "Prompt referral",
 }
 
+type FollowUpAction = "send" | "fill"
+
 const createId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -91,6 +94,71 @@ const formatTime = (seconds: number) => {
 
 function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback
+}
+
+function loadFollowUpAction(): FollowUpAction | null {
+  if (isServer) return null
+  const stored = localStorage.getItem(FOLLOW_UP_ACTION_KEY)
+  return stored === "send" || stored === "fill" ? stored : null
+}
+
+function uniqueSuggestions(values: FollowUpSuggestion[]) {
+  const seen = new Set<string>()
+  return values.filter((value) => {
+    const key = value.label.trim().toLowerCase()
+    if (!key || seen.has(key)) return false
+    seen.add(key)
+    return true
+  }).slice(0, 4)
+}
+
+function followUpSuggestions(messages: Message[], screening: ScreeningAnalysis | null) {
+  const userText = messages
+    .filter((message) => message.role === "user")
+    .map((message) => message.content)
+    .join(" ")
+    .toLowerCase()
+  const suggestions: FollowUpSuggestion[] = []
+  const extraction = screening?.extraction
+  const addSuggestion = (label: string, message: string) => suggestions.push({ label, message })
+
+  if (!extraction?.child.age_text && !extraction?.child.age_months && !/\b(age|old|month|year|yr)\b/.test(userText)) {
+    addSuggestion("Child's age", "I want to share my child's age.")
+  }
+
+  const missingText = extraction?.missing_information.join(" ").toLowerCase() || ""
+  if (missingText.includes("frequency") || !/\b(always|often|sometimes|daily|week|month|frequency)\b/.test(userText)) {
+    addSuggestion("How often it happens", "I want to think through how often this happens.")
+  }
+  if (missingText.includes("setting") || !/\b(home|school|nursery|daycare|outside|public)\b/.test(userText)) {
+    addSuggestion("Where it happens most", "I want to share where this happens most.")
+  }
+
+  const domains = extraction?.domains
+  if (!domains?.social_communication.present || /eye|name|look|respond/.test(userText)) {
+    addSuggestion("Response to name", "I want to talk about whether my child responds to their name.")
+    addSuggestion("Pointing to show things", "I want to talk about whether my child points to show things.")
+  }
+  if (!domains?.language_communication.present || /word|speak|talk|repeat|phrase/.test(userText)) {
+    addSuggestion("Asking for things", "I want to share how my child asks for things.")
+    addSuggestion("Lost words or skills", "I want to talk about whether my child has lost any words or skills.")
+  }
+  if (!domains?.restricted_repetitive.present || /routine|repeat|line|same|toy/.test(userText)) {
+    addSuggestion("Changes in routine", "I want to share what happens when routines change.")
+  }
+  if (!domains?.sensory.present || /sound|ear|texture|light|food|touch/.test(userText)) {
+    addSuggestion("Sounds or textures", "I want to share whether there are sounds or textures my child avoids.")
+  }
+  if (!domains?.adaptive_functioning.present) {
+    addSuggestion("Daily routines or school", "I want to share whether this affects daily routines or school.")
+  }
+
+  return uniqueSuggestions(suggestions.length > 0 ? suggestions : [
+    { label: "What to observe next", message: "I want help thinking about what to observe next." },
+    { label: "With other people", message: "I want to share whether this happens with other people too." },
+    { label: "Recent changes", message: "I want to share whether this has changed recently." },
+    { label: "Helpful details", message: "I want help thinking through which details would be useful." },
+  ])
 }
 
 function freshChat(): Chat {
@@ -189,6 +257,8 @@ export default function ExplorePage() {
   const [shareByChat, setShareByChat] = useState<Record<string, ShareInfo>>({})
   const [shareBusy, setShareBusy] = useState(false)
   const [shareMessage, setShareMessage] = useState("")
+  const [followUpAction, setFollowUpAction] = useState<FollowUpAction | null>(null)
+  const [pendingFollowUp, setPendingFollowUp] = useState("")
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
@@ -210,6 +280,11 @@ export default function ExplorePage() {
   const canSend = inputText.trim().length > 0 && !isRecording && !isLoading && consentAccepted
   const activeShare = activeChat ? shareByChat[activeChat.id] : null
   const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening ?? null
+  const latestScreeningMessageId = [...messages].reverse().find((message) => message.role === "ai" && message.screening)?.id ?? null
+  const suggestedFollowUps = useMemo(() => {
+    if (!hasUserMessages || isLoading) return []
+    return followUpSuggestions(messages, latestScreening)
+  }, [hasUserMessages, isLoading, latestScreening, messages])
   const scrollSignature = visibleMessages
     .map((message) => `${message.id}:${message.status ?? "done"}:${message.content.length}:${message.screening ? "screening" : ""}`)
     .join("|")
@@ -242,6 +317,7 @@ export default function ExplorePage() {
     }
     setClientId(browserClientId || "")
     setShareByChat(loadShares())
+    setFollowUpAction(loadFollowUpAction())
     setMounted(true)
   }, [])
 
@@ -686,6 +762,40 @@ export default function ExplorePage() {
     }
   }
 
+  const runFollowUpAction = (question: string, action: FollowUpAction) => {
+    if (action === "send") {
+      handleSend(question)
+      return
+    }
+    setInputText(question)
+    setTimeout(() => inputRef.current?.focus(), 50)
+  }
+
+  const chooseFollowUpAction = (action: FollowUpAction) => {
+    if (!pendingFollowUp) return
+    setFollowUpAction(action)
+    try {
+      localStorage.setItem(FOLLOW_UP_ACTION_KEY, action)
+    } catch {
+      // localStorage can be disabled.
+    }
+    const question = pendingFollowUp
+    setPendingFollowUp("")
+    runFollowUpAction(question, action)
+  }
+
+  const handleFollowUpClick = (question: string) => {
+    if (!consentAccepted) {
+      setShowConsent(true)
+      return
+    }
+    if (!followUpAction) {
+      setPendingFollowUp(question)
+      return
+    }
+    runFollowUpAction(question, followUpAction)
+  }
+
   const startRecording = async () => {
     if (!consentAccepted) {
       setShowConsent(true)
@@ -968,29 +1078,56 @@ export default function ExplorePage() {
 
   const composer = (
     <div>
+      {suggestedFollowUps.length > 0 && (
+        <div className="mb-3">
+          <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-taupe-light">
+            Helpful next questions
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            {suggestedFollowUps.map((suggestion) => (
+              <button
+                key={suggestion.label}
+                type="button"
+                onClick={() => handleFollowUpClick(suggestion.message)}
+                disabled={isLoading}
+                className="rounded-full border border-line-faint bg-card px-3.5 py-2 text-xs font-bold text-taupe-dark shadow-sm transition hover:border-terra/40 hover:text-terra-deep disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {suggestion.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {!consentAccepted && (
-        <button type="button" onClick={() => setShowConsent(true)} className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-4 py-3 text-sm font-black text-[var(--accent)]">
+        <button
+          type="button"
+          onClick={() => setShowConsent(true)}
+          className="mb-3 flex w-full items-center justify-center gap-2 rounded-el border border-terra/30 bg-peach-light px-4 py-3 text-sm font-bold text-terra-deep"
+        >
           <ShieldCheck size={16} />
           Review consent before starting
         </button>
       )}
-      <div className="flex min-h-[76px] items-center gap-4 rounded-[2rem] border border-black/10 bg-[#fffdf8] px-6 py-3 shadow-panel">
+      <div className="flex items-center gap-2.5 rounded-[18px] border border-line-faint bg-card px-3 py-1.5 shadow-sm transition focus-within:border-terra/40">
         <button
           type="button"
           aria-label={isRecording ? "Stop recording" : "Start voice input"}
           onClick={isRecording ? stopRecording : startRecording}
           disabled={isLoading && !isRecording}
-          className={`grid h-10 w-6 shrink-0 place-items-center transition ${
-            isRecording ? "text-red-600" : "text-brand hover:text-[var(--brand-deep)]"
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#FFF8F2] transition ${
+            isRecording
+              ? "animate-mic-pulse bg-crimson hover:bg-[#8f3232]"
+              : "bg-terra shadow-[0_10px_24px_-12px_rgba(181,80,45,0.8)] hover:bg-terra-deep"
           } disabled:opacity-45`}
         >
-          {isRecording ? <Square size={14} fill="currentColor" /> : <Mic size={21} />}
+          {isRecording ? <Square size={14} fill="currentColor" /> : <Mic size={18} />}
         </button>
         <div className="min-w-0 flex-1">
           {isRecording ? (
-            <div className="flex h-9 items-center gap-2.5 px-1 text-red-700">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-red-600" />
-              <span className="text-sm font-black">Recording {formatTime(recordingDuration)}</span>
+            <div className="flex h-8 items-center gap-2.5 px-1 text-crimson">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-crimson" />
+              <span className="text-sm font-extrabold">Listening... {formatTime(recordingDuration)}</span>
+              <span className="hidden text-xs font-semibold text-taupe sm:inline">tap the button again to finish</span>
             </div>
           ) : (
             <textarea
@@ -999,9 +1136,9 @@ export default function ExplorePage() {
               onChange={(event) => setInputText(event.target.value)}
               onKeyDown={handleKeyDown}
               disabled={!consentAccepted}
-              placeholder={consentAccepted ? "Describe what you have noticed..." : "Consent is required before chat starts"}
+              placeholder={consentAccepted ? "Or type what you have noticed..." : "Consent is required before chat starts"}
               rows={1}
-              className="block max-h-36 min-h-[28px] w-full resize-none bg-transparent py-0 text-[15px] leading-7 text-ink-strong outline-none placeholder:text-ink-muted focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed sm:text-base"
+              className="block max-h-24 min-h-[22px] w-full resize-none bg-transparent px-1 py-0 text-[15px] leading-[22px] text-espresso outline-none placeholder:text-taupe-light focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed"
             />
           )}
         </div>
@@ -1010,12 +1147,12 @@ export default function ExplorePage() {
           aria-label="Send message"
           onClick={() => handleSend()}
           disabled={!canSend}
-          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand text-white transition hover:bg-[var(--brand-deep)] disabled:bg-slate-300"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-el bg-espresso text-[#FFF8F2] transition hover:bg-espresso-raised disabled:bg-oat-dark disabled:text-taupe-light"
         >
-          <Send size={17} />
+          <Send size={16} />
         </button>
       </div>
-      <p className="mt-3 text-center text-[11px] leading-5 text-ink-muted">
+      <p className="mt-1.5 text-center text-[11px] font-semibold leading-5 text-taupe-light">
         {latestScreening
           ? `Latest saved status: ${recommendationText[latestScreening.score.recommendation]} (${latestScreening.score.total_score}/${latestScreening.score.max_score})`
           : "Not a diagnosis. With consent, records are saved privately for screening improvement."}
@@ -1025,16 +1162,16 @@ export default function ExplorePage() {
 
   if (!mounted) {
     return (
-      <div className="flex h-[100dvh] items-center justify-center bg-[#101828]">
-        <div className="grid h-12 w-12 place-items-center rounded-2xl bg-brand text-white">
-          <Sparkles size={18} />
+      <div className="flex h-[100dvh] items-center justify-center bg-oat">
+        <div className="grid h-12 w-12 animate-mic-pulse place-items-center rounded-el bg-terra font-display text-lg font-semibold text-[#FFF8F2]">
+          V
         </div>
       </div>
     )
   }
 
   return (
-    <div className="relative flex h-[100dvh] overflow-hidden bg-[#f7f4ee] text-ink-body">
+    <div className="relative flex h-[100dvh] overflow-hidden bg-oat text-ink-body">
       <AnimatePresence>
         {sidebarOpen && (
           <motion.button
@@ -1044,39 +1181,39 @@ export default function ExplorePage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 z-30 bg-slate-950/35 lg:hidden"
+            className="fixed inset-0 z-30 bg-espresso/30 backdrop-blur-[2px] lg:hidden"
           />
         )}
       </AnimatePresence>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[304px] shrink-0 flex-col border-r border-white/10 bg-[#101828] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[304px] shrink-0 flex-col bg-espresso text-peach-light transition-transform duration-200 lg:static lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         } ${sidebarCollapsed ? "lg:hidden" : "lg:flex"}`}
       >
-        <div className="flex h-16 items-center justify-between px-4">
+        <div className="flex h-[72px] items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-sm font-black">V</span>
-            <span className="font-display text-xl">Vaakya</span>
+            <span className="grid h-9 w-9 place-items-center rounded-el bg-terra font-display text-base font-semibold text-[#FFF8F2]">V</span>
+            <span className="font-display text-xl text-[#FFF8F2]">Vaakya</span>
           </Link>
-          <button type="button" onClick={() => setSidebarCollapsed(true)} className="hidden h-9 w-9 place-items-center rounded-xl bg-white/5 transition hover:bg-white/10 lg:grid" aria-label="Collapse sidebar">
-            <Menu size={17} />
+          <button type="button" onClick={() => setSidebarCollapsed(true)} className="hidden h-9 w-9 place-items-center rounded-el transition hover:bg-[rgba(255,248,242,0.08)] lg:grid" aria-label="Collapse sidebar">
+            <Menu size={16} />
           </button>
-          <button type="button" onClick={() => setSidebarOpen(false)} className="grid h-9 w-9 place-items-center rounded-xl bg-white/5 lg:hidden">
-            <X size={17} />
+          <button type="button" onClick={() => setSidebarOpen(false)} className="grid h-9 w-9 place-items-center rounded-el transition hover:bg-[rgba(255,248,242,0.08)] lg:hidden">
+            <X size={16} />
           </button>
         </div>
 
         <div className="px-3 pb-3">
-          <button type="button" onClick={createNewChat} className="flex h-12 w-full items-center gap-3 rounded-2xl bg-white/10 px-4 text-sm font-black text-white transition hover:bg-white/15">
-            <Plus size={18} />
+          <button type="button" onClick={createNewChat} className="flex h-11 w-full items-center gap-3 rounded-el bg-terra px-4 text-sm font-bold text-[#FFF8F2] shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)] transition hover:bg-terra-deep">
+            <Plus size={16} />
             New screening
           </button>
         </div>
 
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-          <p className="px-3 py-2 text-xs font-black text-slate-400">Recent sessions</p>
-          <div className="space-y-1">
+          <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8D7F77]">Recent sessions</p>
+          <div className="space-y-0.5">
             {chats.map((chat) => {
               const isActive = chat.id === activeChatId
               return (
@@ -1090,11 +1227,13 @@ export default function ExplorePage() {
                       setSidebarOpen(false)
                     }
                   }}
-                  className={`group flex cursor-pointer items-center gap-2 rounded-2xl px-3 py-2.5 transition ${
-                    isActive ? "bg-white/[0.12] text-white" : "text-slate-300 hover:bg-white/[0.07]"
+                  className={`group flex cursor-pointer items-center gap-2.5 rounded-el px-3 py-2.5 transition ${
+                    isActive
+                      ? "bg-[rgba(255,248,242,0.1)] text-[#FFF8F2]"
+                      : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.06)]"
                   }`}
                 >
-                  <FileText size={14} className={isActive ? "text-emerald-300" : "text-slate-500"} />
+                  <FileText size={14} className={isActive ? "text-peach" : "text-[#8D7F77]"} />
                   {renamingChatId === chat.id ? (
                     <input
                       value={renameValue}
@@ -1116,10 +1255,10 @@ export default function ExplorePage() {
                   )}
                   {renamingChatId !== chat.id && (
                     <div className="flex opacity-0 transition group-hover:opacity-100">
-                      <button type="button" aria-label="Rename session" onClick={(event) => { event.stopPropagation(); startRename(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg hover:bg-white/10">
+                      <button type="button" aria-label="Rename session" onClick={(event) => { event.stopPropagation(); startRename(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg transition hover:bg-[rgba(255,248,242,0.12)]">
                         <Pencil size={12} />
                       </button>
-                      <button type="button" aria-label="Delete session" onClick={(event) => { event.stopPropagation(); deleteChat(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg hover:bg-red-500/20">
+                      <button type="button" aria-label="Delete session" onClick={(event) => { event.stopPropagation(); deleteChat(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg transition hover:bg-crimson/40">
                         <Trash2 size={12} />
                       </button>
                     </div>
@@ -1134,20 +1273,20 @@ export default function ExplorePage() {
       </aside>
 
       <main className="relative flex min-w-0 flex-1 flex-col">
-        <header className="absolute left-0 right-0 top-0 z-10 flex h-16 items-center justify-between px-4 sm:px-6">
-          <button type="button" onClick={() => setSidebarOpen(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur lg:hidden">
-            <Menu size={18} />
+        <header className="relative z-10 flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
+          <button type="button" onClick={() => setSidebarOpen(true)} className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur lg:hidden">
+            <Menu size={17} />
           </button>
-          <button type="button" onClick={() => setSidebarCollapsed(false)} className={`${sidebarCollapsed ? "hidden lg:grid" : "hidden"} h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand`} aria-label="Show sidebar">
-            <Menu size={18} />
+          <button type="button" onClick={() => setSidebarCollapsed(false)} className={`${sidebarCollapsed ? "hidden lg:grid" : "hidden"} h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra`} aria-label="Show sidebar">
+            <Menu size={17} />
           </button>
           <div className={`${sidebarCollapsed ? "ml-3" : ""} ${hasUserMessages ? "hidden" : "hidden lg:block"} min-w-0`}>
-            <p className="truncate text-xs font-black uppercase tracking-[0.14em] text-ink-muted">Vaakya screening chat</p>
+            <p className="truncate text-xs font-bold uppercase tracking-[0.14em] text-taupe-light">Vaakya screening chat</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             {activeShare && (
-              <button type="button" onClick={revokeShare} disabled={shareBusy} className="grid h-10 w-10 place-items-center rounded-xl border border-red-200 bg-red-50 text-xs font-black text-red-700 transition hover:bg-red-100 disabled:opacity-50 sm:inline-flex sm:w-auto sm:px-3" aria-label="Revoke share link">
-                <X size={14} />
+              <button type="button" onClick={revokeShare} disabled={shareBusy} className="grid h-9 w-9 place-items-center rounded-el border border-crimson/30 bg-card/90 text-xs font-bold text-crimson shadow-sm backdrop-blur transition hover:bg-crimson-wash disabled:opacity-50 sm:inline-flex sm:w-auto sm:gap-1.5 sm:px-3" aria-label="Revoke share link">
+                <X size={13} />
                 <span className="hidden sm:inline">Revoke</span>
               </button>
             )}
@@ -1155,11 +1294,11 @@ export default function ExplorePage() {
               type="button"
               onClick={shareChat}
               disabled={!hasUserMessages || shareBusy}
-              className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
+              className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
               aria-label={activeShare ? "Copy share link" : "Share chat"}
             >
-              <span className="hidden items-center gap-2 text-xs font-black sm:flex">
-                {activeShare ? <Copy size={15} /> : <Share2 size={15} />}
+              <span className="hidden items-center gap-2 text-xs font-bold sm:flex">
+                {activeShare ? <Copy size={14} /> : <Share2 size={14} />}
                 {activeShare ? "Copy link" : "Share"}
               </span>
               <span className="sm:hidden">{activeShare ? <Copy size={16} /> : <Share2 size={16} />}</span>
@@ -1168,22 +1307,22 @@ export default function ExplorePage() {
               type="button"
               onClick={downloadTranscript}
               disabled={!hasUserMessages}
-              className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
-              aria-label="Download transcript"
+              className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
+              aria-label="Download report"
             >
-              <span className="hidden items-center gap-2 text-xs font-black sm:flex">
-                <Download size={15} />
-                Download
+              <span className="hidden items-center gap-2 text-xs font-bold sm:flex">
+                <Download size={14} />
+                Get report
               </span>
               <span className="sm:hidden">
                 <Download size={16} />
               </span>
             </button>
-            <button type="button" onClick={() => setShowConsent(true)} className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand" aria-label="Data notice">
-              <LockKeyhole size={16} />
+            <button type="button" onClick={() => setShowConsent(true)} className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra" aria-label="Data notice">
+              <LockKeyhole size={15} />
             </button>
-            <Link href="/" className="grid h-10 w-10 place-items-center rounded-xl border border-black/10 bg-[#fffdf8]/90 text-ink-body backdrop-blur transition hover:text-brand" aria-label="Home">
-              <Home size={17} />
+            <Link href="/" className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra" aria-label="Home">
+              <Home size={16} />
             </Link>
           </div>
         </header>
@@ -1194,7 +1333,7 @@ export default function ExplorePage() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="absolute left-1/2 top-16 z-20 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-black/10 bg-[#fffdf8] px-4 py-2 text-center text-xs font-black text-ink-body shadow-panel"
+              className="absolute left-1/2 top-16 z-20 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-line-faint bg-card px-4 py-2 text-center text-xs font-bold text-espresso shadow-lift"
             >
               {shareMessage}
             </motion.div>
@@ -1202,68 +1341,69 @@ export default function ExplorePage() {
         </AnimatePresence>
 
         {!hasUserMessages ? (
-          <section className="flex min-h-0 flex-1 items-center justify-center px-4 py-20 sm:px-6">
-            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-5xl">
-              <h1 className="text-center text-3xl leading-tight text-ink-strong sm:text-4xl">What have you noticed today?</h1>
-              <div className="mx-auto mt-9 max-w-4xl">{composer}</div>
-              <div className="mx-auto mt-8 grid max-w-4xl gap-2 sm:grid-cols-2">
-                {starterPrompts.map((prompt) => (
-                  <button
-                    key={prompt}
-                    type="button"
-                    onClick={() => {
-                      if (!consentAccepted) {
-                        setShowConsent(true)
-                        return
-                      }
-                      setInputText(prompt)
-                      setTimeout(() => inputRef.current?.focus(), 50)
-                    }}
-                    className="rounded-2xl border border-black/10 bg-[#fffdf8]/70 p-4 text-left text-sm leading-6 text-ink-body transition hover:border-brand/30 hover:bg-[#fffdf8]"
-                  >
-                    {prompt}
-                  </button>
-                ))}
+          <section className="min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-[12vh] sm:px-6">
+            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-4xl">
+              <p className="eyebrow eyebrow-bare flex justify-center text-center">Private screening session</p>
+              <h1 className="mt-4 text-center font-display text-3xl leading-tight text-espresso sm:text-[2.5rem]">
+                What have you <em>noticed</em> today?
+              </h1>
+              <p className="mx-auto mt-3 max-w-md text-center text-sm leading-6 text-taupe">
+                Tap the microphone and speak naturally — or type. Vaakya will help organize it into clear
+                observations, not a diagnosis.
+              </p>
+              <div className="mx-auto mt-8 max-w-3xl">{composer}</div>
+              <div className="mx-auto mt-10 max-w-3xl">
+                <p className="text-center text-[11px] font-bold uppercase tracking-[0.14em] text-taupe-light">
+                  Common starting points
+                </p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {starterPrompts.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => {
+                        if (!consentAccepted) {
+                          setShowConsent(true)
+                          return
+                        }
+                        setInputText(prompt)
+                        setTimeout(() => inputRef.current?.focus(), 50)
+                      }}
+                      className="rounded-el border border-line-faint bg-card p-4 text-left text-sm leading-6 text-taupe-dark shadow-sm transition hover:border-terra/40 hover:text-espresso"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
             </motion.div>
           </section>
         ) : (
           <section className="relative flex min-h-0 flex-1 flex-col">
-            <div ref={scrollAreaRef} className="min-h-0 flex-1 overflow-y-auto px-4 pb-40 pt-20 sm:px-6">
+            <div ref={scrollAreaRef} className="min-h-0 flex-1 overflow-y-auto px-4 pb-32 pt-4 sm:px-6">
               <div className="mx-auto w-full max-w-3xl space-y-6">
                 {visibleMessages.map((message) => (
                   <motion.article
                     key={message.id}
                     initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className={`flex gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                    className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
                   >
-                    {message.role === "ai" && (
-                      <div className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-white">
-                        {message.status === "error" ? <AlertCircle size={16} /> : <Sparkles size={15} />}
+                    {message.status === "error" ? (
+                      <div className="max-w-[88%] rounded-card rounded-tl-md border border-crimson/25 bg-crimson-wash px-4 py-3 sm:max-w-[78%]">
+                        <p className="flex items-start gap-2 text-sm leading-6 text-crimson">
+                          <AlertCircle size={15} className="mt-1 shrink-0" />
+                          {message.content || "The response could not be completed."}
+                        </p>
+                        <button type="button" onClick={() => handleRetry(message.id)} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-card px-3.5 py-1.5 text-xs font-bold text-crimson shadow-sm">
+                          <RefreshCw size={11} />
+                          Try again
+                        </button>
                       </div>
-                    )}
-
-                    <div
-                      className={`max-w-[86%] rounded-2xl px-4 py-3 shadow-sm sm:max-w-[76%] ${
-                        message.role === "user"
-                          ? "rounded-tr-md bg-[#101828] text-white"
-                          : message.status === "error"
-                            ? "rounded-tl-md border border-red-200 bg-red-50 text-red-900"
-                            : "rounded-tl-md border border-black/10 bg-[#fffdf8] text-ink-body"
-                      }`}
-                    >
-                      {message.status === "error" ? (
-                        <div>
-                          <p className="text-sm leading-6">{message.content || "The response could not be completed."}</p>
-                          <button type="button" onClick={() => handleRetry(message.id)} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-black text-red-700">
-                            <RefreshCw size={12} />
-                            Try again
-                          </button>
-                        </div>
-                      ) : message.role === "ai" ? (
-                        <div>
-                          <p className="mb-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-brand">Vaakya</p>
+                    ) : message.role === "ai" ? (
+                      <div className="max-w-[92%] rounded-card rounded-tl-md bg-peach-light px-4 py-3.5 sm:max-w-[80%]">
+                        <p className="text-[11px] font-bold uppercase tracking-wide text-terra-deep">Vaakya</p>
+                        <div className="mt-1.5">
                           {message.status === "streaming" && !message.content ? (
                             <ThinkingDots />
                           ) : (
@@ -1271,36 +1411,88 @@ export default function ExplorePage() {
                               <ReactMarkdown>{message.content}</ReactMarkdown>
                             </div>
                           )}
-                          {message.screening && (
-                            <div className="mt-3 border-t border-black/10 pt-3 text-xs leading-5 text-ink-muted">
-                              <p className="font-black text-ink-strong">Why this status</p>
-                              <ul className="mt-1 space-y-1">
-                                {scoreBreakdown(message.screening).map((item) => (
-                                  <li key={item}>{item}</li>
-                                ))}
-                              </ul>
-                              <p className="mt-2 font-black text-brand">
-                                {recommendationLabel(message.screening.score.recommendation)} · {message.screening.score.total_score}/{message.screening.score.max_score}
-                              </p>
-                            </div>
-                          )}
                         </div>
-                      ) : (
-                        <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p>
-                      )}
-                    </div>
+                        {message.screening && message.id === latestScreeningMessageId && (
+                          <div className="mt-3 rounded-el bg-card/70 p-3 text-xs leading-5 text-taupe">
+                            <p className="text-[11px] font-extrabold text-espresso">Why this status</p>
+                            <ul className="mt-1.5 space-y-1">
+                              {scoreBreakdown(message.screening).map((item) => (
+                                <li key={item}>{item}</li>
+                              ))}
+                            </ul>
+                            <p className="mt-2 text-[11px] font-bold text-terra-deep">
+                              {recommendationLabel(message.screening.score.recommendation)} · {message.screening.score.total_score}/{message.screening.score.max_score}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="max-w-[86%] rounded-card rounded-tr-md border-[1.5px] border-terra/35 bg-oat px-4 py-3 sm:max-w-[72%]">
+                        <p className="whitespace-pre-wrap text-sm leading-6 text-espresso">{message.content}</p>
+                      </div>
+                    )}
                   </motion.article>
                 ))}
                 <div ref={bottomRef} className="h-2" />
               </div>
             </div>
 
-            <div className="absolute bottom-0 left-0 right-0 px-4 pb-4 pt-10 sm:px-6" style={{ background: "linear-gradient(to top, #f7f4ee 72%, rgba(247,244,238,0))" }}>
-              <div className="mx-auto max-w-4xl">{composer}</div>
+            <div className="absolute bottom-0 left-0 right-0 px-4 pb-3 pt-8 sm:px-6" style={{ background: "linear-gradient(to top, #FBF9F6 72%, rgba(251,249,246,0))" }}>
+              <div className="mx-auto max-w-3xl">{composer}</div>
             </div>
           </section>
         )}
       </main>
+
+      <AnimatePresence>
+        {pendingFollowUp && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 grid place-items-center bg-espresso/40 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.98 }}
+              className="w-full max-w-md rounded-card bg-card p-6 shadow-lift"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-peach text-terra-deep">
+                  <Send size={16} />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPendingFollowUp("")}
+                  className="grid h-9 w-9 place-items-center rounded-el text-taupe transition hover:bg-oat hover:text-espresso"
+                  aria-label="Close dialog"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <h2 className="mt-4 font-display text-2xl leading-tight text-espresso">Choose how suggestions work</h2>
+              <p className="mt-2 text-sm leading-6 text-taupe">
+                This choice is permanent for follow-up suggestions in every chat on this device.
+              </p>
+              <div className="mt-4 rounded-el bg-oat px-4 py-3">
+                <p className="text-xs font-bold uppercase tracking-wide text-taupe-light">Selected question</p>
+                <p className="mt-1 text-sm font-semibold text-espresso">{pendingFollowUp}</p>
+              </div>
+
+              <div className="mt-5 grid gap-2">
+                <button type="button" onClick={() => chooseFollowUpAction("send")} className="btn-primary h-11 w-full">
+                  Send suggestions directly
+                </button>
+                <button type="button" onClick={() => chooseFollowUpAction("fill")} className="btn-secondary h-11 w-full">
+                  Put suggestions in the message box
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {showConsent && (
@@ -1308,74 +1500,66 @@ export default function ExplorePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-sm sm:p-4"
+            className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-espresso/40 p-3 backdrop-blur-sm sm:p-4"
           >
             <motion.div
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              className="w-full max-w-3xl overflow-x-hidden rounded-3xl bg-[#fffdf8] shadow-2xl"
+              className="w-full max-w-xl overflow-x-hidden rounded-card bg-card shadow-lift"
             >
-              <div className="bg-[#101828] p-5 text-white sm:p-7">
+              <div className="p-6 sm:p-8">
                 <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <div className="mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-white/10 sm:h-12 sm:w-12">
-                      <LockKeyhole size={20} />
-                    </div>
-                    <h2 className="text-2xl leading-tight text-white sm:text-3xl">{consentAccepted ? "Data notice" : "Before you start"}</h2>
-                    <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-300 sm:text-base">
-                      Vaakya organizes caregiver observations for screening support,
-                      but it does not diagnose autism or replace clinical evaluation.
-                    </p>
-                  </div>
-                  <button type="button" onClick={() => setShowConsent(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/10 transition hover:bg-white/15">
-                    <X size={17} />
+                  <span className="grid h-12 w-12 place-items-center rounded-el bg-peach text-terra-deep">
+                    <LockKeyhole size={21} />
+                  </span>
+                  <button type="button" onClick={() => setShowConsent(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-el text-taupe transition hover:bg-oat hover:text-espresso" aria-label="Close notice">
+                    <X size={16} />
                   </button>
                 </div>
-              </div>
 
-              <div className="min-w-0 p-5 sm:p-7">
-                <div className="grid gap-3 md:grid-cols-3">
-                  <div className="min-w-0 rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
-                    <FileText size={18} className="text-brand" />
-                    <p className="mt-3 text-sm font-black text-ink-strong">What is collected</p>
-                    <p className="mt-1 break-words text-xs leading-5 text-ink-muted">Chat text, voice transcripts, structured indicators, scores, and timestamps.</p>
-                  </div>
-                  <div className="min-w-0 rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
-                    <AudioLines size={18} className="text-brand" />
-                    <p className="mt-3 text-sm font-black text-ink-strong">Why it is collected</p>
-                    <p className="mt-1 break-words text-xs leading-5 text-ink-muted">To improve screening quality and support clinical validation.</p>
-                  </div>
-                  <div className="min-w-0 rounded-2xl border border-black/10 bg-white p-4 sm:p-5">
-                    <ShieldCheck size={18} className="text-brand" />
-                    <p className="mt-3 text-sm font-black text-ink-strong">How it is protected</p>
-                    <p className="mt-1 break-words text-xs leading-5 text-ink-muted">Handled privately with consent, retention, and secure role-based access controls.</p>
-                  </div>
+                <h2 className="mt-5 font-display text-2xl leading-tight text-espresso sm:text-[1.7rem]">
+                  {consentAccepted ? "How your data is handled" : "Before you start"}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-taupe">
+                  Vaakya organizes caregiver observations for screening support. It does not diagnose autism
+                  or replace clinical evaluation.
+                </p>
+
+                <ul className="mt-5 space-y-3">
+                  {[
+                    { icon: FileText, text: "What we collect: chat text, voice transcripts, structured indicators, scores, and timestamps." },
+                    { icon: AudioLines, text: "Why: to improve screening quality and support clinical validation." },
+                    { icon: ShieldCheck, text: "How it's protected: private handling with consent, retention limits, and role-based access." },
+                  ].map((item) => (
+                    <li key={item.text} className="flex items-start gap-3 rounded-el bg-oat px-4 py-3">
+                      <item.icon size={16} className="mt-1 shrink-0 text-terra" />
+                      <span className="text-sm leading-6 text-ink-body">{item.text}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="note-warn mt-4">
+                  Do not share emergency concerns here — contact local medical services or a clinician for
+                  urgent safety issues.
                 </div>
 
-                <div className="mt-5 min-w-0 rounded-2xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] p-4">
-                  <p className="break-words text-sm leading-6 text-ink-body">
-                    Continue only if you are comfortable with this research data capture. Do not share emergency
-                    concerns here; contact local medical services or a clinician for urgent safety issues.
-                  </p>
-                </div>
-
-                <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <div className="mt-6 flex flex-col gap-3">
                   {consentAccepted ? (
-                    <button type="button" onClick={() => setShowConsent(false)} className="btn-primary">
-                      OK
-                      <CheckCircle2 size={16} />
+                    <button type="button" onClick={() => setShowConsent(false)} className="btn-primary h-[52px] w-full text-base">
+                      OK, got it
+                      <CheckCircle2 size={17} />
                     </button>
                   ) : (
                     <>
-                      <Link href="/" className="btn-secondary">
-                        Back to home
-                        <ArrowLeft size={15} />
-                      </Link>
-                      <button type="button" onClick={acceptConsent} className="btn-primary">
+                      <button type="button" onClick={acceptConsent} className="btn-primary h-[52px] w-full text-base">
                         I understand and agree
-                        <CheckCircle2 size={16} />
+                        <CheckCircle2 size={17} />
                       </button>
+                      <Link href="/" className="btn-secondary w-full">
+                        <ArrowLeft size={15} />
+                        Back to home
+                      </Link>
                     </>
                   )}
                 </div>

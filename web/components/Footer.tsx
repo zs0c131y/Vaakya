@@ -1,66 +1,71 @@
-import { ArrowUpRight, LockKeyhole, ShieldCheck } from "lucide-react"
+import { ArrowUpRight, HeartHandshake, LockKeyhole } from "lucide-react"
 
 const links = [
-  { label: "Workflow", href: "#how-it-works" },
-  { label: "Governance", href: "#ethics" },
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Safety & trust", href: "#ethics" },
   { label: "Pilot partners", href: "#partnership" },
-  { label: "Assistant", href: "/explore" },
+  { label: "Screening assistant", href: "/explore" },
 ]
 
 export default function Footer() {
   return (
-    <footer className="bg-[#101828] text-white">
-      <div className="section-shell py-12">
-        <div className="grid gap-8 border-b border-white/10 pb-10 lg:grid-cols-[1.3fr_0.7fr_0.7fr]">
+    <footer className="bg-espresso text-peach-light">
+      <div className="shell py-14">
+        <div className="grid gap-10 border-b border-[rgba(255,248,242,0.12)] pb-12 lg:grid-cols-[1.4fr_0.6fr_0.7fr]">
           <div>
-            <a href="#" className="inline-flex items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-sm font-black">V</span>
-              <span className="font-display text-2xl">Vaakya</span>
+            <a href="#" className="flex items-center gap-2.5">
+              <span className="grid h-10 w-10 place-items-center rounded-el bg-terra font-display text-lg font-semibold text-[#FFF8F2]">
+                V
+              </span>
+              <span className="font-display text-2xl text-[#FFF8F2]">Vaakya</span>
             </a>
-            <p className="mt-4 max-w-lg text-sm leading-6 text-slate-400">
-              Explainable, voice-first early ASD screening support. Not a medical
-              diagnosis. Formal evaluation must come from qualified clinicians.
+            <p className="mt-5 max-w-md text-sm leading-6 text-[#B4A79F]">
+              Explainable, voice-first early ASD screening support. Not a medical diagnosis — formal
+              evaluation must come from qualified clinicians.
             </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-emerald-200">
-                <ShieldCheck size={13} />
+            <div className="mt-6 flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full bg-[rgba(255,248,242,0.08)] px-3.5 py-1.5 text-xs font-bold text-peach">
+                <HeartHandshake size={13} />
                 Consent-led
               </span>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300">
+              <span className="inline-flex items-center gap-2 rounded-full bg-[rgba(255,248,242,0.08)] px-3.5 py-1.5 text-xs font-bold text-[#CFC2BA]">
                 <LockKeyhole size={13} />
                 Private, access-controlled records
               </span>
             </div>
           </div>
 
-          <div>
-            <h4 className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">Product</h4>
-            <ul className="mt-4 space-y-3">
+          <nav aria-label="Footer">
+            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#8D7F77]">Product</h4>
+            <ul className="mt-5 space-y-3">
               {links.map((link) => (
                 <li key={link.href}>
-                  <a href={link.href} className="text-sm text-slate-400 transition hover:text-white">
+                  <a href={link.href} className="text-sm font-semibold text-[#CFC2BA] transition hover:text-[#FFF8F2]">
                     {link.label}
                   </a>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
           <div>
-            <h4 className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">Contact</h4>
-            <a href="mailto:hello@vaakya.ai" className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-200">
+            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#8D7F77]">Contact</h4>
+            <a
+              href="mailto:hello@vaakya.ai"
+              className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-peach transition hover:text-peach-light"
+            >
               hello@vaakya.ai
-              <ArrowUpRight size={14} />
+              <ArrowUpRight size={13} />
             </a>
-            <p className="mt-4 text-sm leading-6 text-slate-400">
+            <p className="mt-5 text-sm leading-6 text-[#B4A79F]">
               Clinical and research collaborations for responsible screening workflows.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 pt-5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Vaakya.</p>
-          <p>Preliminary screening support. No diagnosis or emergency-care function.</p>
+        <div className="flex flex-col gap-2 pt-6 text-xs font-semibold text-[#8D7F77] sm:flex-row sm:items-center sm:justify-between">
+          <p>© {new Date().getFullYear()} Vaakya</p>
+          <p>Preliminary screening support — no diagnosis or emergency-care function</p>
         </div>
       </div>
     </footer>

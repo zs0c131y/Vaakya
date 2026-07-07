@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { FormEvent, useEffect, useState } from "react"
-import { ArrowLeft, CheckCircle2, KeyRound } from "lucide-react"
+import { ArrowLeft, CheckCircle2 } from "lucide-react"
 import PasswordInput from "@/components/PasswordInput"
 
 export default function ResetPasswordPage() {
@@ -62,66 +62,67 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="grid min-h-[100dvh] place-items-center bg-[#f7f4ee] px-5 py-10 text-ink-body">
+    <main className="grid min-h-[100dvh] place-items-center bg-paper px-5 py-10 text-ink-body">
       <div className="w-full max-w-md">
-        <Link href="/login" className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-ink-muted hover:text-ink-strong">
-          <ArrowLeft size={15} />
-          Back to sign in
+        <Link href="/login" className="link-quiet mb-6 inline-flex items-center gap-2 no-underline">
+          <ArrowLeft size={14} />
+          <span className="underline decoration-[var(--line)] underline-offset-4">Back to sign in</span>
         </Link>
-        <div className="surface p-6 sm:p-8">
-          <div className="mb-7">
-            <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand">
-              <KeyRound size={22} />
-            </div>
-            <h1 className="text-3xl">Set a new password</h1>
+
+        <div className="panel p-7 sm:p-9">
+          <div className="mb-8">
+            <p className="eyebrow">Account recovery</p>
+            <h1 className="mt-4 text-[2rem]">Set a new password</h1>
             {!checking && valid && !done && (
               <p className="mt-2 text-sm leading-6 text-ink-muted">Choose a new password for your Vaakya account.</p>
             )}
           </div>
 
           {checking ? (
-            <p className="text-sm text-ink-muted">Checking your link...</p>
+            <p className="text-sm font-semibold text-taupe">Checking your link...</p>
           ) : done ? (
-            <p className="flex items-start gap-2 rounded-2xl border border-emerald-700/15 bg-emerald-50 px-4 py-3 text-sm leading-6 text-ink-body">
-              <CheckCircle2 size={16} className="mt-1 shrink-0 text-[var(--ok)]" />
+            <p className="note-ok">
+              <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--ok)]" />
               Password updated. Redirecting you to sign in...
             </p>
           ) : !valid ? (
-            <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
-              This reset link is invalid or has expired. Request a new one from the{" "}
-              <Link href="/forgot-password" className="font-bold underline">
-                forgot password
-              </Link>{" "}
-              page.
+            <p className="note-danger">
+              <span>
+                This reset link is invalid or has expired. Request a new one from the{" "}
+                <Link href="/forgot-password" className="font-semibold underline underline-offset-2">
+                  forgot password
+                </Link>{" "}
+                page.
+              </span>
             </p>
           ) : (
-            <form onSubmit={submit} className="space-y-4">
+            <form onSubmit={submit} className="space-y-5">
               <label className="block">
-                <span className="text-xs font-black uppercase tracking-[0.12em] text-ink-muted">New password</span>
+                <span className="field-label">New password</span>
                 <PasswordInput
                   value={password}
                   onChange={setPassword}
                   autoComplete="new-password"
                   required
                   minLength={8}
-                  wrapperClassName="mt-2 flex h-12 items-center gap-3 rounded-2xl border border-black/10 bg-white px-4"
-                  inputClassName="min-w-0 flex-1 bg-transparent text-sm text-ink-strong outline-none"
+                  wrapperClassName="field"
+                  inputClassName="field-input"
                 />
               </label>
               <label className="block">
-                <span className="text-xs font-black uppercase tracking-[0.12em] text-ink-muted">Confirm password</span>
+                <span className="field-label">Confirm password</span>
                 <PasswordInput
                   value={confirmPassword}
                   onChange={setConfirmPassword}
                   autoComplete="new-password"
                   required
                   minLength={8}
-                  wrapperClassName="mt-2 flex h-12 items-center gap-3 rounded-2xl border border-black/10 bg-white px-4"
-                  inputClassName="min-w-0 flex-1 bg-transparent text-sm text-ink-strong outline-none"
+                  wrapperClassName="field"
+                  inputClassName="field-input"
                 />
               </label>
-              {error && <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
-              <button type="submit" disabled={loading} className="btn-primary w-full">
+              {error && <p className="note-danger">{error}</p>}
+              <button type="submit" disabled={loading} className="btn-primary h-12 w-full">
                 {loading ? "Saving..." : "Set new password"}
               </button>
             </form>

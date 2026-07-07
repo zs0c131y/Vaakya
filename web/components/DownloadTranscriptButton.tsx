@@ -31,7 +31,7 @@ export default function DownloadTranscriptButton({ transcript }: { transcript: T
   }
 
   return (
-    <button type="button" onClick={download} className="btn-secondary rounded-lg">
+    <button type="button" onClick={download} className="btn-secondary">
       Download transcript
       <Download size={16} />
     </button>

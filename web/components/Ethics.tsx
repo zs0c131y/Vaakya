@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Database, Eye, KeyRound, Lock, Scale, ShieldCheck, UserCheck } from "lucide-react"
+import { Database, Eye, HeartHandshake, KeyRound, Lock, Scale, UserCheck } from "lucide-react"
 
 const safeguards = [
   {
@@ -38,48 +38,71 @@ const safeguards = [
 
 export default function Ethics() {
   return (
-    <section id="ethics" className="py-20 sm:py-24">
-      <div className="section-shell">
+    <section id="ethics" className="py-20 sm:py-28">
+      {/* Full-width trust banner */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true, margin: "-80px" }}
+        transition={{ duration: 0.5 }}
+        className="bg-oat-deep py-12 sm:py-14"
+      >
+        <div className="shell flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-4">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-el bg-card text-terra shadow-sm">
+              <HeartHandshake size={22} />
+            </span>
+            <div>
+              <p className="font-display text-xl font-semibold text-espresso sm:text-2xl">
+                Vaakya is a screening assistant, not a diagnostic tool.
+              </p>
+              <p className="mt-1.5 max-w-2xl text-[15px] leading-7 text-taupe-dark">
+                We protect your data and help you prepare for a medical professional. Formal evaluation always
+                belongs to qualified clinicians.
+              </p>
+            </div>
+          </div>
+          <a href="/explore" className="btn-secondary shrink-0 bg-card">
+            Read the consent notice
+          </a>
+        </div>
+      </motion.div>
+
+      <div className="shell mt-16">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.45 }}
-          className="mb-10"
+          className="mb-12 max-w-2xl"
         >
-          <span className="section-kicker">Consent and governance</span>
-          <div className="mt-5 grid gap-5 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
-            <h2 className="section-title">Privacy needs to be visible before the first message.</h2>
-            <p className="text-[15px] leading-7 text-ink-body">
-              The experience states what is collected, why it is collected, and how consent, retention,
-              secure access, and human review shape responsible use.
-            </p>
-          </div>
+          <p className="eyebrow">Consent & governance</p>
+          <h2 className="section-title">
+            Privacy needs to be <em>visible</em> before the first message.
+          </h2>
+          <p className="section-lead">
+            The experience states what is collected, why it is collected, and how consent, retention, secure
+            access, and human review shape responsible use.
+          </p>
         </motion.div>
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {safeguards.map((item, index) => {
-            const Icon = item.icon
-            return (
-              <motion.article
-                key={item.title}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-80px" }}
-                transition={{ duration: 0.34, delay: index * 0.04 }}
-                className="surface-quiet p-5 sm:p-6"
-              >
-                <div className="mb-5 flex items-center justify-between">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand/10 text-brand">
-                    <Icon size={18} />
-                  </span>
-                  <ShieldCheck size={16} className="text-[var(--ok)]" />
-                </div>
-                <h3 className="text-2xl text-ink-strong">{item.title}</h3>
-                <p className="mt-3 text-sm leading-6 text-ink-body">{item.text}</p>
-              </motion.article>
-            )
-          })}
+          {safeguards.map((item, index) => (
+            <motion.article
+              key={item.title}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: "-80px" }}
+              transition={{ duration: 0.32, delay: index * 0.04 }}
+              className="panel p-6 sm:p-7"
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-el bg-peach-light text-terra">
+                <item.icon size={19} />
+              </span>
+              <h3 className="mt-5 text-[1.25rem]">{item.title}</h3>
+              <p className="mt-2.5 text-sm leading-6 text-taupe-dark">{item.text}</p>
+            </motion.article>
+          ))}
         </div>
       </div>
     </section>

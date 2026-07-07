@@ -50,16 +50,16 @@ export default function Select({
         onClick={() => setOpen((prev) => !prev)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex w-full items-center justify-between gap-2 rounded-2xl border border-black/10 bg-white px-4 ${heightClass} text-left text-ink-body outline-none transition focus-visible:border-brand/50 disabled:opacity-50`}
+        className={`flex w-full items-center justify-between gap-2 rounded-el border-[1.5px] border-line bg-card px-3.5 ${heightClass} text-left text-ink-body outline-none transition focus-visible:border-terra disabled:opacity-50`}
       >
         <span className="truncate">{current?.label ?? "Select"}</span>
-        <ChevronDown size={15} className={`shrink-0 text-ink-muted transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size={15} className={`shrink-0 text-taupe-light transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
         <ul
           role="listbox"
-          className="absolute z-20 mt-2 w-full overflow-hidden rounded-2xl border border-black/10 bg-white py-1 shadow-panel"
+          className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-el border border-line-faint bg-card py-1 shadow-lift"
         >
           {options.map((option) => (
             <li key={option.value} role="option" aria-selected={option.value === value}>
@@ -69,8 +69,8 @@ export default function Select({
                   onChange(option.value)
                   setOpen(false)
                 }}
-                className={`flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm transition hover:bg-brand/5 ${
-                  option.value === value ? "font-bold text-brand" : "text-ink-body"
+                className={`flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm transition hover:bg-peach-light ${
+                  option.value === value ? "font-bold text-terra-deep" : "text-ink-body"
                 }`}
               >
                 {option.label}

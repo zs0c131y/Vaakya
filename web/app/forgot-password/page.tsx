@@ -32,47 +32,46 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <main className="grid min-h-[100dvh] place-items-center bg-[#f7f4ee] px-5 py-10 text-ink-body">
+    <main className="grid min-h-[100dvh] place-items-center bg-paper px-5 py-10 text-ink-body">
       <div className="w-full max-w-md">
-        <Link href="/login" className="mb-5 inline-flex items-center gap-2 text-sm font-bold text-ink-muted hover:text-ink-strong">
-          <ArrowLeft size={15} />
-          Back to sign in
+        <Link href="/login" className="link-quiet mb-6 inline-flex items-center gap-2 no-underline">
+          <ArrowLeft size={14} />
+          <span className="underline decoration-[var(--line)] underline-offset-4">Back to sign in</span>
         </Link>
-        <div className="surface p-6 sm:p-8">
-          <div className="mb-7">
-            <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-brand/10 text-brand">
-              <Mail size={22} />
-            </div>
-            <h1 className="text-3xl">Reset access</h1>
+
+        <div className="panel p-7 sm:p-9">
+          <div className="mb-8">
+            <p className="eyebrow">Account recovery</p>
+            <h1 className="mt-4 text-[2rem]">Reset access</h1>
             <p className="mt-2 text-sm leading-6 text-ink-muted">
               Enter your account email and we&apos;ll send you a link to set a new password yourself.
             </p>
           </div>
 
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-5">
             <label className="block">
-              <span className="text-xs font-black uppercase tracking-[0.12em] text-ink-muted">Account email</span>
-              <span className="mt-2 flex h-12 items-center gap-3 rounded-2xl border border-black/10 bg-white px-4">
-                <Mail size={17} className="text-ink-muted" />
+              <span className="field-label">Account email</span>
+              <span className="field">
+                <Mail size={16} className="shrink-0 text-ink-muted" />
                 <input
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="min-w-0 flex-1 bg-transparent text-sm text-ink-strong outline-none"
+                  className="field-input"
                   required
                 />
               </span>
             </label>
 
             {message && (
-              <p className="flex items-start gap-2 rounded-2xl border border-emerald-700/15 bg-emerald-50 px-4 py-3 text-sm leading-6 text-ink-body">
-                <CheckCircle2 size={16} className="mt-1 shrink-0 text-[var(--ok)]" />
+              <p className="note-ok">
+                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--ok)]" />
                 {message}
               </p>
             )}
-            {error && <p className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+            {error && <p className="note-danger">{error}</p>}
 
-            <button type="submit" disabled={loading} className="btn-primary w-full">
+            <button type="submit" disabled={loading} className="btn-primary h-12 w-full">
               {loading ? "Submitting..." : "Request reset"}
             </button>
           </form>

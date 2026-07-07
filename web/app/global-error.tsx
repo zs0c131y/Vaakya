@@ -15,8 +15,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             minHeight: "100dvh",
             display: "grid",
             placeItems: "center",
-            background: "#f7f4ee",
-            color: "#344054",
+            background: "#FBF9F6",
+            color: "#4A403C",
             fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
             padding: 24,
           }}
@@ -25,12 +25,12 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             style={{
               width: "100%",
               maxWidth: 420,
-              border: "1px solid rgba(17,24,39,.12)",
-              borderRadius: 12,
-              background: "#fffdf8",
-              padding: 24,
+              border: "1px solid rgba(45,36,34,.1)",
+              borderRadius: 16,
+              background: "#ffffff",
+              boxShadow: "0 18px 44px -24px rgba(45,36,34,.2)",
+              padding: 28,
               textAlign: "center",
-              boxShadow: "0 24px 80px -44px rgba(15,23,42,.4)",
             }}
           >
             <div
@@ -41,28 +41,28 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
                 borderRadius: 12,
                 display: "grid",
                 placeItems: "center",
-                background: "#08756f",
-                color: "white",
+                background: "#D26941",
+                color: "#FFF8F2",
                 fontWeight: 800,
               }}
             >
               V
             </div>
-            <h1 style={{ margin: 0, color: "#111827", fontSize: 24, lineHeight: 1.2 }}>Vaakya could not load</h1>
-            <p style={{ margin: "12px 0 20px", color: "#667085", fontSize: 14, lineHeight: 1.6 }}>
+            <h1 style={{ margin: 0, color: "#2D2422", fontSize: 24, lineHeight: 1.25 }}>Vaakya could not load</h1>
+            <p style={{ margin: "12px 0 20px", color: "#7A6F6C", fontSize: 14, lineHeight: 1.6 }}>
               Refresh the page or try again in a moment.
             </p>
             <button
               type="button"
               onClick={reset}
               style={{
-                height: 42,
+                height: 44,
                 border: 0,
-                borderRadius: 10,
-                background: "#08756f",
-                color: "white",
+                borderRadius: 12,
+                background: "#D26941",
+                color: "#FFF8F2",
                 fontWeight: 700,
-                padding: "0 18px",
+                padding: "0 20px",
                 cursor: "pointer",
               }}
             >

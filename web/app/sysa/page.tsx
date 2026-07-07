@@ -1,13 +1,18 @@
 "use client"
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
+import Link from "next/link"
 import {
+  Activity,
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  Home,
+  Inbox,
   Info,
   Key,
-  LockKeyhole,
+  PanelLeftClose,
+  PanelLeftOpen,
   LogOut,
   Mail,
   Plus,
@@ -17,7 +22,7 @@ import {
   Trash2,
   UserRoundCheck,
   UserRoundX,
-  Users as UsersIcon,
+  Users,
   X,
 } from "lucide-react"
 import PasswordInput from "@/components/PasswordInput"
@@ -50,15 +55,20 @@ const ROLE_OPTIONS = [
   { value: "admin", label: "Admin" },
 ]
 
+const CONSOLE_NAV_ITEMS = [
+  { key: "accounts", label: "Accounts", icon: Users },
+  { key: "requests", label: "Requests", icon: Inbox },
+]
+
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).slice(0, 2)
   return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "?"
 }
 
-function roleBadgeClass(role: string) {
-  if (role === "admin") return "border-amber-200 bg-amber-50 text-amber-700"
-  if (role === "researcher") return "border-blue-200 bg-blue-50 text-blue-700"
-  return "border-emerald-200 bg-emerald-50 text-emerald-700"
+function roleAvatarClass(role: string) {
+  if (role === "admin") return "bg-peach text-terra-deep"
+  if (role === "researcher") return "bg-sage-wash text-sage"
+  return "bg-oat-deep text-taupe-dark"
 }
 
 function formatDate(value?: string) {
@@ -76,17 +86,17 @@ function formatDateTime(value?: string) {
 
 function Skeleton() {
   return (
-    <main className="min-h-[100dvh] bg-slate-50 px-5 py-8 text-ink-body">
-      <div className="mx-auto max-w-7xl animate-pulse space-y-5">
-        <div className="h-14 rounded-lg bg-slate-200" />
-        <div className="grid gap-3 sm:grid-cols-4">
+    <main className="min-h-[100dvh] bg-oat px-5 py-8 text-ink-body">
+      <div className="mx-auto max-w-6xl animate-pulse space-y-5">
+        <div className="h-14 rounded-card bg-oat-deep" />
+        <div className="grid gap-4 sm:grid-cols-4">
           {[0, 1, 2, 3].map((item) => (
-            <div key={item} className="h-28 rounded-lg bg-white shadow-sm" />
+            <div key={item} className="h-24 rounded-card bg-card shadow-sm" />
           ))}
         </div>
         <div className="grid gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <div className="h-80 rounded-lg bg-white shadow-sm" />
-          <div className="h-96 rounded-lg bg-white shadow-sm" />
+          <div className="h-80 rounded-card bg-card shadow-sm" />
+          <div className="h-96 rounded-card bg-card shadow-sm" />
         </div>
       </div>
     </main>
@@ -109,6 +119,9 @@ export default function SysaPage() {
   const [resetTarget, setResetTarget] = useState<SysaUser | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<SysaUser | null>(null)
   const [resetPassword, setResetPassword] = useState("")
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [activeView, setActiveView] = useState<"accounts" | "requests">("accounts")
+  const [createOpen, setCreateOpen] = useState(false)
 
   const loadData = async () => {
     const [usersRes, requestsRes] = await Promise.all([
@@ -179,6 +192,7 @@ export default function SysaPage() {
       if (!res.ok) throw new Error(data.error || "Account could not be created.")
       if (data.user) setUsers((current) => [data.user as SysaUser, ...current])
       setNewUser({ name: "", email: "", password: "", role: "clinician" })
+      setCreateOpen(false)
       setMessage(data.emailSent === false ? "Account created. Onboarding email could not be sent." : "Account created and onboarding email sent.")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Account could not be created.")
@@ -281,325 +295,537 @@ export default function SysaPage() {
       active: users.filter((user) => user.active).length,
       inactive: users.filter((user) => !user.active).length,
       openRequests: requests.length,
+      admins: users.filter((user) => user.role === "admin").length,
     }),
     [users, requests],
   )
+
+  const metricCards = [
+    { label: "Total accounts", value: stats.total, supporting: `${stats.admins} administrators`, icon: Users },
+    { label: "Active", value: stats.active, supporting: "Ready for review work", icon: UserRoundCheck },
+    { label: "Inactive", value: stats.inactive, supporting: "Access paused", icon: UserRoundX },
+    { label: "Open requests", value: stats.openRequests, supporting: "Password support", icon: Activity },
+  ]
 
   if (authenticated === null) return <Skeleton />
 
   if (!authenticated) {
     return (
-      <main className="grid min-h-[100dvh] place-items-center bg-slate-950 px-5 text-white">
-        <div className="w-full max-w-[440px] rounded-lg border border-white/10 bg-white/[0.06] p-7 shadow-2xl">
-          <div className="mb-7">
-            <div className="mb-5 grid h-11 w-11 place-items-center rounded-lg bg-white/10">
-              <ShieldCheck size={21} />
-            </div>
-            <h1 className="font-sans text-3xl font-black tracking-tight text-white">Administrator sign in</h1>
-            <p className="mt-3 text-sm leading-6 text-slate-300">Manage reviewer accounts and password support requests.</p>
+      <main className="grid min-h-[100dvh] place-items-center bg-espresso px-5">
+        <div className="w-full max-w-[440px]">
+          <div className="mb-6 flex items-center gap-2.5">
+            <span className="grid h-10 w-10 place-items-center rounded-el bg-terra font-display text-lg font-semibold text-[#FFF8F2]">
+              V
+            </span>
+            <span className="leading-tight">
+              <span className="block font-display text-xl text-[#FFF8F2]">Vaakya</span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#8D7F77]">
+                System administration
+              </span>
+            </span>
           </div>
 
-          <form onSubmit={login} className="space-y-4">
-            <input
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="Email address"
-              className="h-12 w-full rounded-lg border border-white/10 bg-white/10 px-4 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-teal-300"
-              autoComplete="email"
-              required
-            />
-            <PasswordInput
-              value={password}
-              onChange={setPassword}
-              placeholder="Password"
-              required
-              wrapperClassName="flex h-12 w-full items-center gap-2 rounded-lg border border-white/10 bg-white/10 px-4 transition focus-within:border-teal-300"
-              inputClassName="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
-              toggleClassName="shrink-0 text-slate-400 transition hover:text-white"
-            />
-            {error && (
-              <p className="flex items-start gap-2 rounded-lg border border-red-400/20 bg-red-500/15 px-4 py-3 text-sm text-red-100">
-                <AlertCircle size={16} className="mt-0.5 shrink-0" />
-                {error}
+          <div className="rounded-card bg-card p-7 shadow-lift sm:p-8">
+            <div className="mb-7">
+              <span className="grid h-11 w-11 place-items-center rounded-el bg-peach text-terra-deep">
+                <ShieldCheck size={20} />
+              </span>
+              <h1 className="mt-4 font-display text-[1.7rem] text-espresso">Administrator sign in</h1>
+              <p className="mt-2 text-sm leading-6 text-taupe">
+                Manage reviewer accounts and password support requests.
               </p>
-            )}
-            <button type="submit" disabled={loading} className="btn-primary h-12 w-full rounded-lg">
-              {loading ? "Signing in..." : "Sign in"}
-              <LockKeyhole size={16} />
-            </button>
-          </form>
+            </div>
+
+            <form onSubmit={login} className="space-y-4">
+              <label className="block">
+                <span className="field-label">Email</span>
+                <span className="field">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    className="field-input"
+                    autoComplete="email"
+                    required
+                  />
+                </span>
+              </label>
+              <label className="block">
+                <span className="field-label">Password</span>
+                <PasswordInput
+                  value={password}
+                  onChange={setPassword}
+                  required
+                  wrapperClassName="field"
+                  inputClassName="field-input"
+                />
+              </label>
+              {error && (
+                <p className="note-danger">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  {error}
+                </p>
+              )}
+              <button type="submit" disabled={loading} className="btn-primary h-12 w-full">
+                {loading ? "Signing in..." : "Sign in"}
+              </button>
+            </form>
+          </div>
         </div>
       </main>
     )
   }
 
   return (
-    <main className="min-h-[100dvh] bg-slate-50 text-ink-body">
-      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 px-5 py-3 backdrop-blur sm:px-7">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-slate-950 text-sm font-black text-white">V</span>
-            <div className="min-w-0">
-              <p className="truncate font-display text-lg leading-none text-ink-strong">Vaakya</p>
-              <p className="mt-1 text-[11px] font-black uppercase tracking-[0.14em] text-slate-500">Administration</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => loadData().catch(() => setError("Data could not be refreshed."))} className="btn-secondary h-10 rounded-lg px-3 sm:px-4">
-              <RefreshCw size={14} />
-              <span className="hidden sm:inline">Refresh</span>
-            </button>
+    <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
+      <aside
+        className={`sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-espresso px-4 py-3 text-peach-light shadow-[0_12px_28px_-24px_rgba(45,36,34,0.7)] transition-[width] duration-200 lg:h-[100dvh] lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:px-4 lg:py-6 lg:shadow-none ${
+          sidebarCollapsed ? "lg:w-[88px]" : "lg:w-64"
+        }`}
+      >
+        <div className={`flex min-w-0 items-center gap-2.5 lg:mb-8 lg:px-2 ${sidebarCollapsed ? "lg:justify-center" : ""}`}>
+          <span className="grid h-9 w-9 place-items-center rounded-el bg-terra font-display text-base font-semibold text-[#FFF8F2]">
+            V
+          </span>
+          <span className={`min-w-0 leading-tight ${sidebarCollapsed ? "lg:hidden" : ""}`}>
+            <span className="block font-display text-lg leading-none text-[#FFF8F2]">Vaakya</span>
+            <span className="mt-0.5 block truncate text-[10px] font-bold uppercase tracking-[0.14em] text-[#8D7F77]">
+              Administration
+            </span>
+          </span>
+        </div>
+
+        <nav className="hidden flex-1 space-y-1 lg:block" aria-label="Admin">
+          {CONSOLE_NAV_ITEMS.map((item) => {
+            const isActive = activeView === item.key
+            return (
             <button
               type="button"
-              onClick={signOut}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-bold text-ink-body transition hover:border-red-200 hover:text-red-700 sm:px-4"
+              key={item.key}
+              onClick={() => setActiveView(item.key as "accounts" | "requests")}
+              aria-label={item.label}
+              title={sidebarCollapsed ? item.label : undefined}
+              className={`flex items-center gap-3 rounded-el px-3 py-2.5 text-sm font-bold transition ${sidebarCollapsed ? "justify-center" : ""} ${
+                isActive
+                  ? "bg-terra text-[#FFF8F2] shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)]"
+                  : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.07)] hover:text-[#FFF8F2]"
+              }`}
             >
-              <LogOut size={14} />
-              <span className="hidden sm:inline">Sign out</span>
+              <item.icon size={17} />
+              <span className={sidebarCollapsed ? "lg:hidden" : ""}>{item.label}</span>
+              {item.key === "requests" && stats.openRequests > 0 && !sidebarCollapsed && (
+                <span className="ml-auto rounded-full bg-crimson px-2 py-0.5 text-[10px] font-extrabold text-[#FFF8F2]">
+                  {stats.openRequests}
+                </span>
+              )}
             </button>
-          </div>
-        </div>
-      </header>
-
-      <section className="mx-auto w-full max-w-7xl px-5 py-7 sm:px-7">
-        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.14em] text-brand">Account operations</p>
-            <h1 className="mt-2 font-sans text-3xl font-black tracking-tight text-ink-strong sm:text-4xl">Manage access</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">Create reviewer accounts, manage access, and review password support requests.</p>
-          </div>
-          <label className="flex h-11 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 shadow-sm lg:w-80">
-            <Search size={15} className="text-slate-400" />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search accounts"
-              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-            />
-          </label>
-        </div>
-
-        {(message || error) && (
-          <div
-            className={`mb-5 flex items-start gap-2 rounded-lg px-4 py-3 text-sm ${
-              error ? "border border-red-200 bg-red-50 text-red-700" : "border border-emerald-200 bg-emerald-50 text-emerald-800"
-            }`}
+            )
+          })}
+          <Link
+            href="/"
+            aria-label="Public site"
+            className={`flex items-center gap-3 rounded-el px-3 py-2.5 text-sm font-bold text-[#CFC2BA] transition hover:bg-[rgba(255,248,242,0.07)] hover:text-[#FFF8F2] ${sidebarCollapsed ? "justify-center" : ""}`}
           >
-            {error ? <AlertCircle size={16} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 shrink-0" />}
-            {error || message}
-          </div>
-        )}
+            <Home size={17} />
+            <span className={sidebarCollapsed ? "lg:hidden" : ""}>Public site</span>
+          </Link>
+        </nav>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { label: "Total accounts", value: stats.total, icon: UsersIcon },
-            { label: "Active", value: stats.active, icon: UserRoundCheck },
-            { label: "Inactive", value: stats.inactive, icon: UserRoundX },
-            { label: "Open requests", value: stats.openRequests, icon: Mail },
-          ].map((metric) => (
-            <div key={metric.label} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-sm font-bold text-slate-500">{metric.label}</p>
-                <metric.icon size={17} className="text-brand" />
-              </div>
-              <p className="mt-3 font-sans text-3xl font-black tracking-tight text-ink-strong">{metric.value}</p>
-            </div>
+        <nav className="order-3 flex w-full items-center gap-1 overflow-x-auto pt-1 lg:hidden" aria-label="Admin">
+          {CONSOLE_NAV_ITEMS.map((item) => (
+            <button
+              type="button"
+              key={item.key}
+              onClick={() => setActiveView(item.key as "accounts" | "requests")}
+              className={`flex h-10 shrink-0 items-center gap-2 rounded-el px-3 text-xs font-bold transition ${
+                activeView === item.key ? "bg-terra text-[#FFF8F2]" : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.07)]"
+              }`}
+            >
+              <item.icon size={16} />
+              {item.label}
+              {item.key === "requests" && stats.openRequests > 0 && (
+                <span className="rounded-full bg-crimson px-1.5 py-0.5 text-[10px] text-[#FFF8F2]">
+                  {stats.openRequests}
+                </span>
+              )}
+            </button>
           ))}
-        </div>
+          <Link href="/" className="grid h-10 w-10 shrink-0 place-items-center rounded-el text-[#CFC2BA] transition hover:bg-[rgba(255,248,242,0.07)]" aria-label="Public site">
+            <Home size={16} />
+          </Link>
+        </nav>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <aside className="space-y-5">
-            <form onSubmit={createUser} className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="mb-5 flex items-center gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-lg bg-brand/10 text-brand">
-                  <Plus size={19} />
+        <div className={`flex items-center gap-2 lg:flex-col lg:border-t lg:border-[rgba(255,248,242,0.12)] lg:pt-4 ${sidebarCollapsed ? "lg:items-center" : "lg:items-stretch"}`}>
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((current) => !current)}
+            className={`hidden h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] lg:flex ${sidebarCollapsed ? "lg:w-10" : "lg:w-full"}`}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
+            <span className={sidebarCollapsed ? "lg:hidden" : ""}>Collapse</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => loadData().catch(() => setError("Data could not be refreshed."))}
+            className={`flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] ${sidebarCollapsed ? "lg:w-10" : "lg:w-full"}`}
+            aria-label="Refresh"
+            title="Refresh"
+          >
+            <RefreshCw size={14} />
+            <span className={`hidden sm:inline ${sidebarCollapsed ? "lg:hidden" : ""}`}>Refresh</span>
+          </button>
+          <button
+            type="button"
+            onClick={signOut}
+            className={`flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6] ${sidebarCollapsed ? "lg:w-10" : "lg:w-full"}`}
+            aria-label="Sign out"
+            title="Sign out"
+          >
+            <LogOut size={14} />
+            <span className={`hidden sm:inline ${sidebarCollapsed ? "lg:hidden" : ""}`}>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 lg:px-10">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="eyebrow">{activeView === "accounts" ? "Account operations" : "Password support"}</p>
+              <h1 className="mt-3 font-display text-[2rem] leading-tight sm:text-[2.4rem]">
+                {activeView === "accounts" ? "Manage access" : "Password requests"}
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-taupe">
+                {activeView === "accounts"
+                  ? "Review accounts, roles, status, and account activity."
+                  : "Review open account recovery requests from the self-serve reset flow."}
+              </p>
+            </div>
+            {activeView === "accounts" ? (
+              <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
+                <label className="field mt-0 h-11 w-full sm:w-80">
+                  <Search size={15} className="shrink-0 text-taupe-light" />
+                  <input
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search accounts"
+                    className="field-input"
+                  />
+                </label>
+                <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary h-11 shrink-0">
+                  <Plus size={16} />
+                  New
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => loadData().catch(() => setError("Requests could not be refreshed."))}
+                className="btn-secondary h-11 shrink-0"
+              >
+                <RefreshCw size={15} />
+                Refresh
+              </button>
+            )}
+          </div>
+
+          {(message || error) && (
+            <div className={`mb-6 ${error ? "note-danger" : "note-ok"}`}>
+              {error ? <AlertCircle size={16} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />}
+              {error || message}
+            </div>
+          )}
+
+          {activeView === "accounts" ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {metricCards.map((metric) => {
+                  const MetricIcon = metric.icon
+                  return (
+                    <div key={metric.label} className="panel px-5 py-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-bold text-taupe">{metric.label}</p>
+                          <p className="mt-2 font-display text-3xl font-semibold leading-none text-espresso">{metric.value}</p>
+                        </div>
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-peach-light text-terra-deep">
+                          <MetricIcon size={18} />
+                        </span>
+                      </div>
+                      <p className="mt-3 text-xs font-semibold text-taupe-light">{metric.supporting}</p>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <section id="accounts" className="panel mt-6 overflow-hidden">
+                <div className="flex flex-col gap-3 border-b border-line-faint px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h2 className="text-base font-extrabold text-espresso">Reviewer accounts</h2>
+                    <p className="mt-0.5 text-xs font-semibold text-taupe-light">
+                      {filteredUsers.length} {filteredUsers.length === 1 ? "account" : "accounts"} shown
+                    </p>
+                  </div>
                 </div>
+
+                <div className="overflow-x-auto">
+                  <div className="min-w-full lg:min-w-[980px] xl:min-w-full">
+                    <div className="hidden grid-cols-[minmax(320px,1fr)_160px_120px_140px_150px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
+                      <span>Account</span>
+                      <span>Role</span>
+                      <span>Status</span>
+                      <span>Last login</span>
+                      <span className="text-right">Actions</span>
+                    </div>
+
+                    <div className="divide-y divide-[var(--line-faint)]">
+                      {filteredUsers.length === 0 ? (
+                        <div className="px-5 py-14 text-center">
+                          <Search size={18} className="mx-auto text-taupe-light" />
+                          <p className="mt-3 text-sm font-bold text-espresso">No matching accounts</p>
+                          <p className="mt-1 text-xs leading-5 text-taupe">No accounts match the current search filters.</p>
+                        </div>
+                      ) : (
+                        filteredUsers.map((user) => (
+                          <div key={user._id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 lg:grid-cols-[minmax(320px,1fr)_160px_120px_140px_150px] lg:items-center lg:gap-3">
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-extrabold ${roleAvatarClass(user.role)}`}>
+                                {initials(user.name)}
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-bold text-espresso">{user.name}</p>
+                                <p className="break-all text-xs font-semibold text-taupe-light lg:truncate">{user.email}</p>
+                              </div>
+                            </div>
+                            <div>
+                              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">
+                                Role
+                              </p>
+                              <Select
+                                size="sm"
+                                value={user.role}
+                                onChange={(role) => updateUser(user._id, { role })}
+                                options={ROLE_OPTIONS}
+                              />
+                            </div>
+                            <div>
+                              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">
+                                Status
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => updateUser(user._id, { active: !user.active })}
+                                disabled={actionBusy === user._id}
+                                className={`w-fit disabled:opacity-50 ${user.active ? "stamp stamp-ok" : "stamp"}`}
+                              >
+                                {user.active ? "Active" : "Inactive"}
+                              </button>
+                            </div>
+                            <div>
+                              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">
+                                Last sign in
+                              </p>
+                              <p className="text-xs font-semibold text-taupe">{formatDate(user.lastLoginAt)}</p>
+                            </div>
+                            <div className="flex items-center gap-1.5 lg:justify-end">
+                              <button
+                                type="button"
+                                title="View account details"
+                                onClick={() => setDetailTarget(user)}
+                                className="grid h-9 w-9 place-items-center rounded-el border border-line bg-card text-taupe transition hover:border-terra/40 hover:text-terra"
+                              >
+                                <Info size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                title="Reset password"
+                                onClick={() => setResetTarget(user)}
+                                disabled={actionBusy === user._id}
+                                className="grid h-9 w-9 place-items-center rounded-el border border-line bg-card text-taupe transition hover:border-terra/40 hover:text-terra disabled:opacity-50"
+                              >
+                                <Key size={15} />
+                              </button>
+                              <button
+                                type="button"
+                                title="Delete account"
+                                onClick={() => setDeleteTarget(user)}
+                                disabled={actionBusy === user._id}
+                                className="grid h-9 w-9 place-items-center rounded-el border border-line bg-card text-taupe transition hover:border-crimson/40 hover:text-crimson disabled:opacity-50"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </>
+          ) : (
+            <section className="panel overflow-hidden">
+                <div className="border-b border-line-faint px-5 py-4">
+                  <h2 className="text-base font-extrabold text-espresso">Password requests</h2>
+                  <p className="mt-0.5 text-xs text-taupe">Open account recovery requests.</p>
+                </div>
+                {requests.length > 0 && (
+                  <div className="hidden grid-cols-[minmax(0,1fr)_110px_170px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light md:grid">
+                    <span>Requester</span>
+                    <span>Date</span>
+                    <span className="text-right">Actions</span>
+                  </div>
+                )}
+                <div className="divide-y divide-[var(--line-faint)]">
+                  {requests.length === 0 ? (
+                    <div className="px-5 py-8 text-center">
+                      <CheckCircle2 size={18} className="mx-auto text-[var(--sage)]" />
+                      <p className="mt-3 text-sm font-bold text-espresso">No open requests</p>
+                      <p className="mt-1 text-xs leading-5 text-taupe">No account recovery requests are open.</p>
+                    </div>
+                  ) : (
+                    requests.map((request) => (
+                      <div key={request._id} className="grid gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_110px_170px] md:items-center">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-el bg-peach-light text-terra">
+                            <Mail size={15} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="break-all text-sm font-bold text-espresso">{request.email}</p>
+                            <p className="mt-0.5 text-xs font-semibold text-taupe-light md:hidden">
+                              {formatDate(request.createdAt)}
+                            </p>
+                          </div>
+                        </div>
+                        <p className="hidden text-xs font-semibold text-taupe md:block">
+                          {formatDate(request.createdAt)}
+                        </p>
+                        <div className="grid grid-cols-2 gap-2 md:justify-end">
+                          <button
+                            type="button"
+                            onClick={() => resolveRequest(request._id, "resolved")}
+                            disabled={actionBusy === request._id}
+                            className="btn-primary h-9 px-3 text-xs"
+                          >
+                            Resolved
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => resolveRequest(request._id, "dismissed")}
+                            disabled={actionBusy === request._id}
+                            className="btn-secondary h-9 px-3 text-xs"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+          )}
+        </div>
+      </main>
+
+      {createOpen && (
+        <div
+          className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm"
+          onClick={() => setCreateOpen(false)}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-account-title"
+            onClick={(event) => event.stopPropagation()}
+            onSubmit={createUser}
+            className="w-full max-w-md rounded-card bg-card p-6 shadow-lift"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="grid h-10 w-10 place-items-center rounded-el bg-peach text-terra-deep">
+                  <Plus size={18} />
+                </span>
                 <div>
-                  <h2 className="font-sans text-base font-black text-ink-strong">Create account</h2>
-                  <p className="text-xs text-ink-muted">Create access and send an onboarding email.</p>
+                  <h2 id="create-account-title" className="text-base font-extrabold text-espresso">
+                    Create account
+                  </h2>
+                  <p className="mt-0.5 text-xs text-taupe">Sends an onboarding email.</p>
                 </div>
               </div>
-              <div className="space-y-3">
-                <input
-                  value={newUser.name}
-                  onChange={(event) => setNewUser((prev) => ({ ...prev, name: event.target.value }))}
-                  placeholder="Full name"
-                  className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3.5 text-sm outline-none transition focus:border-brand"
-                  required
-                />
-                <input
-                  type="email"
-                  value={newUser.email}
-                  onChange={(event) => setNewUser((prev) => ({ ...prev, email: event.target.value }))}
-                  placeholder="Email address"
-                  className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3.5 text-sm outline-none transition focus:border-brand"
-                  autoComplete="email"
-                  required
-                />
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="grid h-9 w-9 place-items-center rounded-el text-taupe transition hover:bg-oat hover:text-espresso"
+                aria-label="Close dialog"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <label className="block">
+                <span className="field-label">Full name</span>
+                <span className="field h-11">
+                  <input
+                    value={newUser.name}
+                    onChange={(event) => setNewUser((prev) => ({ ...prev, name: event.target.value }))}
+                    className="field-input"
+                    required
+                  />
+                </span>
+              </label>
+              <label className="block">
+                <span className="field-label">Email address</span>
+                <span className="field h-11">
+                  <input
+                    type="email"
+                    value={newUser.email}
+                    onChange={(event) => setNewUser((prev) => ({ ...prev, email: event.target.value }))}
+                    className="field-input"
+                    autoComplete="email"
+                    required
+                  />
+                </span>
+              </label>
+              <label className="block">
+                <span className="field-label">Temporary password</span>
                 <PasswordInput
                   value={newUser.password}
                   onChange={(value) => setNewUser((prev) => ({ ...prev, password: value }))}
-                  placeholder="Temporary password"
                   minLength={8}
                   required
-                  wrapperClassName="flex h-11 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 transition focus-within:border-brand"
+                  wrapperClassName="field h-11"
+                  inputClassName="field-input"
                 />
+              </label>
+              <label className="block">
+                <span className="field-label">Role</span>
                 <Select
                   value={newUser.role}
                   onChange={(role) => setNewUser((prev) => ({ ...prev, role }))}
                   options={ROLE_OPTIONS}
+                  className="mt-2"
                 />
-                <button type="submit" disabled={actionBusy === "create"} className="btn-primary h-11 w-full rounded-lg">
-                  {actionBusy === "create" ? "Creating..." : "Create account"}
-                </button>
-              </div>
-            </form>
-
-            <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
-              <div className="border-b border-slate-200 px-5 py-4">
-                <h2 className="font-sans text-base font-black text-ink-strong">Password requests</h2>
-                <p className="mt-1 text-xs text-ink-muted">Open account recovery requests.</p>
-              </div>
-              <div className="divide-y divide-slate-100">
-                {requests.length === 0 ? (
-                  <div className="px-5 py-8 text-center">
-                    <div className="mx-auto grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-emerald-700">
-                      <CheckCircle2 size={18} />
-                    </div>
-                    <p className="mt-3 text-sm font-bold text-ink-strong">No open requests</p>
-                  <p className="mt-1 text-xs leading-5 text-ink-muted">No account recovery requests are open.</p>
-                  </div>
-                ) : (
-                  requests.map((request) => (
-                    <div key={request._id} className="px-5 py-4">
-                      <div className="flex items-start gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
-                          <Mail size={15} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="break-all text-sm font-bold text-ink-strong">{request.email}</p>
-                          <p className="mt-1 text-xs text-ink-muted">{formatDate(request.createdAt)}</p>
-                        </div>
-                      </div>
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => resolveRequest(request._id, "resolved")}
-                          disabled={actionBusy === request._id}
-                          className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-black transition hover:border-brand/30 hover:text-brand disabled:opacity-50"
-                        >
-                          Resolved
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => resolveRequest(request._id, "dismissed")}
-                          disabled={actionBusy === request._id}
-                          className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-black transition hover:border-red-200 hover:text-red-700 disabled:opacity-50"
-                        >
-                          Dismiss
-                        </button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </section>
-          </aside>
-
-          <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-            <div className="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="font-sans text-base font-black text-ink-strong">Reviewer accounts</h2>
-                <p className="mt-1 text-xs text-ink-muted">{filteredUsers.length} accounts shown</p>
-              </div>
+              </label>
             </div>
 
-            <div className="hidden grid-cols-[minmax(0,1.35fr)_160px_110px_130px_150px] gap-3 border-b border-slate-200 bg-slate-50 px-5 py-2.5 text-[11px] font-black uppercase tracking-wide text-slate-500 xl:grid">
-              <span>Account</span>
-              <span>Role</span>
-              <span>Status</span>
-              <span>Last login</span>
-              <span className="text-right">Actions</span>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button type="button" onClick={() => setCreateOpen(false)} className="btn-secondary sm:min-w-28">
+                Cancel
+              </button>
+              <button type="submit" disabled={actionBusy === "create"} className="btn-primary sm:min-w-36">
+                {actionBusy === "create" ? "Creating..." : "Create account"}
+              </button>
             </div>
-
-            <div className="divide-y divide-slate-100">
-              {filteredUsers.length === 0 ? (
-                <div className="px-5 py-14 text-center">
-                  <div className="mx-auto grid h-11 w-11 place-items-center rounded-lg bg-slate-100 text-slate-500">
-                    <Search size={18} />
-                  </div>
-                  <p className="mt-3 text-sm font-bold text-ink-strong">No matching accounts</p>
-                  <p className="mt-1 text-xs leading-5 text-ink-muted">No accounts match the current search filters.</p>
-                </div>
-              ) : (
-                filteredUsers.map((user) => (
-                  <div key={user._id} className="grid gap-3 px-5 py-4 xl:grid-cols-[minmax(0,1.35fr)_160px_110px_130px_150px] xl:items-center">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg border text-sm font-black ${roleBadgeClass(user.role)}`}>
-                        {initials(user.name)}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate font-bold text-ink-strong">{user.name}</p>
-                        <p className="break-all text-sm text-ink-muted">{user.email}</p>
-                      </div>
-                    </div>
-                    <Select
-                      size="sm"
-                      value={user.role}
-                      onChange={(role) => updateUser(user._id, { role })}
-                      options={ROLE_OPTIONS}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => updateUser(user._id, { active: !user.active })}
-                      disabled={actionBusy === user._id}
-                      className={`inline-flex h-8 w-fit items-center gap-1.5 rounded-lg px-2.5 text-xs font-black transition disabled:opacity-50 ${
-                        user.active ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                      }`}
-                    >
-                      {user.active ? "Active" : "Inactive"}
-                    </button>
-                    <p className="text-sm text-ink-muted">{formatDate(user.lastLoginAt)}</p>
-                    <div className="flex items-center gap-1.5 xl:justify-end">
-                      <button
-                        type="button"
-                        title="View account details"
-                        onClick={() => setDetailTarget(user)}
-                        className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-ink-muted transition hover:border-brand/30 hover:text-brand"
-                      >
-                        <Info size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        title="Reset password"
-                        onClick={() => setResetTarget(user)}
-                        disabled={actionBusy === user._id}
-                        className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-ink-muted transition hover:border-brand/30 hover:text-brand disabled:opacity-50"
-                      >
-                        <Key size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        title="Delete account"
-                        onClick={() => setDeleteTarget(user)}
-                        disabled={actionBusy === user._id}
-                        className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-ink-muted transition hover:border-red-200 hover:text-red-700 disabled:opacity-50"
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
+          </form>
         </div>
-      </section>
+      )}
 
       {detailTarget && (
         <div
-          className="fixed inset-0 z-30 grid place-items-center bg-slate-950/55 px-5 backdrop-blur-sm"
+          className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm"
           onClick={() => setDetailTarget(null)}
         >
           <section
@@ -607,25 +833,25 @@ export default function SysaPage() {
             aria-modal="true"
             aria-labelledby="account-details-title"
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-lg overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xl"
+            className="w-full max-w-lg overflow-hidden rounded-card bg-card shadow-lift"
           >
-            <div className="border-b border-slate-200 bg-slate-50 px-6 py-5">
+            <div className="border-b border-line-faint bg-oat px-6 py-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border text-sm font-black ${roleBadgeClass(detailTarget.role)}`}>
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
                     {initials(detailTarget.name)}
                   </span>
                   <div className="min-w-0">
-                    <h2 id="account-details-title" className="truncate font-sans text-lg font-black text-ink-strong">
+                    <h2 id="account-details-title" className="truncate text-lg font-extrabold text-espresso">
                       Account details
                     </h2>
-                    <p className="mt-1 break-all text-sm text-ink-muted">{detailTarget.email}</p>
+                    <p className="mt-0.5 break-all text-xs font-semibold text-taupe">{detailTarget.email}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDetailTarget(null)}
-                  className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted transition hover:bg-slate-100"
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-el text-taupe transition hover:bg-oat-deep hover:text-espresso"
                   aria-label="Close account details"
                 >
                   <X size={16} />
@@ -634,7 +860,7 @@ export default function SysaPage() {
             </div>
 
             <div className="max-h-[70dvh] overflow-y-auto px-6 py-5">
-              <div className="grid gap-3 sm:grid-cols-2">
+              <dl className="divide-y divide-[var(--line-faint)]">
                 {[
                   { label: "Full name", value: detailTarget.name },
                   { label: "Email", value: detailTarget.email },
@@ -648,16 +874,17 @@ export default function SysaPage() {
                   { label: "Prompt skipped", value: formatDateTime(detailTarget.passwordChangeSkippedAt) },
                   { label: "Account reference", value: detailTarget._id },
                 ].map((item) => (
-                  <div key={item.label} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-                    <p className="text-[11px] font-black uppercase tracking-[0.12em] text-slate-500">{item.label}</p>
-                    <p className="mt-1 break-words text-sm font-bold text-ink-strong">{item.value}</p>
+                  <div key={item.label} className="flex items-baseline gap-3 py-2.5 text-sm">
+                    <dt className="shrink-0 text-xs font-bold text-taupe">{item.label}</dt>
+                    <span className="leader-dots" aria-hidden />
+                    <dd className="min-w-0 break-words text-right font-semibold text-espresso">{item.value}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
             </div>
 
-            <div className="flex justify-end border-t border-slate-200 px-6 py-4">
-              <button type="button" onClick={() => setDetailTarget(null)} className="btn-secondary h-10 rounded-lg">
+            <div className="flex justify-end border-t border-line-faint px-6 py-4">
+              <button type="button" onClick={() => setDetailTarget(null)} className="btn-secondary h-10">
                 Close
               </button>
             </div>
@@ -667,7 +894,7 @@ export default function SysaPage() {
 
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-30 grid place-items-center bg-slate-950/55 px-5 backdrop-blur-sm"
+          className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm"
           onClick={() => setDeleteTarget(null)}
         >
           <section
@@ -676,25 +903,27 @@ export default function SysaPage() {
             aria-labelledby="delete-account-title"
             aria-describedby="delete-account-description"
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-md overflow-hidden rounded-lg border border-red-100 bg-white shadow-2xl"
+            className="w-full max-w-md overflow-hidden rounded-card bg-card shadow-lift"
           >
-            <div className="border-b border-red-100 bg-red-50 px-6 py-5">
+            <div className="border-b border-crimson/15 bg-crimson-wash px-6 py-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="grid h-10 w-10 place-items-center rounded-lg bg-red-100 text-red-700">
+                  <span className="grid h-10 w-10 place-items-center rounded-el bg-card text-crimson">
                     <AlertTriangle size={19} />
-                  </div>
+                  </span>
                   <div>
-                    <h2 id="delete-account-title" className="font-sans text-lg font-black text-red-950">
+                    <h2 id="delete-account-title" className="text-lg font-extrabold text-crimson">
                       Delete account
                     </h2>
-                    <p className="mt-1 text-xs font-bold uppercase tracking-[0.12em] text-red-700">Permanent action</p>
+                    <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-crimson/70">
+                      Permanent action
+                    </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(null)}
-                  className="grid h-8 w-8 place-items-center rounded-lg text-red-700 transition hover:bg-red-100"
+                  className="grid h-9 w-9 place-items-center rounded-el text-crimson transition hover:bg-card/60"
                   aria-label="Close dialog"
                 >
                   <X size={16} />
@@ -702,22 +931,24 @@ export default function SysaPage() {
               </div>
             </div>
             <div className="px-6 py-5">
-              <p id="delete-account-description" className="text-sm leading-6 text-ink-muted">
-                This will permanently remove access for <strong className="text-ink-strong">{deleteTarget.name}</strong>. This action cannot be undone.
+              <p id="delete-account-description" className="text-sm leading-6 text-taupe">
+                This will permanently remove access for{" "}
+                <strong className="font-bold text-espresso">{deleteTarget.name}</strong>. This action cannot be
+                undone.
               </p>
-              <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-                <p className="truncate text-sm font-bold text-ink-strong">{deleteTarget.name}</p>
-                <p className="break-all text-sm text-ink-muted">{deleteTarget.email}</p>
+              <div className="mt-4 rounded-el bg-oat px-4 py-3">
+                <p className="truncate text-sm font-bold text-espresso">{deleteTarget.name}</p>
+                <p className="break-all text-xs font-semibold text-taupe">{deleteTarget.email}</p>
               </div>
               <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button type="button" onClick={() => setDeleteTarget(null)} className="btn-secondary h-11 rounded-lg sm:min-w-28">
+                <button type="button" onClick={() => setDeleteTarget(null)} className="btn-secondary sm:min-w-28">
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={deleteUser}
                   disabled={actionBusy === deleteTarget._id}
-                  className="inline-flex h-11 items-center justify-center rounded-lg bg-red-700 px-5 text-sm font-bold text-white transition hover:bg-red-800 disabled:opacity-50 sm:min-w-32"
+                  className="inline-flex h-11 items-center justify-center rounded-el bg-crimson px-5 text-sm font-bold text-[#FFF8F2] transition hover:bg-[#8f3232] disabled:opacity-50 sm:min-w-32"
                 >
                   {actionBusy === deleteTarget._id ? "Deleting..." : "Delete account"}
                 </button>
@@ -729,7 +960,7 @@ export default function SysaPage() {
 
       {resetTarget && (
         <div
-          className="fixed inset-0 z-30 grid place-items-center bg-slate-950/55 px-5 backdrop-blur-sm"
+          className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm"
           onClick={() => setResetTarget(null)}
         >
           <form
@@ -738,23 +969,30 @@ export default function SysaPage() {
             aria-labelledby="reset-password-title"
             onClick={(event) => event.stopPropagation()}
             onSubmit={submitReset}
-            className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-card bg-card p-6 shadow-lift"
           >
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="grid h-10 w-10 place-items-center rounded-lg bg-brand/10 text-brand">
-                  <Key size={18} />
-                </div>
-                <h2 id="reset-password-title" className="font-sans text-base font-black text-ink-strong">
+                <span className="grid h-10 w-10 place-items-center rounded-el bg-peach text-terra-deep">
+                  <Key size={17} />
+                </span>
+                <h2 id="reset-password-title" className="text-base font-extrabold text-espresso">
                   Reset password
                 </h2>
               </div>
-              <button type="button" onClick={() => setResetTarget(null)} className="grid h-8 w-8 place-items-center rounded-lg text-ink-muted hover:bg-slate-100">
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className="grid h-9 w-9 place-items-center rounded-el text-taupe transition hover:bg-oat hover:text-espresso"
+                aria-label="Close dialog"
+              >
                 <X size={16} />
               </button>
             </div>
-            <p className="text-sm leading-6 text-ink-muted">
-              Set a new temporary password for <strong className="text-ink-strong">{resetTarget.name}</strong>. They will receive an email notification.
+            <p className="text-sm leading-6 text-taupe">
+              Set a new temporary password for{" "}
+              <strong className="font-bold text-espresso">{resetTarget.name}</strong>. They will receive an
+              email notification.
             </p>
             <PasswordInput
               value={resetPassword}
@@ -763,19 +1001,20 @@ export default function SysaPage() {
               minLength={8}
               autoFocus
               required
-              wrapperClassName="mt-4 flex h-11 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 transition focus-within:border-brand"
+              wrapperClassName="field mt-4 h-11"
+              inputClassName="field-input"
             />
             <div className="mt-4 flex gap-2">
-              <button type="button" onClick={() => setResetTarget(null)} className="btn-secondary h-11 flex-1 rounded-lg">
+              <button type="button" onClick={() => setResetTarget(null)} className="btn-secondary h-11 flex-1">
                 Cancel
               </button>
-              <button type="submit" disabled={actionBusy === resetTarget._id} className="btn-primary h-11 flex-1 rounded-lg">
+              <button type="submit" disabled={actionBusy === resetTarget._id} className="btn-primary h-11 flex-1">
                 {actionBusy === resetTarget._id ? "Sending..." : "Reset"}
               </button>
             </div>
           </form>
         </div>
       )}
-    </main>
+    </div>
   )
 }

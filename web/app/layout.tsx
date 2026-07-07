@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
-import { IBM_Plex_Sans, IBM_Plex_Serif } from "next/font/google"
+import { IBM_Plex_Mono, Lora, Nunito } from "next/font/google"
 import "./globals.css"
 
-const plexSerif = IBM_Plex_Serif({
+const lora = Lora({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
@@ -10,11 +10,18 @@ const plexSerif = IBM_Plex_Serif({
   weight: ["400", "500", "600", "700"],
 })
 
-const plexSans = IBM_Plex_Sans({
+const nunito = Nunito({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
+})
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+  weight: ["400", "500", "600"],
 })
 
 export const metadata: Metadata = {
@@ -69,8 +76,8 @@ const assetRecoveryScript = `
     const root = document.createElement("div");
     root.id = "vaakya-load-fallback";
     root.setAttribute("role", "alert");
-    root.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#f7f4ee;color:#344054;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;";
-    root.innerHTML = '<div style="max-width:420px;width:100%;background:#fffdf8;border:1px solid rgba(17,24,39,.12);border-radius:12px;box-shadow:0 24px 80px -44px rgba(15,23,42,.4);padding:24px;text-align:center;"><div style="margin:0 auto 16px;width:44px;height:44px;border-radius:12px;background:#08756f;color:white;display:grid;place-items:center;font-weight:800;">V</div><h1 style="margin:0;color:#111827;font-size:22px;line-height:1.2;font-weight:800;">Vaakya could not finish loading</h1><p style="margin:12px 0 20px;font-size:14px;line-height:1.6;color:#667085;">Refresh the page to continue.</p><button type="button" style="height:42px;border:0;border-radius:10px;background:#08756f;color:white;font-weight:700;padding:0 18px;cursor:pointer;">Refresh page</button></div>';
+    root.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#FBF9F6;color:#4A403C;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;";
+    root.innerHTML = '<div style="max-width:420px;width:100%;background:#ffffff;border:1px solid rgba(45,36,34,.1);border-radius:16px;box-shadow:0 18px 44px -24px rgba(45,36,34,.2);padding:28px;text-align:center;"><div style="margin:0 auto 16px;width:44px;height:44px;border-radius:12px;background:#D26941;color:#FFF8F2;display:grid;place-items:center;font-weight:800;">V</div><h1 style="margin:0;color:#2D2422;font-size:22px;line-height:1.25;font-weight:700;">Vaakya could not finish loading</h1><p style="margin:12px 0 20px;font-size:14px;line-height:1.6;color:#7A6F6C;">Refresh the page to continue.</p><button type="button" style="height:44px;border:0;border-radius:12px;background:#D26941;color:#FFF8F2;font-weight:700;padding:0 20px;cursor:pointer;">Refresh page</button></div>';
     root.querySelector("button")?.addEventListener("click", () => window.location.reload());
     document.body.appendChild(root);
   };
@@ -107,7 +114,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${plexSerif.variable} ${plexSans.variable}`}>
+    <html lang="en" className={`${lora.variable} ${nunito.variable} ${plexMono.variable}`}>
       <body className="antialiased">
         <script dangerouslySetInnerHTML={{ __html: assetRecoveryScript }} />
         {children}

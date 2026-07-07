@@ -11,48 +11,103 @@ const config: Config = {
       fontFamily: {
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
         display: ["var(--font-display)", "Georgia", "serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
       },
       colors: {
-        brand: {
-          DEFAULT: "#0e6b64",
-          deep: "#0a4f4a",
-          soft: "#d7ebe8",
+        // Warm Earth & Terracotta palette
+        oat: {
+          DEFAULT: "#FBF9F6",
+          deep: "#F3EDE5",
+          dark: "#E9E0D4",
         },
-        signal: {
-          DEFAULT: "#b45d22",
-          soft: "#f4e4cf",
+        card: "#FFFFFF",
+        terra: {
+          DEFAULT: "#D26941",
+          deep: "#B5502D",
+          soft: "#F6D8C4",
+        },
+        peach: {
+          DEFAULT: "#FADCBF",
+          light: "#FCEDDD",
+        },
+        espresso: {
+          DEFAULT: "#2D2422",
+          raised: "#3B302B",
+        },
+        taupe: {
+          DEFAULT: "#7A6F6C",
+          light: "#A69B96",
+          dark: "#5C534F",
+        },
+        crimson: {
+          DEFAULT: "#A73C3C",
+          wash: "#F6E5E2",
+        },
+        sage: {
+          DEFAULT: "#5F7F62",
+          wash: "#E9EFE7",
+        },
+        // Back-compat aliases so any straggler class stays on-palette.
+        paper: {
+          DEFAULT: "#FBF9F6",
+          raised: "#FFFFFF",
+          deep: "#F3EDE5",
         },
         ink: {
-          strong: "#172030",
-          body: "#3e495c",
-          muted: "#6d7788",
+          strong: "#2D2422",
+          body: "#4A403C",
+          muted: "#7A6F6C",
+          faint: "#A69B96",
+        },
+        pine: {
+          DEFAULT: "#D26941",
+          deep: "#B5502D",
+          wash: "#FCEDDD",
+        },
+        clay: {
+          DEFAULT: "#B5502D",
+          wash: "#FADCBF",
+        },
+        night: {
+          DEFAULT: "#2D2422",
+          raised: "#3B302B",
+        },
+        brand: {
+          DEFAULT: "#D26941",
+          deep: "#B5502D",
+          soft: "#FADCBF",
         },
         canvas: {
-          DEFAULT: "#f6f4ee",
-          muted: "#ece8dd",
+          DEFAULT: "#FBF9F6",
+          muted: "#F3EDE5",
         },
       },
+      borderColor: {
+        line: "rgba(45, 36, 34, 0.12)",
+        "line-faint": "rgba(45, 36, 34, 0.07)",
+      },
+      borderRadius: {
+        card: "16px",
+        el: "12px",
+      },
+      boxShadow: {
+        card: "0 2px 6px rgba(45, 36, 34, 0.04), 0 18px 44px -24px rgba(45, 36, 34, 0.18)",
+        lift: "0 24px 60px -28px rgba(45, 36, 34, 0.28)",
+      },
       keyframes: {
-        drift: {
-          "0%, 100%": { transform: "translate3d(0, 0, 0)" },
-          "50%": { transform: "translate3d(0, -8px, 0)" },
+        "fade-up": {
+          from: { opacity: "0", transform: "translateY(12px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
         },
-        "pulse-ring": {
-          "0%": { boxShadow: "0 0 0 0 rgba(14, 107, 100, 0.28)" },
-          "70%": { boxShadow: "0 0 0 12px rgba(14, 107, 100, 0)" },
-          "100%": { boxShadow: "0 0 0 0 rgba(14, 107, 100, 0)" },
+        "mic-pulse": {
+          "0%": { boxShadow: "0 0 0 0 rgba(210, 105, 65, 0.35)" },
+          "70%": { boxShadow: "0 0 0 16px rgba(210, 105, 65, 0)" },
+          "100%": { boxShadow: "0 0 0 0 rgba(210, 105, 65, 0)" },
         },
       },
       animation: {
-        drift: "drift 5s ease-in-out infinite",
-        "pulse-ring": "pulse-ring 2s infinite",
-      },
-      boxShadow: {
-        soft: "0 24px 80px -40px rgba(17, 28, 46, 0.25)",
-        panel: "0 20px 40px -30px rgba(17, 28, 46, 0.35)",
-      },
-      backgroundImage: {
-        mesh: "radial-gradient(at 20% 20%, rgba(215,235,232,.7) 0px, transparent 50%), radial-gradient(at 80% 0%, rgba(244,228,207,.72) 0px, transparent 50%), radial-gradient(at 20% 90%, rgba(224,234,245,.62) 0px, transparent 60%)",
+        "fade-up": "fade-up 480ms ease both",
+        "mic-pulse": "mic-pulse 2s ease-out infinite",
       },
     },
   },

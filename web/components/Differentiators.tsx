@@ -38,51 +38,51 @@ const principles = [
 
 export default function Differentiators() {
   return (
-    <section id="differentiators" className="py-20 sm:py-24">
-      <div className="section-shell">
-        <div className="surface-dark overflow-hidden">
+    <section id="differentiators" className="py-20 sm:py-28">
+      <div className="shell">
+        <div className="panel-night overflow-hidden rounded-card">
           <div className="grid gap-0 lg:grid-cols-[0.9fr_1.1fr]">
             <motion.div
-              initial={{ opacity: 0, x: -22 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
-              transition={{ duration: 0.48 }}
-              className="p-6 text-white sm:p-8 lg:p-10"
+              transition={{ duration: 0.45 }}
+              className="p-8 text-peach-light sm:p-10 lg:p-12"
             >
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-black uppercase tracking-[0.14em] text-emerald-200">
-                Product stance
-              </span>
-              <h2 className="mt-5 max-w-xl text-4xl leading-tight text-white sm:text-5xl">
-                Trust comes from showing the boundary, not hiding it.
+              <p className="eyebrow text-peach">Our product stance</p>
+              <h2 className="mt-5 max-w-xl text-[2rem] leading-[1.12] text-[#FFF8F2] sm:text-[2.5rem]">
+                Trust comes from <em className="text-peach">showing the boundary</em>, not hiding it.
               </h2>
-              <p className="mt-5 max-w-lg text-[15px] leading-7 text-slate-300">
+              <p className="mt-5 max-w-lg text-[15px] leading-7 text-[#CFC2BA]">
                 Vaakya should feel modern, but never overconfident. The UI makes data capture, uncertainty,
-                and clinician review visible in the same place where the user chats.
+                and clinician review visible in the same place where you chat.
               </p>
-              <a href="/explore" className="mt-7 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-black text-slate-950 transition hover:bg-emerald-50">
+              <a
+                href="/explore"
+                className="mt-8 inline-flex h-12 items-center gap-2 rounded-el bg-peach px-6 text-sm font-bold text-espresso transition hover:bg-peach-light"
+              >
                 Try the assistant
                 <ArrowRight size={15} />
               </a>
             </motion.div>
 
-            <div className="grid border-t border-white/10 sm:grid-cols-2 lg:border-l lg:border-t-0">
-              {principles.map((item, index) => {
-                const Icon = item.icon
-                return (
-                  <motion.article
-                    key={item.title}
-                    initial={{ opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: "-80px" }}
-                    transition={{ duration: 0.35, delay: index * 0.04 }}
-                    className="border-b border-white/10 p-5 sm:p-6"
-                  >
-                    <Icon size={19} className="text-emerald-300" />
-                    <h3 className="mt-5 text-xl text-white">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-400">{item.copy}</p>
-                  </motion.article>
-                )
-              })}
+            <div className="grid gap-px bg-[rgba(255,248,242,0.08)] sm:grid-cols-2">
+              {principles.map((item, index) => (
+                <motion.article
+                  key={item.title}
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-80px" }}
+                  transition={{ duration: 0.3, delay: index * 0.04 }}
+                  className="bg-espresso p-6 sm:p-7"
+                >
+                  <item.icon size={20} className="text-peach" />
+                  <h3 className="mt-4 text-lg font-semibold text-[#FFF8F2]" style={{ fontFamily: "var(--font-sans)" }}>
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-[#B4A79F]">{item.copy}</p>
+                </motion.article>
+              ))}
             </div>
           </div>
         </div>
