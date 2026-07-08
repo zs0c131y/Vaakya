@@ -567,13 +567,14 @@ export default function SysaPage() {
         <div className="hidden lg:mt-auto lg:block">
           <SidebarFooter>
             <SidebarItem
+              outlined
               icon={RefreshCw}
               iconNode={<RefreshCw size={17} className={refreshing ? "animate-spin" : ""} />}
               label={refreshing ? "Refreshing..." : "Refresh"}
               onClick={() => refreshData()}
               disabled={refreshing}
             />
-            <SidebarItem icon={LogOut} label="Sign out" tone="danger" onClick={signOut} />
+            <SidebarItem outlined icon={LogOut} label="Sign out" tone="danger" onClick={signOut} />
           </SidebarFooter>
         </div>
 
@@ -695,8 +696,8 @@ export default function SysaPage() {
                 </div>
 
                 <div className="overflow-x-auto">
-                  <div className="min-w-full lg:min-w-[980px] xl:min-w-full">
-                    <div className="hidden grid-cols-[minmax(320px,1fr)_160px_120px_140px_190px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
+                  <div className="min-w-full">
+                    <div className="hidden grid-cols-[minmax(200px,1fr)_148px_96px_108px_168px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
                       <span>Account</span>
                       <span>Role</span>
                       <span>Status</span>
@@ -713,7 +714,7 @@ export default function SysaPage() {
                         </div>
                       ) : (
                         filteredUsers.map((user) => (
-                          <div key={user._id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 lg:grid-cols-[minmax(320px,1fr)_160px_120px_140px_190px] lg:items-center lg:gap-3">
+                          <div key={user._id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 lg:grid-cols-[minmax(200px,1fr)_148px_96px_108px_168px] lg:items-center lg:gap-3">
                             <div className="flex min-w-0 items-center gap-3">
                               <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-extrabold ${roleAvatarClass(user.role)}`}>
                                 {initials(user.name)}

@@ -216,7 +216,7 @@ export function SidebarFade({ className = "", children }: { className?: string; 
 
 export function SidebarFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center gap-2 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-1 lg:border-t lg:border-[rgba(255,248,242,0.12)] lg:pt-3">
+    <div className="flex items-center gap-2 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-2 lg:border-t lg:border-[rgba(255,248,242,0.12)] lg:pt-4">
       {children}
     </div>
   )
@@ -229,6 +229,12 @@ type SidebarItemProps = {
   badge?: number
   /** `accent` paints the pill in terracotta — for the one primary action per sidebar. */
   tone?: "default" | "accent" | "danger"
+  /**
+   * Draw the pill as an outlined button rather than a bare nav row. Use for the
+   * footer *actions* (refresh, sign out) so they don't read as navigation. The
+   * border rides the pill, so it shrinks to a bordered square in the rail.
+   */
+  outlined?: boolean
   href?: string
   onClick?: () => void
   disabled?: boolean
@@ -242,6 +248,7 @@ export function SidebarItem({
   active = false,
   badge,
   tone = "default",
+  outlined = false,
   href,
   onClick,
   disabled,
@@ -249,14 +256,21 @@ export function SidebarItem({
 }: SidebarItemProps) {
   const { collapsed } = useContext(SidebarContext)
 
+  const outlineTone =
+    tone === "danger"
+      ? "border border-[rgba(255,248,242,0.2)] group-hover:border-crimson group-hover:bg-crimson/20"
+      : "border border-[rgba(255,248,242,0.2)] group-hover:border-[rgba(255,248,242,0.45)] group-hover:bg-[rgba(255,248,242,0.06)]"
+
   const pillTone =
     tone === "accent"
       ? "bg-terra shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)] group-hover:bg-terra-deep"
       : active
         ? "bg-terra shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)]"
-        : tone === "danger"
-          ? "group-hover:bg-crimson/25"
-          : "group-hover:bg-[rgba(255,248,242,0.07)]"
+        : outlined
+          ? outlineTone
+          : tone === "danger"
+            ? "group-hover:bg-crimson/25"
+            : "group-hover:bg-[rgba(255,248,242,0.07)]"
 
   const textTone =
     tone === "accent" || active

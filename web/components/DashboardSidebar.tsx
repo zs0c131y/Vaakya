@@ -97,7 +97,7 @@ export default function DashboardSidebar({ active, userName }: { active: string;
               <span className="block text-[11px] text-[#A99B92]">Reviewer</span>
             </SidebarFade>
           </div>
-          <SidebarItem icon={LogOut} label="Sign out" tone="danger" onClick={logout} />
+          <SidebarItem outlined icon={LogOut} label="Sign out" tone="danger" onClick={logout} />
         </SidebarFooter>
       </div>
 
