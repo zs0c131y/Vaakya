@@ -61,18 +61,20 @@ export default async function DashboardPage({
   const viewFilter = showReviewed
     ? { ...notDeleted, "clinicianLabels.labeledAt": { $exists: true } }
     : notDeleted
-  const transcripts = await db
-    .collection<TranscriptDoc>("chat_transcripts")
-    .find(viewFilter)
-    .sort({ updatedAt: -1 })
-    .limit(20)
-    .toArray()
-  const totalTranscripts = await db.collection("chat_transcripts").countDocuments(notDeleted)
-  const labeledCount = await db
-    .collection("chat_transcripts")
-    .countDocuments({ ...notDeleted, "clinicianLabels.labeledAt": { $exists: true } })
-  const activeShares = await db.collection("chat_shares").countDocuments({ revokedAt: null })
-  const openResetRequests = await db.collection("password_reset_requests").countDocuments({ status: "open" })
+  const transcriptsCollection = db.collection<TranscriptDoc>("chat_transcripts")
+  const [
+    transcripts,
+    totalTranscripts,
+    labeledCount,
+    activeShares,
+    openResetRequests,
+  ] = await Promise.all([
+    transcriptsCollection.find(viewFilter).sort({ updatedAt: -1 }).limit(20).toArray(),
+    transcriptsCollection.countDocuments(notDeleted),
+    transcriptsCollection.countDocuments({ ...notDeleted, "clinicianLabels.labeledAt": { $exists: true } }),
+    db.collection("chat_shares").countDocuments({ revokedAt: null }),
+    db.collection("password_reset_requests").countDocuments({ status: "open" }),
+  ])
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">

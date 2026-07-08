@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "powershell -ExecutionPolicy Bypass -File ./scripts/start-dev.ps1",
+    "dev:fast": "powershell -ExecutionPolicy Bypass -File ./scripts/start-dev.ps1 -SkipClean",
+    "dev:logged": "powershell -ExecutionPolicy Bypass -File ./scripts/start-dev.ps1 -Logged",
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --max-warnings=0"

@@ -80,6 +80,31 @@ Research & prototype development phase.
 
 ---
 
+## 📁 Project Layout
+
+- `web/` - Next.js application for the public site, screening chat, reviewer dashboard, and administration tools.
+- `web/app/` - App routes and API endpoints.
+- `web/components/` - Shared React components.
+- `web/lib/` - Server and client utilities.
+- `web/scripts/` - Local development helpers.
+- `data/` - Local research datasets and generated records. This folder is ignored by git.
+- `web/logs/` - Local development logs. This folder is ignored by git.
+
+To run the web app locally, use:
+
+```bash
+cd web
+npm run dev
+```
+
+The dev script keeps reloads stable by stopping duplicate local Next.js servers, binding to `127.0.0.1:3000`, and clearing stale `.next` dev output before startup.
+
+For faster restarts without clearing `.next`, use `npm run dev:fast`.
+
+For file-based logs, use `npm run dev:logged`; output is written to ignored files under `web/logs/`.
+
+---
+
 ## 🤝 Collaboration
 
 We welcome collaboration with:

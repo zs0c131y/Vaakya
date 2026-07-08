@@ -60,8 +60,12 @@ DomainEvidence is:
 Rules:
 - Extract only what the caregiver actually said or what can be directly inferred from the conversation.
 - Do not diagnose autism.
+- Detect the caregiver's language or languages used in the encounter. If the caregiver switches languages, record that naturally in encounter.language, for example "Hindi and English" or "code-switched Kannada and English".
+- Do not treat caregiver multilingual speech, child multilingual exposure, or code-switching as a developmental concern by itself.
 - If age is unknown, keep age_relevance as "unknown" unless the statement is age-independent, such as regression or safety risk.
 - Keep caregiver_quotes short and copy only relevant phrases.
+- Every caregiver_quote must directly support the specific indicators in that same domain. Do not attach a generic question, diagnosis guess, greeting, or unrelated line as evidence.
+- For figurative-language or literal-interpretation concerns, only mark an indicator when the caregiver clearly describes the misunderstood phrase and the literal interpretation. Use the phrase or literal interpretation as the quote, not an unrelated question such as "am I autistic?".
 - Use missing_information for data that would materially improve screening confidence.
 - Only mark language_regression or skill_regression true when the caregiver clearly says the child lost a previously present word, language ability, social behavior, daily skill, or play skill. A recent change, new concern, or behavior that started a few months ago is NOT regression by itself.
 - This output will later become weak labels for a classifier, so prefer precise, conservative labels over dramatic labels.`

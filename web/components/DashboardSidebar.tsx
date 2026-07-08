@@ -11,14 +11,14 @@ const navItems = [
 
 export default function DashboardSidebar({ active, userName }: { active: string; userName: string }) {
   return (
-    <aside className="flex flex-row items-center justify-between gap-3 bg-espresso px-4 py-3 text-peach-light lg:sticky lg:top-0 lg:h-[100dvh] lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:px-4 lg:py-6">
-      <Link href="/" className="flex items-center gap-2.5 lg:mb-8 lg:px-2">
+    <aside className="flex flex-row items-center justify-between gap-3 border-b border-[rgba(255,248,242,0.08)] bg-espresso px-4 py-3 text-peach-light lg:sticky lg:top-0 lg:h-[100dvh] lg:w-[232px] lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:border-b-0 lg:border-r lg:px-3 lg:py-5">
+      <Link href="/" className="flex items-center gap-2.5 lg:mb-7 lg:px-2">
         <span className="grid h-9 w-9 place-items-center rounded-el bg-terra font-display text-base font-semibold text-[#FFF8F2]">
           V
         </span>
         <span className="leading-tight">
           <span className="block font-display text-lg leading-none text-[#FFF8F2]">Vaakya</span>
-          <span className="mt-0.5 hidden text-[10px] font-bold uppercase tracking-[0.14em] text-[#8D7F77] lg:block">
+          <span className="mt-0.5 hidden text-[10px] font-bold uppercase text-[#A99B92] lg:block">
             Clinician workspace
           </span>
         </span>
@@ -33,8 +33,8 @@ export default function DashboardSidebar({ active, userName }: { active: string;
               href={item.href}
               className={`flex items-center gap-3 rounded-el px-3 py-2.5 text-sm font-bold transition ${
                 isActive
-                  ? "bg-terra text-[#FFF8F2] shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)]"
-                  : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.07)] hover:text-[#FFF8F2]"
+                  ? "bg-[#FFF8F2] text-espresso"
+                  : "text-[#D8CCC5] hover:bg-[rgba(255,248,242,0.08)] hover:text-[#FFF8F2]"
               }`}
             >
               <item.icon size={17} />
@@ -75,7 +75,7 @@ export default function DashboardSidebar({ active, userName }: { active: string;
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold text-[#FFF8F2]">{userName}</span>
-            <span className="block text-[11px] text-[#8D7F77]">Reviewer</span>
+            <span className="block text-[11px] text-[#A99B92]">Reviewer</span>
           </span>
         </div>
         <LogoutButton className="flex h-10 w-full items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-4 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2]" />

@@ -112,6 +112,46 @@ const AGE_RELEVANCE_RANK: Record<DomainEvidence["age_relevance"], number> = {
   atypical: 4,
 }
 
+const QUOTE_STOPWORDS = new Set([
+  "a",
+  "an",
+  "and",
+  "are",
+  "as",
+  "at",
+  "be",
+  "but",
+  "by",
+  "can",
+  "for",
+  "from",
+  "has",
+  "have",
+  "he",
+  "her",
+  "him",
+  "his",
+  "i",
+  "in",
+  "is",
+  "it",
+  "my",
+  "of",
+  "or",
+  "our",
+  "she",
+  "that",
+  "the",
+  "their",
+  "they",
+  "this",
+  "to",
+  "was",
+  "we",
+  "with",
+  "you",
+])
+
 export function emptyDomainEvidence(): DomainEvidence {
   return {
     present: false,
@@ -120,6 +160,35 @@ export function emptyDomainEvidence(): DomainEvidence {
     caregiver_quotes: [],
     age_relevance: "unknown",
     notes: "",
+  }
+}
+
+function contentTokens(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .map((token) => token.trim())
+    .filter((token) => token.length > 2 && !QUOTE_STOPWORDS.has(token))
+}
+
+export function quoteSupportsDomainEvidence(quote: string, evidence: Pick<DomainEvidence, "indicators" | "notes">) {
+  const quoteTokens = contentTokens(quote)
+  if (quoteTokens.length === 0) return false
+
+  const evidenceText = [...evidence.indicators, evidence.notes].join(" ")
+  const evidenceTokens = new Set(contentTokens(evidenceText))
+  if (evidenceTokens.size === 0) return true
+
+  const overlap = quoteTokens.filter((token) => evidenceTokens.has(token)).length
+  return overlap >= Math.min(2, quoteTokens.length)
+}
+
+function sanitizeDomainEvidenceQuotes(value: DomainEvidence): DomainEvidence {
+  const caregiverQuotes = value.caregiver_quotes.filter((quote) => quoteSupportsDomainEvidence(quote, value))
+  return {
+    ...value,
+    caregiver_quotes: caregiverQuotes,
   }
 }
 
@@ -136,6 +205,7 @@ export function normalizeExtraction(raw: Partial<LlamaScreeningExtraction>): Lla
       if (!["none", "mild", "moderate", "strong"].includes(acc[domain].strength)) {
         acc[domain].strength = acc[domain].present ? "mild" : "none"
       }
+      acc[domain] = sanitizeDomainEvidenceQuotes(acc[domain])
       return acc
     },
     {} as Record<ScreeningDomain, DomainEvidence>,

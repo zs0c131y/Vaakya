@@ -35,8 +35,7 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Password could not be changed.")
-      router.push(data.redirectTo || "/dashboard")
-      router.refresh()
+      router.replace(data.redirectTo || "/dashboard")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Password could not be changed.")
     } finally {
@@ -51,8 +50,7 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
       const res = await fetch("/api/auth/change-password", { method: "DELETE" })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Password change prompt could not be dismissed.")
-      router.push(data.redirectTo || "/dashboard")
-      router.refresh()
+      router.replace(data.redirectTo || "/dashboard")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Password change prompt could not be dismissed.")
     } finally {

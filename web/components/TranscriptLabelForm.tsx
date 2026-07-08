@@ -85,33 +85,33 @@ export default function TranscriptLabelForm({ transcriptId, initialLabels }: { t
   )
 
   return (
-    <form onSubmit={submit} className="overflow-hidden rounded-card border border-line-faint bg-card shadow-lift">
+    <form onSubmit={submit} className="overflow-hidden rounded-card border border-line-faint bg-card shadow-card">
       <button
         type="button"
         onClick={() => setExpanded((value) => !value)}
-        className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:bg-oat"
+        className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition hover:bg-oat"
         aria-expanded={expanded}
       >
         <span className="flex min-w-0 items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-peach text-terra-deep">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-peach-light text-terra-deep">
             <ClipboardCheck size={17} />
           </span>
           <span className="min-w-0">
-            <span className="block text-sm font-extrabold text-espresso">Ground-truth labeler</span>
+            <span className="block text-sm font-extrabold text-espresso">Clinician label</span>
             <span className="block truncate text-xs font-semibold text-taupe">{statusText}</span>
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-3">
           {!expanded && (
-            <span className="hidden text-xs font-bold text-terra-deep sm:inline">Open to label this record</span>
+            <span className="hidden text-xs font-bold text-terra-deep sm:inline">Add label</span>
           )}
-          {expanded ? <ChevronDown size={18} className="text-taupe" /> : <ChevronUp size={18} className="text-taupe" />}
+          {expanded ? <ChevronUp size={18} className="text-taupe" /> : <ChevronDown size={18} className="text-taupe" />}
         </span>
       </button>
 
       {expanded && (
         <>
-          <div className="grid gap-4 border-t border-line-faint p-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 border-t border-line-faint p-4 sm:grid-cols-2 xl:grid-cols-1">
             <label className="block">
               <span className="field-label">Confirmed ASD</span>
               <Select value={confirmedAsd} onChange={setConfirmedAsd} options={TRI_STATE_OPTIONS} className="mt-2" />
@@ -135,24 +135,24 @@ export default function TranscriptLabelForm({ transcriptId, initialLabels }: { t
                 />
               </span>
             </label>
-            <label className="block sm:col-span-2 lg:col-span-4">
+            <label className="block sm:col-span-2 xl:col-span-1">
               <span className="field-label">Clinical notes</span>
               <textarea
                 value={notes}
                 onChange={(event) => setNotes(event.target.value)}
-                rows={2}
+                rows={3}
                 placeholder="Optional context for this assessment."
                 className="mt-2 w-full resize-none rounded-el border-[1.5px] border-line bg-card px-4 py-3 text-sm text-espresso outline-none transition focus:border-terra"
               />
             </label>
           </div>
 
-          <div className="flex items-center justify-end gap-3 border-t border-line-faint bg-oat px-5 py-3.5">
+          <div className="flex items-center justify-end gap-3 border-t border-line-faint bg-oat px-4 py-3">
             <button type="button" onClick={() => setExpanded(false)} className="btn-secondary h-10">
               Close
             </button>
             <button type="submit" disabled={saving} className="btn-primary h-10 px-6">
-              {saving ? "Saving..." : "Save & label record"}
+              {saving ? "Saving..." : "Save label"}
             </button>
           </div>
         </>

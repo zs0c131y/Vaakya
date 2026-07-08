@@ -19,7 +19,6 @@ export async function POST(req: Request) {
     groqForm.append('file', file)
     groqForm.append('model', 'whisper-large-v3-turbo')
     groqForm.append('response_format', 'json')
-    groqForm.append('language', 'en')
 
     const response = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
       method: 'POST',

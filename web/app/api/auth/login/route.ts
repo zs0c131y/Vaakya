@@ -18,7 +18,10 @@ export async function POST(req: Request) {
       return Response.json({ error: "Invalid email or password." }, { status: 401 })
     }
 
-    await users.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date(), updatedAt: new Date() } })
+    const now = new Date()
+    users
+      .updateOne({ _id: user._id }, { $set: { lastLoginAt: now, updatedAt: now } })
+      .catch((error) => console.error("Last sign-in update failed:", formatMongoError(error)))
     await createUserSession(user)
     return Response.json({
       ok: true,

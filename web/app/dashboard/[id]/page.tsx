@@ -1,12 +1,13 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { AlertTriangle, ArrowLeft, Bot, HelpCircle, User } from "lucide-react"
+import { AlertTriangle, ArrowLeft, Bot, CalendarClock, ClipboardCheck, HelpCircle, MessageSquareText, User } from "lucide-react"
+import BalancedReviewColumns from "@/components/BalancedReviewColumns"
 import DashboardSidebar from "@/components/DashboardSidebar"
 import DownloadTranscriptButton from "@/components/DownloadTranscriptButton"
 import TranscriptLabelForm, { type ClinicianLabels } from "@/components/TranscriptLabelForm"
 import { requireCurrentUser } from "@/lib/auth"
 import { getVaakyaDb } from "@/lib/mongodb"
-import type { ScreeningAnalysis, ScreeningDomain } from "@/lib/screening"
+import { quoteSupportsDomainEvidence, type ScreeningAnalysis, type ScreeningDomain } from "@/lib/screening"
 import { recommendationLabel, scoreBreakdown } from "@/lib/transcript"
 
 export const dynamic = "force-dynamic"
@@ -56,6 +57,11 @@ function strengthBadge(strength: string) {
   return "stamp"
 }
 
+function hasMeaningfulText(value: string) {
+  const normalized = value.trim().toLowerCase()
+  return Boolean(normalized) && !normalized.includes("no information") && !normalized.includes("no relevant information")
+}
+
 export default async function TranscriptDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { user } = await requireCurrentUser()
   const { id: rawId } = await params
@@ -81,46 +87,81 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
       screening: message.screening || null,
     })),
   }
+  const caregiverTurns = messages.filter((message) => message.role === "user").length
+  const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
       <DashboardSidebar active="queue" userName={user.name} />
 
-      <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 lg:px-10">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-            <Link href="/dashboard" className="link-quiet inline-flex items-center gap-2 no-underline">
+      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-7">
+        <div className="mx-auto max-w-[1520px]">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <Link href="/dashboard" className="btn-secondary h-10 rounded-full px-4">
               <ArrowLeft size={14} />
-              <span className="underline decoration-[var(--line)] underline-offset-4">Back to queue</span>
+              Back to queue
             </Link>
             <DownloadTranscriptButton transcript={downloadableTranscript} />
           </div>
 
-          <div className="mb-8">
-            <p className="eyebrow">Session record</p>
-            <h1 className="mt-3 font-display text-[1.8rem] leading-tight sm:text-[2.2rem]">
-              {transcript.title || "Untitled screening"}
-            </h1>
-            <p className="mt-2 text-xs font-semibold text-taupe">
-              Captured {formatDate(transcript.createdAt)} · Updated {formatDate(transcript.updatedAt)}
-            </p>
+          <div className="mb-5 rounded-card border border-line-faint bg-card px-5 py-5 shadow-card sm:px-6">
+            <div className="flex flex-col gap-5 2xl:flex-row 2xl:items-end 2xl:justify-between">
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase text-terra">Session record</p>
+                <h1 className="mt-2 font-display text-[1.9rem] leading-tight sm:text-[2.35rem]">
+                  {transcript.title || "Untitled screening"}
+                </h1>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-taupe">
+                  Review the caregiver narrative, triage signals, and clinician label in one place.
+                </p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-3 2xl:w-[560px]">
+                <div className="rounded-el border border-line-faint bg-oat px-4 py-3">
+                  <p className="flex items-center gap-2 text-[11px] font-bold uppercase text-taupe">
+                    <CalendarClock size={13} />
+                    Updated
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-espresso">{formatDate(transcript.updatedAt)}</p>
+                </div>
+                <div className="rounded-el border border-line-faint bg-oat px-4 py-3">
+                  <p className="flex items-center gap-2 text-[11px] font-bold uppercase text-taupe">
+                    <MessageSquareText size={13} />
+                    Caregiver turns
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-espresso">{caregiverTurns}</p>
+                </div>
+                <div className="rounded-el border border-line-faint bg-oat px-4 py-3">
+                  <p className="flex items-center gap-2 text-[11px] font-bold uppercase text-taupe">
+                    <ClipboardCheck size={13} />
+                    Review status
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-espresso">{reviewed ? "Labeled" : "Needs label"}</p>
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(380px,0.9fr)]">
-            {/* Left: the narrative */}
-            <section className="panel overflow-hidden" aria-label="Conversation transcript">
-              <div className="border-b border-line-faint px-5 py-4">
-                <h2 className="text-base font-extrabold text-espresso">The narrative</h2>
-                <p className="mt-0.5 text-xs text-taupe">Raw caregiver conversation, in order.</p>
+          <BalancedReviewColumns
+            conversation={
+            <section
+              className="panel flex h-full flex-col overflow-hidden"
+              aria-label="Conversation transcript"
+            >
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line-faint px-5 py-4">
+                <div>
+                  <h2 className="font-sans text-base font-extrabold text-espresso">Conversation</h2>
+                  <p className="mt-0.5 text-xs text-taupe">Caregiver and assistant messages in order.</p>
+                </div>
+                <span className="stamp">{messages.length} messages</span>
               </div>
-              <div className="max-h-[70dvh] space-y-5 overflow-y-auto p-5">
+              <div data-review-conversation-body className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
                 {messages.length === 0 ? (
                   <p className="py-8 text-center text-sm text-taupe">This transcript has no messages.</p>
                 ) : (
                   messages.map((message, index) => {
                     const isCaregiver = message.role === "user"
                     return (
-                      <div key={message.id || index} className={`flex gap-3 ${isCaregiver ? "" : "flex-row-reverse"}`}>
+                      <div key={message.id || index} className={`flex gap-3 ${isCaregiver ? "flex-row-reverse" : ""}`}>
                         <span
                           className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${
                             isCaregiver ? "bg-oat-deep text-taupe-dark" : "bg-peach text-terra-deep"
@@ -129,13 +170,13 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                           {isCaregiver ? <User size={15} /> : <Bot size={15} />}
                         </span>
                         <div
-                          className={`max-w-[85%] rounded-card px-4 py-3 ${
+                          className={`max-w-[min(880px,88%)] rounded-el px-4 py-3 ${
                             isCaregiver
-                              ? "rounded-tl-md border-[1.5px] border-terra/30 bg-oat"
-                              : "rounded-tr-md bg-peach-light"
+                              ? "rounded-tr-sm border border-line bg-card"
+                              : "rounded-tl-sm border border-terra/15 bg-peach-light"
                           }`}
                         >
-                          <p className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">
+                          <p className="text-[11px] font-bold uppercase text-taupe-light">
                             {isCaregiver ? "Caregiver" : "Vaakya"}
                           </p>
                           <p className="prose-sm mt-1 whitespace-pre-wrap">{message.content}</p>
@@ -146,11 +187,14 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                 )}
               </div>
             </section>
-
-            {/* Right: the evidence */}
-            <section className="space-y-5" aria-label="Structured evidence">
+            }
+            evidence={
+            <section
+              className="space-y-4"
+              aria-label="Structured evidence"
+            >
               {triggeredRedFlags.length > 0 && (
-                <div className="rounded-card border border-crimson/30 bg-crimson-wash p-5">
+                <div className="rounded-card border border-crimson/30 bg-crimson-wash p-4">
                   <p className="flex items-center gap-2 text-sm font-extrabold text-crimson">
                     <AlertTriangle size={16} />
                     Red flags detected
@@ -166,11 +210,11 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
               )}
 
               {score ? (
-                <div className="panel p-5">
+                <div className="panel p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <p className="text-xs font-bold text-taupe">AI recommendation</p>
-                      <p className="mt-1 font-display text-xl font-semibold text-espresso">
+                      <p className="mt-1 font-sans text-xl font-extrabold text-espresso">
                         {recommendationLabel(score.recommendation)}
                       </p>
                     </div>
@@ -186,7 +230,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                     <p className="mt-3 text-sm leading-6 text-taupe-dark">{score.recommendation_reason}</p>
                   )}
                   {latestScreening && (
-                    <div className="mt-4 rounded-el bg-oat p-4">
+                    <div className="mt-4 rounded-el bg-oat p-3">
                       <p className="text-xs font-extrabold text-espresso">Why this status</p>
                       <ul className="mt-2 space-y-1 text-xs leading-5 text-taupe-dark">
                         {scoreBreakdown(latestScreening).map((item) => (
@@ -202,18 +246,37 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                 </div>
               )}
 
+              <TranscriptLabelForm
+                transcriptId={transcript._id}
+                initialLabels={
+                  transcript.clinicianLabels
+                    ? {
+                        ...transcript.clinicianLabels,
+                        labeledAt: transcript.clinicianLabels.labeledAt
+                          ? new Date(transcript.clinicianLabels.labeledAt).toISOString()
+                          : undefined,
+                      }
+                    : null
+                }
+              />
+
               {extraction && (
                 <div className="panel overflow-hidden">
                   <div className="border-b border-line-faint px-5 py-4">
-                    <h2 className="text-base font-extrabold text-espresso">Clinical domains</h2>
+                    <h2 className="font-sans text-base font-extrabold text-espresso">Clinical domains</h2>
                     <p className="mt-0.5 text-xs text-taupe">
-                      Extracted evidence, with the caregiver&apos;s own words preserved.
+                      Extracted evidence with caregiver wording preserved.
                     </p>
                   </div>
                   <div className="divide-y divide-[var(--line-faint)]">
                     {(Object.keys(DOMAIN_LABELS) as ScreeningDomain[]).map((domain) => {
                       const evidence = extraction.domains[domain]
                       if (!evidence) return null
+                      const indicators = evidence.indicators.filter(hasMeaningfulText)
+                      const quotes = evidence.caregiver_quotes
+                        .filter(hasMeaningfulText)
+                        .filter((quote) => quoteSupportsDomainEvidence(quote, evidence))
+                      const notes = evidence.notes && hasMeaningfulText(evidence.notes) ? evidence.notes : ""
                       return (
                         <div key={domain} className="px-5 py-4">
                           <div className="flex items-center justify-between gap-3">
@@ -222,22 +285,25 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                               {evidence.present ? evidence.strength : "none"}
                             </span>
                           </div>
-                          {evidence.indicators.length > 0 && (
+                          {!evidence.present && indicators.length === 0 && quotes.length === 0 && !notes && (
+                            <p className="mt-2 text-[13px] leading-5 text-taupe">No relevant evidence captured.</p>
+                          )}
+                          {indicators.length > 0 && (
                             <ul className="mt-2 space-y-1 text-[13px] leading-5 text-taupe-dark">
-                              {evidence.indicators.map((indicator) => (
+                              {indicators.map((indicator) => (
                                 <li key={indicator} className="ml-4 list-disc">
                                   {indicator}
                                 </li>
                               ))}
                             </ul>
                           )}
-                          {evidence.caregiver_quotes.length > 0 && (
+                          {quotes.length > 0 && (
                             <blockquote className="mt-2 border-l-2 border-peach pl-3 text-[13px] italic leading-5 text-taupe">
-                              &ldquo;{evidence.caregiver_quotes[0]}&rdquo;
+                              &ldquo;{quotes[0]}&rdquo;
                             </blockquote>
                           )}
-                          {evidence.notes && (
-                            <p className="mt-2 text-xs leading-5 text-taupe-light">{evidence.notes}</p>
+                          {notes && (
+                            <p className="mt-2 text-xs leading-5 text-taupe-light">{notes}</p>
                           )}
                         </div>
                       )
@@ -262,24 +328,9 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                 </div>
               )}
             </section>
-          </div>
+            }
+          />
 
-          {/* Anchored ground-truth labeler */}
-          <div className="sticky bottom-4 z-10 mt-8">
-            <TranscriptLabelForm
-              transcriptId={transcript._id}
-              initialLabels={
-                transcript.clinicianLabels
-                  ? {
-                      ...transcript.clinicianLabels,
-                      labeledAt: transcript.clinicianLabels.labeledAt
-                        ? new Date(transcript.clinicianLabels.labeledAt).toISOString()
-                        : undefined,
-                    }
-                  : null
-              }
-            />
-          </div>
         </div>
       </main>
     </div>

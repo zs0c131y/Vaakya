@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { FormEvent, useState } from "react"
+import { FormEvent, useEffect, useState } from "react"
 import { ArrowRight, LockKeyhole, Mail } from "lucide-react"
 import PasswordInput from "@/components/PasswordInput"
 
@@ -40,6 +40,11 @@ export default function LoginPage() {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
 
+  useEffect(() => {
+    router.prefetch("/dashboard")
+    router.prefetch("/change-password")
+  }, [router])
+
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError("")
@@ -52,8 +57,7 @@ export default function LoginPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Unable to sign in.")
-      router.push(data.redirectTo || "/dashboard")
-      router.refresh()
+      router.replace(data.redirectTo || "/dashboard")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in.")
     } finally {
@@ -150,7 +154,7 @@ export default function LoginPage() {
             {error && <p className="note-danger">{error}</p>}
 
             <button type="submit" disabled={loading} className="btn-primary h-[52px] w-full text-base">
-              {loading ? "Signing in..." : "Sign in"}
+              {loading ? "Opening workspace..." : "Sign in"}
               <ArrowRight size={16} />
             </button>
           </form>
