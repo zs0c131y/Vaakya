@@ -6,6 +6,7 @@ import DashboardSidebar from "@/components/DashboardSidebar"
 import DownloadTranscriptButton from "@/components/DownloadTranscriptButton"
 import TranscriptLabelForm, { type ClinicianLabels } from "@/components/TranscriptLabelForm"
 import { requireCurrentUser } from "@/lib/auth"
+import { deidentifiedSessionTitle, deidentifyText } from "@/lib/deidentify"
 import { getVaakyaDb } from "@/lib/mongodb"
 import { quoteSupportsDomainEvidence, type ScreeningAnalysis, type ScreeningDomain } from "@/lib/screening"
 import { recommendationLabel, scoreBreakdown } from "@/lib/transcript"
@@ -89,6 +90,12 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   }
   const caregiverTurns = messages.filter((message) => message.role === "user").length
   const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
+  const isResearcher = user.role === "researcher"
+  const canLabel = user.role === "clinician" || user.role === "admin"
+  const visibleTitle = isResearcher ? deidentifiedSessionTitle() : transcript.title || "Untitled screening"
+  const visibleMessages = isResearcher
+    ? messages.map((message) => ({ ...message, content: deidentifyText(message.content) }))
+    : messages
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
@@ -101,7 +108,18 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
               <ArrowLeft size={14} />
               Back to queue
             </Link>
-            <DownloadTranscriptButton transcript={downloadableTranscript} />
+            <DownloadTranscriptButton
+              deidentified={isResearcher}
+              transcript={{
+                ...downloadableTranscript,
+                title: visibleTitle,
+                messages: visibleMessages.map((message) => ({
+                  role: message.role,
+                  content: message.content,
+                  screening: message.screening || null,
+                })),
+              }}
+            />
           </div>
 
           <div className="mb-5 rounded-card border border-line-faint bg-card px-5 py-5 shadow-card sm:px-6">
@@ -109,10 +127,12 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase text-terra">Session record</p>
                 <h1 className="mt-2 font-display text-[1.9rem] leading-tight sm:text-[2.35rem]">
-                  {transcript.title || "Untitled screening"}
+                  {visibleTitle}
                 </h1>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-taupe">
-                  Review the caregiver narrative, triage signals, and clinician label in one place.
+                  {isResearcher
+                    ? "Review research-ready screening signals and label status without direct identifiers."
+                    : "Review the caregiver narrative, triage signals, and clinician label in one place."}
                 </p>
               </div>
               <div className="grid gap-2 sm:grid-cols-3 xl:w-[520px] 2xl:w-[560px]">
@@ -155,10 +175,10 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                 <span className="stamp">{messages.length} messages</span>
               </div>
               <div data-review-conversation-body className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-                {messages.length === 0 ? (
+                {visibleMessages.length === 0 ? (
                   <p className="py-8 text-center text-sm text-taupe">This transcript has no messages.</p>
                 ) : (
-                  messages.map((message, index) => {
+                  visibleMessages.map((message, index) => {
                     const isCaregiver = message.role === "user"
                     return (
                       <div key={message.id || index} className={`flex gap-3 ${isCaregiver ? "flex-row-reverse" : ""}`}>
@@ -227,14 +247,16 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                     </span>
                   </div>
                   {score.recommendation_reason && (
-                    <p className="mt-3 text-sm leading-6 text-taupe-dark">{score.recommendation_reason}</p>
+                    <p className="mt-3 text-sm leading-6 text-taupe-dark">
+                      {isResearcher ? deidentifyText(score.recommendation_reason) : score.recommendation_reason}
+                    </p>
                   )}
                   {latestScreening && (
                     <div className="mt-4 rounded-el bg-oat p-3">
                       <p className="text-xs font-extrabold text-espresso">Why this status</p>
                       <ul className="mt-2 space-y-1 text-xs leading-5 text-taupe-dark">
                         {scoreBreakdown(latestScreening).map((item) => (
-                          <li key={item}>{item}</li>
+                          <li key={item}>{isResearcher ? deidentifyText(item) : item}</li>
                         ))}
                       </ul>
                     </div>
@@ -246,19 +268,30 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                 </div>
               )}
 
-              <TranscriptLabelForm
-                transcriptId={transcript._id}
-                initialLabels={
-                  transcript.clinicianLabels
-                    ? {
-                        ...transcript.clinicianLabels,
-                        labeledAt: transcript.clinicianLabels.labeledAt
-                          ? new Date(transcript.clinicianLabels.labeledAt).toISOString()
-                          : undefined,
-                      }
-                    : null
-                }
-              />
+              {canLabel ? (
+                <TranscriptLabelForm
+                  transcriptId={transcript._id}
+                  initialLabels={
+                    transcript.clinicianLabels
+                      ? {
+                          ...transcript.clinicianLabels,
+                          labeledAt: transcript.clinicianLabels.labeledAt
+                            ? new Date(transcript.clinicianLabels.labeledAt).toISOString()
+                            : undefined,
+                        }
+                      : null
+                  }
+                />
+              ) : (
+                <div className="panel p-4">
+                  <p className="text-sm font-extrabold text-espresso">Clinician label</p>
+                  <p className="mt-1 text-sm leading-6 text-taupe">
+                    {transcript.clinicianLabels?.labeledAt
+                      ? `Labeled on ${formatDate(new Date(transcript.clinicianLabels.labeledAt))}.`
+                      : "Not yet labeled."}
+                  </p>
+                </div>
+              )}
 
               {extraction && (
                 <div className="panel overflow-hidden">
@@ -292,18 +325,20 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                             <ul className="mt-2 space-y-1 text-[13px] leading-5 text-taupe-dark">
                               {indicators.map((indicator) => (
                                 <li key={indicator} className="ml-4 list-disc">
-                                  {indicator}
+                              {isResearcher ? deidentifyText(indicator) : indicator}
                                 </li>
                               ))}
                             </ul>
                           )}
                           {quotes.length > 0 && (
                             <blockquote className="mt-2 border-l-2 border-peach pl-3 text-[13px] italic leading-5 text-taupe">
-                              &ldquo;{quotes[0]}&rdquo;
+                              &ldquo;{isResearcher ? deidentifyText(quotes[0]) : quotes[0]}&rdquo;
                             </blockquote>
                           )}
                           {notes && (
-                            <p className="mt-2 text-xs leading-5 text-taupe-light">{notes}</p>
+                            <p className="mt-2 text-xs leading-5 text-taupe-light">
+                              {isResearcher ? deidentifyText(notes) : notes}
+                            </p>
                           )}
                         </div>
                       )

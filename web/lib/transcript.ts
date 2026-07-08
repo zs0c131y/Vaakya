@@ -5,6 +5,7 @@ import {
   type ScreeningDomain,
   type ScreeningScore,
 } from "@/lib/screening"
+import { deidentifiedSessionTitle, deidentifyText } from "@/lib/deidentify"
 
 type TranscriptMessage = {
   role: "user" | "ai" | "assistant"
@@ -16,6 +17,10 @@ type TranscriptChat = {
   title?: string
   messages?: TranscriptMessage[]
   createdAt?: number | Date
+}
+
+type TranscriptOptions = {
+  deidentified?: boolean
 }
 
 const domainLabels: Record<ScreeningDomain, string> = {
@@ -103,10 +108,10 @@ export function scoreBreakdown(screening?: ScreeningAnalysis | null) {
   return lines
 }
 
-export function formatTranscriptHtml(chat: TranscriptChat) {
+export function formatTranscriptHtml(chat: TranscriptChat, options: TranscriptOptions = {}) {
   const messages = chat.messages || []
   const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening || null
-  const title = cleanText(chat.title) || "Vaakya transcript"
+  const title = options.deidentified ? deidentifiedSessionTitle() : cleanText(chat.title) || "Vaakya transcript"
   const created = formatDate(chat.createdAt)
   const status = latestScreening ? recommendationLabel(latestScreening.score.recommendation) : "Unscored"
   const score = latestScreening ? `${latestScreening.score.total_score}/${latestScreening.score.max_score}` : "Not available"
@@ -127,7 +132,7 @@ export function formatTranscriptHtml(chat: TranscriptChat) {
         <div class="avatar">${isCaregiver ? "C" : "V"}</div>
         <div class="bubble">
           <div class="speaker">${index + 1}. ${speaker}</div>
-          <div class="copy">${paragraphs(message.content)}</div>
+          <div class="copy">${paragraphs(options.deidentified ? deidentifyText(message.content) : message.content)}</div>
           ${screening}
         </div>
       </article>`
@@ -286,8 +291,8 @@ export function formatTranscriptHtml(chat: TranscriptChat) {
 </html>`
 }
 
-export function formatTranscript(chat: TranscriptChat) {
-  return formatTranscriptHtml(chat)
+export function formatTranscript(chat: TranscriptChat, options: TranscriptOptions = {}) {
+  return formatTranscriptHtml(chat, options)
 }
 
 export function safeTranscriptFileName(title?: string) {

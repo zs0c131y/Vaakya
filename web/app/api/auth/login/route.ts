@@ -13,9 +13,16 @@ export async function POST(req: Request) {
     }
 
     const users = await usersCollection()
-    const user = await users.findOne({ email: normalizedEmail, active: true })
+    const user = await users.findOne({ email: normalizedEmail })
     if (!user || !verifyPassword(String(password), user.passwordHash)) {
       return Response.json({ error: "Invalid email or password." }, { status: 401 })
+    }
+
+    if (!user.active) {
+      return Response.json(
+        { error: "Your access is currently paused. Please contact your administrator to restore access." },
+        { status: 403 },
+      )
     }
 
     const now = new Date()

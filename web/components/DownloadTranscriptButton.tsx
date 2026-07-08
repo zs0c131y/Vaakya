@@ -16,14 +16,20 @@ type Transcript = {
   messages?: TranscriptMessage[]
 }
 
-export default function DownloadTranscriptButton({ transcript }: { transcript: Transcript }) {
+export default function DownloadTranscriptButton({
+  transcript,
+  deidentified = false,
+}: {
+  transcript: Transcript
+  deidentified?: boolean
+}) {
   const download = () => {
-    const html = formatTranscript(transcript)
+    const html = formatTranscript(transcript, { deidentified })
     const blob = new Blob([html], { type: "text/html;charset=utf-8" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
-    link.download = safeTranscriptFileName(transcript.title)
+    link.download = safeTranscriptFileName(deidentified ? "vaakya-research-transcript" : transcript.title)
     document.body.appendChild(link)
     link.click()
     link.remove()
@@ -32,7 +38,7 @@ export default function DownloadTranscriptButton({ transcript }: { transcript: T
 
   return (
     <button type="button" onClick={download} className="btn-secondary">
-      Download transcript
+      {deidentified ? "Download research transcript" : "Download transcript"}
       <Download size={16} />
     </button>
   )

@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 import DashboardSidebar from "@/components/DashboardSidebar"
 import { requireCurrentUser } from "@/lib/auth"
+import { deidentifiedSessionTitle, deidentifyText } from "@/lib/deidentify"
 import { getVaakyaDb } from "@/lib/mongodb"
 
 export const dynamic = "force-dynamic"
@@ -55,6 +56,7 @@ export default async function DashboardPage({
   const { user } = await requireCurrentUser()
   const { view } = await searchParams
   const showReviewed = view === "reviewed"
+  const isResearcher = user.role === "researcher"
 
   const db = await getVaakyaDb()
   const notDeleted = { deletedAt: { $exists: false } }
@@ -146,10 +148,15 @@ export default async function DashboardPage({
                   {showReviewed ? "No sessions have been labeled yet." : "No transcripts have been captured yet."}
                 </div>
               ) : (
-                transcripts.map((transcript) => {
+                transcripts.map((transcript, index) => {
                   const score = latestScore(transcript)
                   const userMessages = (transcript.messages || []).filter((message) => message.role === "user").length
                   const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
+                  const firstCaregiverMessage =
+                    (transcript.messages || []).find((message) => message.role === "user")?.content ||
+                    "No caregiver message available."
+                  const visibleTitle = isResearcher ? deidentifiedSessionTitle(index) : transcript.title || "Untitled screening"
+                  const visibleExcerpt = isResearcher ? deidentifyText(firstCaregiverMessage) : firstCaregiverMessage
                   return (
                     <Link
                       key={transcript._id}
@@ -158,12 +165,11 @@ export default async function DashboardPage({
                     >
                       <div className="min-w-0">
                         <p className="truncate text-[15px] font-bold text-espresso">
-                          {transcript.title || "Untitled screening"}
+                          {visibleTitle}
                           <ArrowUpRight size={13} className="ml-1.5 inline -translate-y-px text-taupe-light transition group-hover:text-terra" />
                         </p>
                         <p className="mt-1 line-clamp-1 text-sm leading-6 text-taupe">
-                          {(transcript.messages || []).find((message) => message.role === "user")?.content ||
-                            "No caregiver message available."}
+                          {visibleExcerpt}
                         </p>
                       </div>
                       <div className="text-xs font-semibold leading-5 text-taupe">
