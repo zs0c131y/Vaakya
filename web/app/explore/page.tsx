@@ -102,65 +102,6 @@ function loadFollowUpAction(): FollowUpAction | null {
   return stored === "send" || stored === "fill" ? stored : null
 }
 
-function uniqueSuggestions(values: FollowUpSuggestion[]) {
-  const seen = new Set<string>()
-  return values.filter((value) => {
-    const key = value.label.trim().toLowerCase()
-    if (!key || seen.has(key)) return false
-    seen.add(key)
-    return true
-  }).slice(0, 4)
-}
-
-function followUpSuggestions(messages: Message[], screening: ScreeningAnalysis | null) {
-  const userText = messages
-    .filter((message) => message.role === "user")
-    .map((message) => message.content)
-    .join(" ")
-    .toLowerCase()
-  const suggestions: FollowUpSuggestion[] = []
-  const extraction = screening?.extraction
-  const addSuggestion = (label: string, message: string) => suggestions.push({ label, message })
-
-  if (!extraction?.child.age_text && !extraction?.child.age_months && !/\b(age|old|month|year|yr)\b/.test(userText)) {
-    addSuggestion("Child's age", "I want to share my child's age.")
-  }
-
-  const missingText = extraction?.missing_information.join(" ").toLowerCase() || ""
-  if (missingText.includes("frequency") || !/\b(always|often|sometimes|daily|week|month|frequency)\b/.test(userText)) {
-    addSuggestion("How often it happens", "I want to think through how often this happens.")
-  }
-  if (missingText.includes("setting") || !/\b(home|school|nursery|daycare|outside|public)\b/.test(userText)) {
-    addSuggestion("Where it happens most", "I want to share where this happens most.")
-  }
-
-  const domains = extraction?.domains
-  if (!domains?.social_communication.present || /eye|name|look|respond/.test(userText)) {
-    addSuggestion("Response to name", "I want to talk about whether my child responds to their name.")
-    addSuggestion("Pointing to show things", "I want to talk about whether my child points to show things.")
-  }
-  if (!domains?.language_communication.present || /word|speak|talk|repeat|phrase/.test(userText)) {
-    addSuggestion("Asking for things", "I want to share how my child asks for things.")
-    addSuggestion("Lost words or skills", "I want to talk about whether my child has lost any words or skills.")
-  }
-  if (!domains?.restricted_repetitive.present || /routine|repeat|line|same|toy/.test(userText)) {
-    addSuggestion("Changes in routine", "I want to share what happens when routines change.")
-  }
-  if (!domains?.sensory.present || /sound|ear|texture|light|food|touch/.test(userText)) {
-    addSuggestion("Sounds or textures", "I want to share whether there are sounds or textures my child avoids.")
-  }
-  if (!domains?.adaptive_functioning.present) {
-    addSuggestion("Daily routines or school", "I want to share whether this affects daily routines or school.")
-  }
-
-  return uniqueSuggestions(suggestions.length > 0 ? suggestions : [
-    { label: "What to observe next", message: "I want help thinking about what to observe next." },
-    { label: "With other people", message: "I want to share whether this happens with other people too." },
-    { label: "Recent changes", message: "I want to share whether this has changed recently." },
-    { label: "Helpful details", message: "I want help thinking through which details would be useful." },
-  ])
-}
-
 function freshChat(): Chat {
   return {
     id: createId(),
@@ -259,6 +200,7 @@ export default function ExplorePage() {
   const [shareMessage, setShareMessage] = useState("")
   const [followUpAction, setFollowUpAction] = useState<FollowUpAction | null>(null)
   const [pendingFollowUp, setPendingFollowUp] = useState("")
+  const [suggestedFollowUps, setSuggestedFollowUps] = useState<FollowUpSuggestion[]>([])
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const audioChunksRef = useRef<Blob[]>([])
@@ -281,12 +223,13 @@ export default function ExplorePage() {
   const activeShare = activeChat ? shareByChat[activeChat.id] : null
   const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening ?? null
   const latestScreeningMessageId = [...messages].reverse().find((message) => message.role === "ai" && message.screening)?.id ?? null
-  const suggestedFollowUps = useMemo(() => {
-    if (!hasUserMessages || isLoading) return []
-    return followUpSuggestions(messages, latestScreening)
-  }, [hasUserMessages, isLoading, latestScreening, messages])
   const scrollSignature = visibleMessages
     .map((message) => `${message.id}:${message.status ?? "done"}:${message.content.length}:${message.screening ? "screening" : ""}`)
+    .join("|")
+  const followUpSignature = messages
+    .filter((message) => message.status === "done" && message.type === "text")
+    .slice(-8)
+    .map((message) => `${message.role}:${message.content}`)
     .join("|")
 
   useEffect(() => {
@@ -399,6 +342,47 @@ export default function ExplorePage() {
   useEffect(() => {
     if (mounted && consentAccepted) inputRef.current?.focus()
   }, [mounted, consentAccepted])
+
+  useEffect(() => {
+    if (!mounted || !hasUserMessages || isLoading) {
+      setSuggestedFollowUps([])
+      return
+    }
+
+    const controller = new AbortController()
+    const timeout = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/chat/followups", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          cache: "no-store",
+          signal: controller.signal,
+          body: JSON.stringify({
+            messages: messages
+              .filter((message) => message.status === "done" && message.type === "text")
+              .slice(-16)
+              .map((message) => ({
+                role: message.role === "ai" ? "assistant" : "user",
+                content: message.content,
+              })),
+            screening: latestScreening,
+          }),
+        })
+        if (!res.ok) throw new Error("Suggestion request failed")
+        const data = await res.json()
+        setSuggestedFollowUps(Array.isArray(data.suggestions) ? data.suggestions : [])
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          setSuggestedFollowUps([])
+        }
+      }
+    }, 450)
+
+    return () => {
+      controller.abort()
+      clearTimeout(timeout)
+    }
+  }, [followUpSignature, hasUserMessages, isLoading, latestScreening, messages, mounted])
 
   useEffect(() => {
     return () => {
@@ -1064,8 +1048,8 @@ export default function ExplorePage() {
 
   const downloadTranscript = () => {
     if (!activeChat || !hasUserMessages) return
-    const text = formatTranscript(activeChat)
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" })
+    const html = formatTranscript(activeChat)
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" })
     const url = URL.createObjectURL(blob)
     const link = document.createElement("a")
     link.href = url
