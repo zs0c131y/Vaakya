@@ -11,7 +11,7 @@ const navItems = [
 
 export default function DashboardSidebar({ active, userName }: { active: string; userName: string }) {
   return (
-    <aside className="flex flex-row items-center justify-between gap-3 border-b border-[rgba(255,248,242,0.08)] bg-espresso px-4 py-3 text-peach-light lg:sticky lg:top-0 lg:h-[100dvh] lg:w-[232px] lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:border-b-0 lg:border-r lg:px-3 lg:py-5">
+    <aside className="flex flex-row items-center justify-between gap-3 border-b border-[rgba(255,248,242,0.08)] bg-espresso px-4 py-3 text-peach-light lg:sticky lg:top-0 lg:h-[100dvh] lg:w-[216px] lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:border-b-0 lg:border-r lg:px-3 lg:py-5 xl:w-[232px]">
       <Link href="/" className="flex items-center gap-2.5 lg:mb-7 lg:px-2">
         <span className="grid h-9 w-9 place-items-center rounded-el bg-terra font-display text-base font-semibold text-[#FFF8F2]">
           V

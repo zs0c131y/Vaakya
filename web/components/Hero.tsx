@@ -34,7 +34,13 @@ function WarmIllustration() {
   )
 }
 
-export default function Hero() {
+export default function Hero({
+  isAuthenticated = false,
+  dashboardHref = "/dashboard",
+}: {
+  isAuthenticated?: boolean
+  dashboardHref?: string
+}) {
   return (
     <section className="relative overflow-hidden pb-16 pt-32 sm:pb-20 sm:pt-40">
       <div
@@ -62,8 +68,8 @@ export default function Hero() {
                 Start a screening chat
                 <ArrowRight size={17} />
               </a>
-              <a href="/login" className="btn-secondary h-[52px] px-7 text-base">
-                Clinician & partner login
+              <a href={isAuthenticated ? dashboardHref : "/login"} className="btn-secondary h-[52px] px-7 text-base">
+                {isAuthenticated ? "Open dashboard" : "Clinician & partner login"}
               </a>
             </div>
 

@@ -94,8 +94,8 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
       <DashboardSidebar active="queue" userName={user.name} />
 
-      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-7">
-        <div className="mx-auto max-w-[1520px]">
+      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-7 xl:px-8">
+        <div className="mx-auto w-full max-w-[min(100%,1500px)]">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <Link href="/dashboard" className="btn-secondary h-10 rounded-full px-4">
               <ArrowLeft size={14} />
@@ -105,7 +105,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
           </div>
 
           <div className="mb-5 rounded-card border border-line-faint bg-card px-5 py-5 shadow-card sm:px-6">
-            <div className="flex flex-col gap-5 2xl:flex-row 2xl:items-end 2xl:justify-between">
+            <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase text-terra">Session record</p>
                 <h1 className="mt-2 font-display text-[1.9rem] leading-tight sm:text-[2.35rem]">
@@ -115,7 +115,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                   Review the caregiver narrative, triage signals, and clinician label in one place.
                 </p>
               </div>
-              <div className="grid gap-2 sm:grid-cols-3 2xl:w-[560px]">
+              <div className="grid gap-2 sm:grid-cols-3 xl:w-[520px] 2xl:w-[560px]">
                 <div className="rounded-el border border-line-faint bg-oat px-4 py-3">
                   <p className="flex items-center gap-2 text-[11px] font-bold uppercase text-taupe">
                     <CalendarClock size={13} />
@@ -170,7 +170,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                           {isCaregiver ? <User size={15} /> : <Bot size={15} />}
                         </span>
                         <div
-                          className={`max-w-[min(880px,88%)] rounded-el px-4 py-3 ${
+                          className={`max-w-[min(760px,88%)] rounded-el px-4 py-3 2xl:max-w-[min(880px,88%)] ${
                             isCaregiver
                               ? "rounded-tr-sm border border-line bg-card"
                               : "rounded-tl-sm border border-terra/15 bg-peach-light"

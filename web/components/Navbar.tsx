@@ -12,7 +12,13 @@ const links = [
   { label: "Partners", href: "#partnership" },
 ]
 
-export default function Navbar() {
+export default function Navbar({
+  isAuthenticated = false,
+  dashboardHref = "/dashboard",
+}: {
+  isAuthenticated?: boolean
+  dashboardHref?: string
+}) {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
@@ -73,8 +79,8 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <Link href="/login" className="link-quiet no-underline hover:underline">
-            Clinician login
+          <Link href={isAuthenticated ? dashboardHref : "/login"} className="link-quiet no-underline hover:underline">
+            {isAuthenticated ? "Open dashboard" : "Clinician login"}
           </Link>
           <Link href="/explore" className="btn-primary h-10 px-4">
             Start a screening chat
@@ -133,8 +139,8 @@ export default function Navbar() {
                   Start a screening chat
                   <ArrowRight size={15} />
                 </Link>
-                <Link href="/login" onClick={closeMenu} className="btn-secondary w-full">
-                  Clinician & partner login
+                <Link href={isAuthenticated ? dashboardHref : "/login"} onClick={closeMenu} className="btn-secondary w-full">
+                  {isAuthenticated ? "Open dashboard" : "Clinician & partner login"}
                 </Link>
               </div>
             </motion.div>

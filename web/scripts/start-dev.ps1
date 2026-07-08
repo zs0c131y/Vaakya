@@ -1,6 +1,6 @@
 param(
   [int]$Port = 3000,
-  [string]$Hostname = "127.0.0.1",
+  [string]$Hostname = "",
   [switch]$Logged,
   [switch]$SkipClean
 )
@@ -41,17 +41,22 @@ if (-not $SkipClean) {
   }
 }
 
-Write-Host "Starting Vaakya web dev server at http://$Hostname`:$Port."
+Write-Host "Starting Vaakya web dev server on port $Port."
 if ($Logged) {
   Write-Host "Logs: $logs"
 }
 
 Push-Location $root
 try {
+  $nextArgs = @("next", "dev", "--port", "$Port")
+  if ($Hostname.Trim()) {
+    $nextArgs += @("--hostname", $Hostname.Trim())
+  }
+
   if ($Logged) {
-    & npx next dev --hostname $Hostname --port $Port 1> $outLog 2> $errLog
+    & npx @nextArgs 1> $outLog 2> $errLog
   } else {
-    & npx next dev --hostname $Hostname --port $Port
+    & npx @nextArgs
   }
 }
 finally {

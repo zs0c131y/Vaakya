@@ -7,12 +7,19 @@ import Ethics from "@/components/Ethics"
 import Impact from "@/components/Impact"
 import Partnership from "@/components/Partnership"
 import Footer from "@/components/Footer"
+import { getCurrentUser } from "@/lib/auth"
 
-export default function Home() {
+export const dynamic = "force-dynamic"
+
+export default async function Home() {
+  const auth = await getCurrentUser()
+  const dashboardHref = auth?.user.passwordChangeRecommended ? "/change-password" : "/dashboard"
+  const isAuthenticated = Boolean(auth)
+
   return (
     <main className="relative overflow-hidden">
-      <Navbar />
-      <Hero />
+      <Navbar isAuthenticated={isAuthenticated} dashboardHref={dashboardHref} />
+      <Hero isAuthenticated={isAuthenticated} dashboardHref={dashboardHref} />
       <Problem />
       <HowItWorks />
       <Differentiators />

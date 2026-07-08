@@ -36,7 +36,7 @@ export default function BalancedReviewColumns({
     }
 
     const measure = () => {
-      if (window.innerWidth < 1280) {
+      if (window.innerWidth < 1024) {
         commit("none", null)
         return
       }
@@ -96,12 +96,12 @@ export default function BalancedReviewColumns({
   const evidenceStyle = mode === "evidence" && height ? { height } : undefined
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_390px]">
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] xl:gap-5 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_390px]">
       <div
         ref={conversationOuterRef}
         style={conversationStyle}
         data-scroll-mode={mode}
-        className={mode === "conversation" ? "min-h-0 overflow-hidden xl:sticky xl:top-5" : ""}
+        className={mode === "conversation" ? "min-h-0 overflow-hidden lg:sticky lg:top-4 xl:top-5" : ""}
       >
         <div ref={conversationInnerRef} className="h-full">
           {conversation}
@@ -110,7 +110,7 @@ export default function BalancedReviewColumns({
       <div
         ref={evidenceOuterRef}
         style={evidenceStyle}
-        className={mode === "evidence" ? "min-h-0 overflow-y-auto pr-1 xl:sticky xl:top-5" : "xl:sticky xl:top-5"}
+        className={mode === "evidence" ? "min-h-0 overflow-y-auto pr-1 lg:sticky lg:top-4 xl:top-5" : "lg:sticky lg:top-4 xl:top-5"}
       >
         <div ref={evidenceInnerRef}>{evidence}</div>
       </div>

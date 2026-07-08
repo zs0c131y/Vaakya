@@ -1,6 +1,6 @@
 "use client"
 
-import { FormEvent, useEffect, useMemo, useState } from "react"
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import {
   Activity,
@@ -11,10 +11,10 @@ import {
   Inbox,
   Info,
   Key,
-  PanelLeftClose,
-  PanelLeftOpen,
   LogOut,
   Mail,
+  Menu,
+  MessageSquareText,
   Plus,
   RefreshCw,
   Search,
@@ -49,6 +49,20 @@ type ResetRequest = {
   createdAt: string
 }
 
+type AdminView = "accounts" | "requests" | "chats"
+
+type SysaChat = {
+  _id: string
+  ownerClientId?: string
+  chatId?: string
+  title?: string
+  messageCount?: number
+  createdAt?: string
+  updatedAt?: string
+  insertedAt?: string
+  deletedAt?: string
+}
+
 const ROLE_OPTIONS = [
   { value: "clinician", label: "Clinician" },
   { value: "researcher", label: "Researcher" },
@@ -58,6 +72,7 @@ const ROLE_OPTIONS = [
 const CONSOLE_NAV_ITEMS = [
   { key: "accounts", label: "Accounts", icon: Users },
   { key: "requests", label: "Requests", icon: Inbox },
+  { key: "chats", label: "Chats", icon: MessageSquareText },
 ]
 
 function initials(name: string) {
@@ -109,6 +124,7 @@ export default function SysaPage() {
   const [password, setPassword] = useState("")
   const [users, setUsers] = useState<SysaUser[]>([])
   const [requests, setRequests] = useState<ResetRequest[]>([])
+  const [chats, setChats] = useState<SysaChat[]>([])
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -118,18 +134,22 @@ export default function SysaPage() {
   const [detailTarget, setDetailTarget] = useState<SysaUser | null>(null)
   const [resetTarget, setResetTarget] = useState<SysaUser | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<SysaUser | null>(null)
+  const [chatDeleteTarget, setChatDeleteTarget] = useState<SysaChat | null>(null)
   const [resetPassword, setResetPassword] = useState("")
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [activeView, setActiveView] = useState<"accounts" | "requests">("accounts")
+  const [sidebarContentVisible, setSidebarContentVisible] = useState(true)
+  const [activeView, setActiveView] = useState<AdminView>("accounts")
   const [createOpen, setCreateOpen] = useState(false)
+  const sidebarTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const loadData = async () => {
-    const [usersRes, requestsRes] = await Promise.all([
+    const [usersRes, requestsRes, chatsRes] = await Promise.all([
       fetch("/api/sysa/users", { cache: "no-store" }),
       fetch("/api/sysa/reset-requests", { cache: "no-store" }),
+      fetch("/api/sysa/chats", { cache: "no-store" }),
     ])
 
-    if (usersRes.status === 401 || requestsRes.status === 401) {
+    if (usersRes.status === 401 || requestsRes.status === 401 || chatsRes.status === 401) {
       setAuthenticated(false)
       return
     }
@@ -138,14 +158,35 @@ export default function SysaPage() {
 
     const usersData = await usersRes.json()
     const requestsData = requestsRes.ok ? await requestsRes.json().catch(() => ({ requests: [] })) : { requests: [] }
+    const chatsData = chatsRes.ok ? await chatsRes.json().catch(() => ({ chats: [] })) : { chats: [] }
     setUsers(usersData.users || [])
     setRequests(requestsData.requests || [])
+    setChats(chatsData.chats || [])
     setAuthenticated(true)
   }
 
   useEffect(() => {
     loadData().catch(() => setAuthenticated(false))
   }, [])
+
+  useEffect(() => {
+    return () => {
+      if (sidebarTimerRef.current) clearTimeout(sidebarTimerRef.current)
+    }
+  }, [])
+
+  const toggleSidebar = () => {
+    if (sidebarTimerRef.current) clearTimeout(sidebarTimerRef.current)
+
+    if (sidebarCollapsed) {
+      setSidebarCollapsed(false)
+      sidebarTimerRef.current = setTimeout(() => setSidebarContentVisible(true), 230)
+      return
+    }
+
+    setSidebarContentVisible(false)
+    sidebarTimerRef.current = setTimeout(() => setSidebarCollapsed(true), 40)
+  }
 
   const login = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -172,6 +213,7 @@ export default function SysaPage() {
     await fetch("/api/auth/logout", { method: "POST" })
     setUsers([])
     setRequests([])
+    setChats([])
     setEmail("")
     setPassword("")
     setAuthenticated(false)
@@ -273,6 +315,26 @@ export default function SysaPage() {
     }
   }
 
+  const deleteChat = async () => {
+    if (!chatDeleteTarget) return
+
+    setActionBusy(chatDeleteTarget._id)
+    setError("")
+    setMessage("")
+    try {
+      const res = await fetch(`/api/sysa/chats/${encodeURIComponent(chatDeleteTarget._id)}`, { method: "DELETE" })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || "Chat could not be deleted.")
+      setChats((current) => current.filter((item) => item._id !== chatDeleteTarget._id))
+      setMessage("Saved chat deleted.")
+      setChatDeleteTarget(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chat could not be deleted.")
+    } finally {
+      setActionBusy("")
+    }
+  }
+
   const submitReset = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!resetTarget || resetPassword.length < 8) return
@@ -289,15 +351,28 @@ export default function SysaPage() {
     )
   }, [users, query])
 
+  const filteredChats = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return chats
+    return chats.filter(
+      (chat) =>
+        String(chat.title || "").toLowerCase().includes(q) ||
+        String(chat.ownerClientId || "").toLowerCase().includes(q) ||
+        String(chat.chatId || "").toLowerCase().includes(q) ||
+        chat._id.toLowerCase().includes(q),
+    )
+  }, [chats, query])
+
   const stats = useMemo(
     () => ({
       total: users.length,
       active: users.filter((user) => user.active).length,
       inactive: users.filter((user) => !user.active).length,
       openRequests: requests.length,
+      chats: chats.length,
       admins: users.filter((user) => user.role === "admin").length,
     }),
-    [users, requests],
+    [users, requests, chats],
   )
 
   const metricCards = [
@@ -305,9 +380,30 @@ export default function SysaPage() {
     { label: "Active", value: stats.active, supporting: "Ready for review work", icon: UserRoundCheck },
     { label: "Inactive", value: stats.inactive, supporting: "Access paused", icon: UserRoundX },
     { label: "Open requests", value: stats.openRequests, supporting: "Password support", icon: Activity },
+    { label: "Saved chats", value: stats.chats, supporting: "Screening transcripts", icon: MessageSquareText },
   ]
+  const viewCopy: Record<AdminView, { eyebrow: string; title: string; lead: string }> = {
+    accounts: {
+      eyebrow: "Account operations",
+      title: "Manage access",
+      lead: "Review accounts, roles, status, and account activity.",
+    },
+    requests: {
+      eyebrow: "Password support",
+      title: "Password requests",
+      lead: "Review open account recovery requests from the self-serve reset flow.",
+    },
+    chats: {
+      eyebrow: "Transcript operations",
+      title: "Saved chats",
+      lead: "Review saved screening chats and permanently remove records when required.",
+    },
+  }
 
   if (authenticated === null) return <Skeleton />
+
+  const sidebarExpandedContent = !sidebarCollapsed && sidebarContentVisible
+  const sidebarCompactContent = !sidebarExpandedContent
 
   if (!authenticated) {
     return (
@@ -379,41 +475,53 @@ export default function SysaPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
       <aside
-        className={`sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-espresso px-4 py-3 text-peach-light shadow-[0_12px_28px_-24px_rgba(45,36,34,0.7)] transition-[width] duration-200 lg:h-[100dvh] lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:px-4 lg:py-6 lg:shadow-none ${
+        className={`sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 overflow-hidden bg-espresso px-4 py-3 text-peach-light shadow-[0_12px_28px_-24px_rgba(45,36,34,0.7)] transition-[width] duration-[230ms] ease-out lg:h-[100dvh] lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:px-4 lg:py-6 lg:shadow-none ${
           sidebarCollapsed ? "lg:w-[88px]" : "lg:w-64"
         }`}
       >
-        <div className={`flex min-w-0 items-center gap-2.5 lg:mb-8 lg:px-2 ${sidebarCollapsed ? "lg:justify-center" : ""}`}>
-          <span className="grid h-9 w-9 place-items-center rounded-el bg-terra font-display text-base font-semibold text-[#FFF8F2]">
-            V
-          </span>
-          <span className={`min-w-0 leading-tight ${sidebarCollapsed ? "lg:hidden" : ""}`}>
-            <span className="block font-display text-lg leading-none text-[#FFF8F2]">Vaakya</span>
-            <span className="mt-0.5 block truncate text-[10px] font-bold uppercase tracking-[0.14em] text-[#8D7F77]">
-              Administration
+        <div className={`flex min-w-0 items-center justify-between gap-3 lg:mb-8 lg:px-2 ${sidebarCompactContent ? "lg:justify-center" : ""}`}>
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-terra font-display text-xl font-semibold text-[#FFF8F2]">
+              V
+            </span>
+            <span className={`min-w-0 leading-tight transition-opacity duration-150 ${sidebarCompactContent ? "lg:pointer-events-none lg:hidden lg:opacity-0" : "lg:opacity-100"}`}>
+              <span className="block font-display text-2xl leading-none text-[#FFF8F2]">Vaakya</span>
+              <span className="mt-1 block truncate text-[10px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">
+                Administration
+              </span>
             </span>
           </span>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-el text-[#FFF8F2] transition hover:bg-[rgba(255,248,242,0.08)] ${sidebarCompactContent ? "lg:hidden" : ""}`}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            <Menu size={20} />
+          </button>
         </div>
 
-        <nav className="hidden flex-1 space-y-1 lg:block" aria-label="Admin">
+        <nav className={`hidden flex-1 space-y-2 lg:block ${sidebarCompactContent ? "lg:px-0" : ""}`} aria-label="Admin">
           {CONSOLE_NAV_ITEMS.map((item) => {
             const isActive = activeView === item.key
             return (
             <button
               type="button"
               key={item.key}
-              onClick={() => setActiveView(item.key as "accounts" | "requests")}
+              onClick={() => setActiveView(item.key as AdminView)}
               aria-label={item.label}
-              title={sidebarCollapsed ? item.label : undefined}
-              className={`flex items-center gap-3 rounded-el px-3 py-2.5 text-sm font-bold transition ${sidebarCollapsed ? "justify-center" : ""} ${
+              title={sidebarCompactContent ? item.label : undefined}
+              className={`flex items-center gap-3 rounded-el text-sm font-bold transition ${
+                sidebarCompactContent ? "mx-auto h-12 w-12 justify-center px-0 py-0" : "w-full px-3 py-2.5"
+              } ${
                 isActive
                   ? "bg-terra text-[#FFF8F2] shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)]"
                   : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.07)] hover:text-[#FFF8F2]"
               }`}
             >
               <item.icon size={17} />
-              <span className={sidebarCollapsed ? "lg:hidden" : ""}>{item.label}</span>
-              {item.key === "requests" && stats.openRequests > 0 && !sidebarCollapsed && (
+              <span className={sidebarCompactContent ? "lg:hidden" : ""}>{item.label}</span>
+              {item.key === "requests" && stats.openRequests > 0 && !sidebarCompactContent && (
                 <span className="ml-auto rounded-full bg-crimson px-2 py-0.5 text-[10px] font-extrabold text-[#FFF8F2]">
                   {stats.openRequests}
                 </span>
@@ -424,10 +532,12 @@ export default function SysaPage() {
           <Link
             href="/"
             aria-label="Public site"
-            className={`flex items-center gap-3 rounded-el px-3 py-2.5 text-sm font-bold text-[#CFC2BA] transition hover:bg-[rgba(255,248,242,0.07)] hover:text-[#FFF8F2] ${sidebarCollapsed ? "justify-center" : ""}`}
+            className={`flex items-center gap-3 rounded-el text-sm font-bold text-[#CFC2BA] transition hover:bg-[rgba(255,248,242,0.07)] hover:text-[#FFF8F2] ${
+              sidebarCompactContent ? "mx-auto h-12 w-12 justify-center px-0 py-0" : "w-full px-3 py-2.5"
+            }`}
           >
             <Home size={17} />
-            <span className={sidebarCollapsed ? "lg:hidden" : ""}>Public site</span>
+            <span className={sidebarCompactContent ? "lg:hidden" : ""}>Public site</span>
           </Link>
         </nav>
 
@@ -436,7 +546,7 @@ export default function SysaPage() {
             <button
               type="button"
               key={item.key}
-              onClick={() => setActiveView(item.key as "accounts" | "requests")}
+              onClick={() => setActiveView(item.key as AdminView)}
               className={`flex h-10 shrink-0 items-center gap-2 rounded-el px-3 text-xs font-bold transition ${
                 activeView === item.key ? "bg-terra text-[#FFF8F2]" : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.07)]"
               }`}
@@ -455,69 +565,75 @@ export default function SysaPage() {
           </Link>
         </nav>
 
-        <div className={`flex items-center gap-2 lg:flex-col lg:border-t lg:border-[rgba(255,248,242,0.12)] lg:pt-4 ${sidebarCollapsed ? "lg:items-center" : "lg:items-stretch"}`}>
-          <button
-            type="button"
-            onClick={() => setSidebarCollapsed((current) => !current)}
-            className={`hidden h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] lg:flex ${sidebarCollapsed ? "lg:w-10" : "lg:w-full"}`}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {sidebarCollapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
-            <span className={sidebarCollapsed ? "lg:hidden" : ""}>Collapse</span>
-          </button>
+        <div className={`flex items-center gap-2 lg:flex-col lg:border-t lg:border-[rgba(255,248,242,0.12)] lg:pt-4 ${sidebarCompactContent ? "lg:items-center" : "lg:items-stretch"}`}>
+          {sidebarCompactContent && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="hidden h-12 w-12 place-items-center rounded-el border border-[rgba(255,248,242,0.2)] text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] lg:grid"
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+            >
+              <Menu size={16} />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => loadData().catch(() => setError("Data could not be refreshed."))}
-            className={`flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] ${sidebarCollapsed ? "lg:w-10" : "lg:w-full"}`}
+            className={`flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] ${sidebarCompactContent ? "lg:h-12 lg:w-12 lg:px-0" : "lg:w-full"}`}
             aria-label="Refresh"
             title="Refresh"
           >
             <RefreshCw size={14} />
-            <span className={`hidden sm:inline ${sidebarCollapsed ? "lg:hidden" : ""}`}>Refresh</span>
+            <span className={`hidden sm:inline ${sidebarCompactContent ? "lg:hidden" : ""}`}>Refresh</span>
           </button>
           <button
             type="button"
             onClick={signOut}
-            className={`flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6] ${sidebarCollapsed ? "lg:w-10" : "lg:w-full"}`}
+            className={`flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6] ${sidebarCompactContent ? "lg:h-12 lg:w-12 lg:px-0" : "lg:w-full"}`}
             aria-label="Sign out"
             title="Sign out"
           >
             <LogOut size={14} />
-            <span className={`hidden sm:inline ${sidebarCollapsed ? "lg:hidden" : ""}`}>Sign out</span>
+            <span className={`hidden sm:inline ${sidebarCompactContent ? "lg:hidden" : ""}`}>Sign out</span>
           </button>
         </div>
       </aside>
 
-      <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 lg:px-10">
-        <div className="mx-auto max-w-6xl">
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
+        <div className="mx-auto w-full max-w-[min(100%,1360px)]">
           <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="eyebrow">{activeView === "accounts" ? "Account operations" : "Password support"}</p>
+              <p className="eyebrow">{viewCopy[activeView].eyebrow}</p>
               <h1 className="mt-3 font-display text-[2rem] leading-tight sm:text-[2.4rem]">
-                {activeView === "accounts" ? "Manage access" : "Password requests"}
+                {viewCopy[activeView].title}
               </h1>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-taupe">
-                {activeView === "accounts"
-                  ? "Review accounts, roles, status, and account activity."
-                  : "Review open account recovery requests from the self-serve reset flow."}
+                {viewCopy[activeView].lead}
               </p>
             </div>
-            {activeView === "accounts" ? (
+            {activeView === "accounts" || activeView === "chats" ? (
               <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
                 <label className="field mt-0 h-11 w-full sm:w-80">
                   <Search size={15} className="shrink-0 text-taupe-light" />
                   <input
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search accounts"
+                    placeholder={activeView === "accounts" ? "Search accounts" : "Search chats"}
                     className="field-input"
                   />
                 </label>
-                <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary h-11 shrink-0">
-                  <Plus size={16} />
-                  New
-                </button>
+                {activeView === "accounts" ? (
+                  <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary h-11 shrink-0">
+                    <Plus size={16} />
+                    New
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => loadData().catch(() => setError("Chats could not be refreshed."))} className="btn-secondary h-11 shrink-0">
+                    <RefreshCw size={15} />
+                    Refresh
+                  </button>
+                )}
               </div>
             ) : (
               <button
@@ -572,7 +688,7 @@ export default function SysaPage() {
 
                 <div className="overflow-x-auto">
                   <div className="min-w-full lg:min-w-[980px] xl:min-w-full">
-                    <div className="hidden grid-cols-[minmax(320px,1fr)_160px_120px_140px_150px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
+                    <div className="hidden grid-cols-[minmax(320px,1fr)_160px_120px_140px_190px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
                       <span>Account</span>
                       <span>Role</span>
                       <span>Status</span>
@@ -589,7 +705,7 @@ export default function SysaPage() {
                         </div>
                       ) : (
                         filteredUsers.map((user) => (
-                          <div key={user._id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 lg:grid-cols-[minmax(320px,1fr)_160px_120px_140px_150px] lg:items-center lg:gap-3">
+                          <div key={user._id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 lg:grid-cols-[minmax(320px,1fr)_160px_120px_140px_190px] lg:items-center lg:gap-3">
                             <div className="flex min-w-0 items-center gap-3">
                               <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-extrabold ${roleAvatarClass(user.role)}`}>
                                 {initials(user.name)}
@@ -614,14 +730,9 @@ export default function SysaPage() {
                               <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">
                                 Status
                               </p>
-                              <button
-                                type="button"
-                                onClick={() => updateUser(user._id, { active: !user.active })}
-                                disabled={actionBusy === user._id}
-                                className={`w-fit disabled:opacity-50 ${user.active ? "stamp stamp-ok" : "stamp"}`}
-                              >
+                              <span className={user.active ? "stamp stamp-ok" : "stamp"}>
                                 {user.active ? "Active" : "Inactive"}
-                              </button>
+                              </span>
                             </div>
                             <div>
                               <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">
@@ -649,6 +760,20 @@ export default function SysaPage() {
                               </button>
                               <button
                                 type="button"
+                                title={user.active ? "Disable account" : "Reactivate account"}
+                                aria-label={user.active ? `Disable ${user.name}` : `Reactivate ${user.name}`}
+                                onClick={() => updateUser(user._id, { active: !user.active })}
+                                disabled={actionBusy === user._id}
+                                className={`grid h-9 w-9 place-items-center rounded-el border border-line bg-card text-taupe transition disabled:opacity-50 ${
+                                  user.active
+                                    ? "hover:border-crimson/40 hover:text-crimson"
+                                    : "hover:border-sage/40 hover:text-sage"
+                                }`}
+                              >
+                                {user.active ? <UserRoundX size={15} /> : <UserRoundCheck size={15} />}
+                              </button>
+                              <button
+                                type="button"
                                 title="Delete account"
                                 onClick={() => setDeleteTarget(user)}
                                 disabled={actionBusy === user._id}
@@ -665,7 +790,7 @@ export default function SysaPage() {
                 </div>
               </section>
             </>
-          ) : (
+          ) : activeView === "requests" ? (
             <section className="panel overflow-hidden">
                 <div className="border-b border-line-faint px-5 py-4">
                   <h2 className="text-base font-extrabold text-espresso">Password requests</h2>
@@ -725,6 +850,69 @@ export default function SysaPage() {
                   )}
                 </div>
               </section>
+          ) : (
+            <section className="panel overflow-hidden">
+              <div className="flex flex-col gap-3 border-b border-line-faint px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-base font-extrabold text-espresso">Saved screening chats</h2>
+                  <p className="mt-0.5 text-xs font-semibold text-taupe-light">
+                    {filteredChats.length} {filteredChats.length === 1 ? "chat" : "chats"} shown
+                  </p>
+                </div>
+                <span className="stamp stamp-danger">Permanent removal</span>
+              </div>
+
+              <div className="hidden grid-cols-[minmax(0,1fr)_120px_170px_150px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
+                <span>Chat</span>
+                <span>Messages</span>
+                <span>Updated</span>
+                <span className="text-right">Actions</span>
+              </div>
+
+              <div className="divide-y divide-[var(--line-faint)]">
+                {filteredChats.length === 0 ? (
+                  <div className="px-5 py-14 text-center">
+                    <MessageSquareText size={18} className="mx-auto text-taupe-light" />
+                    <p className="mt-3 text-sm font-bold text-espresso">No matching chats</p>
+                    <p className="mt-1 text-xs leading-5 text-taupe">No saved chats match the current search.</p>
+                  </div>
+                ) : (
+                  filteredChats.map((chat) => (
+                    <div key={chat._id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 lg:grid-cols-[minmax(0,1fr)_120px_170px_150px] lg:items-center lg:gap-3">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-peach-light text-terra-deep">
+                          <MessageSquareText size={17} />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-bold text-espresso">{chat.title || "Untitled screening"}</p>
+                          <p className="mt-0.5 break-all text-xs font-semibold text-taupe-light">{chat._id}</p>
+                          {chat.deletedAt && <span className="stamp mt-2">Previously removed</span>}
+                        </div>
+                      </div>
+                      <div>
+                        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">Messages</p>
+                        <p className="text-sm font-bold text-espresso">{chat.messageCount ?? 0}</p>
+                      </div>
+                      <div>
+                        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">Updated</p>
+                        <p className="text-xs font-semibold text-taupe">{formatDateTime(chat.updatedAt || chat.insertedAt || chat.createdAt)}</p>
+                      </div>
+                      <div className="flex items-center gap-2 lg:justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setChatDeleteTarget(chat)}
+                          disabled={actionBusy === chat._id}
+                          className="inline-flex h-9 items-center justify-center gap-2 rounded-el border border-crimson/30 bg-card px-3 text-xs font-bold text-crimson transition hover:bg-crimson-wash disabled:opacity-50"
+                        >
+                          <Trash2 size={14} />
+                          Delete permanently
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
           )}
         </div>
       </main>
@@ -825,7 +1013,7 @@ export default function SysaPage() {
 
       {detailTarget && (
         <div
-          className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm"
+          className="fixed inset-0 z-30 grid place-items-center bg-espresso/45 px-4 py-4 backdrop-blur-sm"
           onClick={() => setDetailTarget(null)}
         >
           <section
@@ -833,57 +1021,119 @@ export default function SysaPage() {
             aria-modal="true"
             aria-labelledby="account-details-title"
             onClick={(event) => event.stopPropagation()}
-            className="w-full max-w-lg overflow-hidden rounded-card bg-card shadow-lift"
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-card bg-card shadow-lift"
           >
-            <div className="border-b border-line-faint bg-oat px-6 py-5">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
+            <div className="shrink-0 bg-espresso px-6 py-4 text-[#FFF8F2]">
+              <div className="flex items-start justify-between gap-5">
+                <div className="flex min-w-0 items-center gap-4">
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[16px] bg-peach text-base font-extrabold text-terra-deep">
                     {initials(detailTarget.name)}
                   </span>
                   <div className="min-w-0">
-                    <h2 id="account-details-title" className="truncate text-lg font-extrabold text-espresso">
-                      Account details
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">Account profile</p>
+                    <h2 id="account-details-title" className="mt-1 truncate font-display text-[1.65rem] leading-tight text-[#FFF8F2]">
+                      {detailTarget.name}
                     </h2>
-                    <p className="mt-0.5 break-all text-xs font-semibold text-taupe">{detailTarget.email}</p>
+                    <p className="mt-1 break-all text-sm font-semibold text-[#D8CCC5]">{detailTarget.email}</p>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDetailTarget(null)}
-                  className="grid h-9 w-9 shrink-0 place-items-center rounded-el text-taupe transition hover:bg-oat-deep hover:text-espresso"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-el text-[#D8CCC5] transition hover:bg-[rgba(255,248,242,0.08)] hover:text-[#FFF8F2]"
                   aria-label="Close account details"
                 >
-                  <X size={16} />
+                  <X size={18} />
                 </button>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <span className={detailTarget.active ? "stamp stamp-ok" : "stamp"}>
+                  {detailTarget.active ? "Active" : "Inactive"}
+                </span>
+                <span className="stamp stamp-terra">
+                  {ROLE_OPTIONS.find((role) => role.value === detailTarget.role)?.label || detailTarget.role}
+                </span>
+                {detailTarget.passwordChangeRecommended && (
+                  <span className="stamp stamp-danger">Password prompt pending</span>
+                )}
               </div>
             </div>
 
-            <div className="max-h-[70dvh] overflow-y-auto px-6 py-5">
-              <dl className="divide-y divide-[var(--line-faint)]">
+            <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {[
-                  { label: "Full name", value: detailTarget.name },
-                  { label: "Email", value: detailTarget.email },
-                  { label: "Role", value: ROLE_OPTIONS.find((role) => role.value === detailTarget.role)?.label || detailTarget.role },
-                  { label: "Status", value: detailTarget.active ? "Active" : "Inactive" },
-                  { label: "Created", value: formatDateTime(detailTarget.createdAt) },
-                  { label: "Updated", value: formatDateTime(detailTarget.updatedAt) },
-                  { label: "Last sign in", value: formatDateTime(detailTarget.lastLoginAt) },
-                  { label: "Password change prompt", value: detailTarget.passwordChangeRecommended ? "Pending" : "Not active" },
-                  { label: "Password changed", value: formatDateTime(detailTarget.passwordChangedAt) },
-                  { label: "Prompt skipped", value: formatDateTime(detailTarget.passwordChangeSkippedAt) },
-                  { label: "Account reference", value: detailTarget._id },
+                  { label: "Created", value: formatDateTime(detailTarget.createdAt), icon: Plus },
+                  { label: "Updated", value: formatDateTime(detailTarget.updatedAt), icon: RefreshCw },
+                  { label: "Last sign in", value: formatDateTime(detailTarget.lastLoginAt), icon: LogOut },
+                  { label: "Password changed", value: formatDateTime(detailTarget.passwordChangedAt), icon: Key },
                 ].map((item) => (
-                  <div key={item.label} className="flex items-baseline gap-3 py-2.5 text-sm">
-                    <dt className="shrink-0 text-xs font-bold text-taupe">{item.label}</dt>
-                    <span className="leader-dots" aria-hidden />
-                    <dd className="min-w-0 break-words text-right font-semibold text-espresso">{item.value}</dd>
+                  <div key={item.label} className="rounded-el border border-line-faint bg-oat px-4 py-3">
+                    <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-taupe">
+                      <item.icon size={13} />
+                      {item.label}
+                    </p>
+                    <p className="mt-1 break-words text-sm font-bold text-espresso">{item.value}</p>
                   </div>
                 ))}
-              </dl>
+              </div>
+
+              <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr]">
+                <section className="rounded-card border border-line-faint bg-card p-4">
+                  <h3 className="font-sans text-sm font-extrabold text-espresso">Identity</h3>
+                  <dl className="mt-3 space-y-3">
+                    {[
+                      { label: "Full name", value: detailTarget.name },
+                      { label: "Email", value: detailTarget.email },
+                      { label: "Role", value: ROLE_OPTIONS.find((role) => role.value === detailTarget.role)?.label || detailTarget.role },
+                    ].map((item) => (
+                      <div key={item.label}>
+                        <dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">{item.label}</dt>
+                        <dd className="mt-0.5 break-words text-sm font-semibold text-espresso">{item.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+
+                <section className="rounded-card border border-line-faint bg-card p-4">
+                  <h3 className="font-sans text-sm font-extrabold text-espresso">Security</h3>
+                  <dl className="mt-3 space-y-3">
+                    {[
+                      { label: "Status", value: detailTarget.active ? "Active" : "Inactive" },
+                      { label: "Password prompt", value: detailTarget.passwordChangeRecommended ? "Pending" : "Not active" },
+                      { label: "Prompt skipped", value: formatDateTime(detailTarget.passwordChangeSkippedAt) },
+                    ].map((item) => (
+                      <div key={item.label}>
+                        <dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">{item.label}</dt>
+                        <dd className="mt-0.5 break-words text-sm font-semibold text-espresso">{item.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              </div>
+
+              <div className="mt-5 rounded-el border border-line-faint bg-oat px-4 py-3">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Account reference</p>
+                <p className="mt-1 break-all font-mono text-xs text-taupe-dark">{detailTarget._id}</p>
+              </div>
             </div>
 
-            <div className="flex justify-end border-t border-line-faint px-6 py-4">
+            <div className="shrink-0 flex flex-col-reverse gap-2 border-t border-line-faint bg-oat px-6 py-4 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => updateUser(detailTarget._id, { active: !detailTarget.active })}
+                disabled={actionBusy === detailTarget._id}
+                className={`inline-flex h-10 items-center justify-center gap-2 rounded-el border px-4 text-sm font-bold transition disabled:opacity-50 ${
+                  detailTarget.active
+                    ? "border-crimson/30 bg-card text-crimson hover:bg-crimson-wash"
+                    : "border-sage/30 bg-card text-sage hover:bg-sage-wash"
+                }`}
+              >
+                {detailTarget.active ? <UserRoundX size={15} /> : <UserRoundCheck size={15} />}
+                {detailTarget.active ? "Disable account" : "Reactivate account"}
+              </button>
+              <button type="button" onClick={() => setResetTarget(detailTarget)} className="btn-secondary h-10">
+                Reset password
+              </button>
               <button type="button" onClick={() => setDetailTarget(null)} className="btn-secondary h-10">
                 Close
               </button>
@@ -951,6 +1201,73 @@ export default function SysaPage() {
                   className="inline-flex h-11 items-center justify-center rounded-el bg-crimson px-5 text-sm font-bold text-[#FFF8F2] transition hover:bg-[#8f3232] disabled:opacity-50 sm:min-w-32"
                 >
                   {actionBusy === deleteTarget._id ? "Deleting..." : "Delete account"}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {chatDeleteTarget && (
+        <div
+          className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm"
+          onClick={() => setChatDeleteTarget(null)}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-chat-title"
+            aria-describedby="delete-chat-description"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-md overflow-hidden rounded-card bg-card shadow-lift"
+          >
+            <div className="border-b border-crimson/15 bg-crimson-wash px-6 py-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-el bg-card text-crimson">
+                    <AlertTriangle size={19} />
+                  </span>
+                  <div>
+                    <h2 id="delete-chat-title" className="text-lg font-extrabold text-crimson">
+                      Delete saved chat
+                    </h2>
+                    <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-crimson/70">
+                      Permanent action
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setChatDeleteTarget(null)}
+                  className="grid h-9 w-9 place-items-center rounded-el text-crimson transition hover:bg-card/60"
+                  aria-label="Close dialog"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+            <div className="px-6 py-5">
+              <p id="delete-chat-description" className="text-sm leading-6 text-taupe">
+                This will permanently remove the saved chat and any related share access. This action cannot be
+                undone.
+              </p>
+              <div className="mt-4 rounded-el bg-oat px-4 py-3">
+                <p className="truncate text-sm font-bold text-espresso">
+                  {chatDeleteTarget.title || "Untitled screening"}
+                </p>
+                <p className="mt-0.5 break-all text-xs font-semibold text-taupe">{chatDeleteTarget._id}</p>
+              </div>
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" onClick={() => setChatDeleteTarget(null)} className="btn-secondary sm:min-w-28">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={deleteChat}
+                  disabled={actionBusy === chatDeleteTarget._id}
+                  className="inline-flex h-11 items-center justify-center rounded-el bg-crimson px-5 text-sm font-bold text-[#FFF8F2] transition hover:bg-[#8f3232] disabled:opacity-50 sm:min-w-32"
+                >
+                  {actionBusy === chatDeleteTarget._id ? "Deleting..." : "Delete saved chat"}
                 </button>
               </div>
             </div>

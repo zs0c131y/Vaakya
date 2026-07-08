@@ -97,7 +97,7 @@ cd web
 npm run dev
 ```
 
-The dev script keeps reloads stable by stopping duplicate local Next.js servers, binding to `127.0.0.1:3000`, and clearing stale `.next` dev output before startup.
+The dev script keeps reloads stable by stopping duplicate local dev servers and clearing stale development output before startup.
 
 For faster restarts without clearing `.next`, use `npm run dev:fast`.
 

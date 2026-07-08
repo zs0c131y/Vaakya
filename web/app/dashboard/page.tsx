@@ -80,8 +80,8 @@ export default async function DashboardPage({
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
       <DashboardSidebar active={showReviewed ? "reviewed" : "queue"} userName={user.name} />
 
-      <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 lg:px-10">
-        <div className="mx-auto max-w-5xl">
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
+        <div className="mx-auto w-full max-w-[min(100%,1280px)]">
           <div className="mb-8">
             <p className="eyebrow">{showReviewed ? "Reviewed sessions" : "Triage queue"}</p>
             <h1 className="mt-3 font-display text-[2rem] leading-tight sm:text-[2.4rem]">
@@ -94,14 +94,14 @@ export default async function DashboardPage({
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
               { label: "Total sessions", value: totalTranscripts },
               { label: "Labeled records", value: labeledCount },
               { label: "Active shares", value: activeShares },
               { label: "Reset requests", value: openResetRequests },
             ].map((metric) => (
-              <div key={metric.label} className="panel px-5 py-4">
+              <div key={metric.label} className="panel px-4 py-3.5 sm:px-5 sm:py-4">
                 <p className="text-xs font-bold text-taupe">{metric.label}</p>
                 <p className="mt-2 font-display text-3xl font-semibold text-espresso">{metric.value}</p>
               </div>
@@ -133,7 +133,7 @@ export default async function DashboardPage({
               </div>
             </div>
 
-            <div className="hidden grid-cols-[minmax(0,1fr)_150px_170px_110px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light md:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_130px_150px_100px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid xl:grid-cols-[minmax(0,1fr)_150px_170px_110px]">
               <span>Session</span>
               <span>Updated</span>
               <span>AI guidance</span>
@@ -154,7 +154,7 @@ export default async function DashboardPage({
                     <Link
                       key={transcript._id}
                       href={`/dashboard/${encodeURIComponent(transcript._id)}`}
-                      className="group grid gap-3 px-5 py-4 transition-colors hover:bg-peach-light/50 md:grid-cols-[minmax(0,1fr)_150px_170px_110px] md:items-center"
+                      className="group grid gap-3 px-4 py-4 transition-colors hover:bg-peach-light/50 sm:px-5 lg:grid-cols-[minmax(0,1fr)_130px_150px_100px] lg:items-center xl:grid-cols-[minmax(0,1fr)_150px_170px_110px]"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-[15px] font-bold text-espresso">

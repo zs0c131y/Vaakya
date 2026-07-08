@@ -1171,7 +1171,7 @@ export default function ExplorePage() {
       </AnimatePresence>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[304px] shrink-0 flex-col bg-espresso text-peach-light transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[304px] shrink-0 flex-col bg-espresso text-peach-light transition-transform duration-200 lg:static lg:w-[280px] lg:translate-x-0 xl:w-[304px] ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         } ${sidebarCollapsed ? "lg:hidden" : "lg:flex"}`}
       >
