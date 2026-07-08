@@ -1,6 +1,6 @@
 "use client"
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react"
+import { FormEvent, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import {
   Activity,
@@ -13,7 +13,6 @@ import {
   Key,
   LogOut,
   Mail,
-  Menu,
   MessageSquareText,
   Plus,
   RefreshCw,
@@ -28,6 +27,16 @@ import {
 import PasswordInput from "@/components/PasswordInput"
 import Select from "@/components/Select"
 import BrandMark from "@/components/BrandMark"
+import {
+  Sidebar,
+  SidebarDivider,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarItem,
+  SidebarNav,
+  SidebarToggle,
+  useSidebarCollapse,
+} from "@/components/sidebar"
 
 type SysaUser = {
   _id: string
@@ -140,11 +149,9 @@ export default function SysaPage() {
   const [chatDeleteTarget, setChatDeleteTarget] = useState<SysaChat | null>(null)
   const [chatViewTarget, setChatViewTarget] = useState<SysaChat | null>(null)
   const [resetPassword, setResetPassword] = useState("")
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [sidebarContentVisible, setSidebarContentVisible] = useState(true)
+  const { collapsed: sidebarCollapsed, toggle: toggleSidebar, ready: sidebarReady } = useSidebarCollapse("sysa:sidebar")
   const [activeView, setActiveView] = useState<AdminView>("accounts")
   const [createOpen, setCreateOpen] = useState(false)
-  const sidebarTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const loadData = async () => {
     const [usersRes, requestsRes, chatsRes] = await Promise.all([
@@ -189,12 +196,6 @@ export default function SysaPage() {
   }, [])
 
   useEffect(() => {
-    return () => {
-      if (sidebarTimerRef.current) clearTimeout(sidebarTimerRef.current)
-    }
-  }, [])
-
-  useEffect(() => {
     const modalOpen = Boolean(
       createOpen || detailTarget || deleteTarget || chatViewTarget || chatDeleteTarget || resetTarget,
     )
@@ -214,19 +215,6 @@ export default function SysaPage() {
       document.body.style.paddingRight = previousPaddingRight
     }
   }, [chatDeleteTarget, chatViewTarget, createOpen, deleteTarget, detailTarget, resetTarget])
-
-  const toggleSidebar = () => {
-    if (sidebarTimerRef.current) clearTimeout(sidebarTimerRef.current)
-
-    if (sidebarCollapsed) {
-      setSidebarCollapsed(false)
-      sidebarTimerRef.current = setTimeout(() => setSidebarContentVisible(true), 230)
-      return
-    }
-
-    setSidebarContentVisible(false)
-    sidebarTimerRef.current = setTimeout(() => setSidebarCollapsed(true), 40)
-  }
 
   const login = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -457,9 +445,6 @@ export default function SysaPage() {
 
   if (authenticated === null) return <Skeleton />
 
-  const sidebarExpandedContent = !sidebarCollapsed && sidebarContentVisible
-  const sidebarCompactContent = !sidebarExpandedContent
-
   if (!authenticated) {
     return (
       <main className="grid min-h-[100dvh] place-items-center bg-espresso px-5">
@@ -527,70 +512,33 @@ export default function SysaPage() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
-      <aside
-        className={`sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 overflow-hidden bg-espresso px-4 py-3 text-peach-light shadow-[0_12px_28px_-24px_rgba(45,36,34,0.7)] transition-[width] duration-[230ms] ease-out lg:h-[100dvh] lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:px-4 lg:py-6 lg:shadow-none ${
-          sidebarCollapsed ? "lg:w-[88px]" : "lg:w-64"
-        }`}
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        ready={sidebarReady}
+        toggle={toggleSidebar}
+        mobile="bar"
+        barWrap
+        className="shadow-[0_12px_28px_-24px_rgba(45,36,34,0.7)] lg:shadow-none"
       >
-        <div className={`flex min-w-0 items-center justify-between gap-3 lg:mb-8 lg:px-2 ${sidebarCompactContent ? "lg:justify-center" : ""}`}>
-          <span className="flex min-w-0 items-center gap-3">
-            <BrandMark className="h-12 w-12" />
-            <span className={`min-w-0 leading-tight transition-opacity duration-150 ${sidebarCompactContent ? "lg:pointer-events-none lg:hidden lg:opacity-0" : "lg:opacity-100"}`}>
-              <span className="block font-display text-2xl leading-none text-[#FFF8F2]">Vaakya</span>
-              <span className="mt-1 block truncate text-[10px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">
-                Administration
-              </span>
-            </span>
-          </span>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            className={`grid h-10 w-10 shrink-0 place-items-center rounded-el text-[#FFF8F2] transition hover:bg-[rgba(255,248,242,0.08)] ${sidebarCompactContent ? "lg:hidden" : ""}`}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            <Menu size={20} />
-          </button>
-        </div>
+        <SidebarHeader mark={<BrandMark className="h-10 w-10" />} title="Vaakya" subtitle="Administration" />
 
-        <nav className={`hidden flex-1 space-y-2 lg:block ${sidebarCompactContent ? "lg:px-0" : ""}`} aria-label="Admin">
-          {CONSOLE_NAV_ITEMS.map((item) => {
-            const isActive = activeView === item.key
-            return (
-            <button
-              type="button"
+        <SidebarDivider />
+        <SidebarToggle />
+        <SidebarDivider />
+
+        <SidebarNav label="Admin">
+          {CONSOLE_NAV_ITEMS.map((item) => (
+            <SidebarItem
               key={item.key}
+              icon={item.icon}
+              label={item.label}
+              active={activeView === item.key}
+              badge={item.key === "requests" && stats.openRequests > 0 ? stats.openRequests : undefined}
               onClick={() => setActiveView(item.key as AdminView)}
-              aria-label={item.label}
-              title={sidebarCompactContent ? item.label : undefined}
-              className={`flex items-center gap-3 rounded-el text-sm font-bold transition ${
-                sidebarCompactContent ? "mx-auto h-12 w-12 justify-center px-0 py-0" : "w-full px-3 py-2.5"
-              } ${
-                isActive
-                  ? "bg-terra text-[#FFF8F2] shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)]"
-                  : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.07)] hover:text-[#FFF8F2]"
-              }`}
-            >
-              <item.icon size={17} />
-              <span className={sidebarCompactContent ? "lg:hidden" : ""}>{item.label}</span>
-              {item.key === "requests" && stats.openRequests > 0 && !sidebarCompactContent && (
-                <span className="ml-auto rounded-full bg-crimson px-2 py-0.5 text-[10px] font-extrabold text-[#FFF8F2]">
-                  {stats.openRequests}
-                </span>
-              )}
-            </button>
-            )
-          })}
-          <Link
-            href="/"
-            aria-label="Public site"
-            className={`flex items-center gap-3 rounded-el text-sm font-bold text-[#CFC2BA] transition hover:bg-[rgba(255,248,242,0.07)] hover:text-[#FFF8F2] ${
-              sidebarCompactContent ? "mx-auto h-12 w-12 justify-center px-0 py-0" : "w-full px-3 py-2.5"
-            }`}
-          >
-            <Home size={17} />
-            <span className={sidebarCompactContent ? "lg:hidden" : ""}>Public site</span>
-          </Link>
-        </nav>
+            />
+          ))}
+          <SidebarItem icon={Home} label="Public site" href="/" />
+        </SidebarNav>
 
         <nav className="order-3 flex w-full items-center gap-1 overflow-x-auto pt-1 lg:hidden" aria-label="Admin">
           {CONSOLE_NAV_ITEMS.map((item) => (
@@ -616,43 +564,41 @@ export default function SysaPage() {
           </Link>
         </nav>
 
-        <div className={`flex items-center gap-2 lg:flex-col lg:border-t lg:border-[rgba(255,248,242,0.12)] lg:pt-4 ${sidebarCompactContent ? "lg:items-center" : "lg:items-stretch"}`}>
-          {sidebarCompactContent && (
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              className="hidden h-12 w-12 place-items-center rounded-el border border-[rgba(255,248,242,0.2)] text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] lg:grid"
-              aria-label="Expand sidebar"
-              title="Expand sidebar"
-            >
-              <Menu size={16} />
-            </button>
-          )}
+        <div className="hidden lg:mt-auto lg:block">
+          <SidebarFooter>
+            <SidebarItem
+              icon={RefreshCw}
+              iconNode={<RefreshCw size={17} className={refreshing ? "animate-spin" : ""} />}
+              label={refreshing ? "Refreshing..." : "Refresh"}
+              onClick={() => refreshData()}
+              disabled={refreshing}
+            />
+            <SidebarItem icon={LogOut} label="Sign out" tone="danger" onClick={signOut} />
+          </SidebarFooter>
+        </div>
+
+        <div className="flex items-center gap-2 lg:hidden">
           <button
             type="button"
             onClick={() => refreshData()}
             disabled={refreshing}
-            className={`flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] ${sidebarCompactContent ? "lg:h-12 lg:w-12 lg:px-0" : "lg:w-full"}`}
+            className="flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2]"
             aria-label={refreshing ? "Refreshing data" : "Refresh data"}
-            title={refreshing ? "Refreshing" : "Refresh"}
           >
             <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
-            <span className={`hidden sm:inline ${sidebarCompactContent ? "lg:hidden" : ""}`}>
-              {refreshing ? "Refreshing..." : "Refresh"}
-            </span>
+            <span className="hidden sm:inline">{refreshing ? "Refreshing..." : "Refresh"}</span>
           </button>
           <button
             type="button"
             onClick={signOut}
-            className={`flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6] ${sidebarCompactContent ? "lg:h-12 lg:w-12 lg:px-0" : "lg:w-full"}`}
+            className="flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6]"
             aria-label="Sign out"
-            title="Sign out"
           >
             <LogOut size={14} />
-            <span className={`hidden sm:inline ${sidebarCompactContent ? "lg:hidden" : ""}`}>Sign out</span>
+            <span className="hidden sm:inline">Sign out</span>
           </button>
         </div>
-      </aside>
+      </Sidebar>
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
         <div className="mx-auto w-full max-w-[min(100%,1360px)]">

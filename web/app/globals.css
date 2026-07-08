@@ -316,6 +316,156 @@ p { text-wrap: pretty; }
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ---------------------------------------------------------------------------
+   Collapsible sidebar (see components/sidebar.tsx)
+
+   Rail geometry: 76 = 12 + 52 + 12. The icon cell is 52px wide, so an icon
+   centred inside it lands at x=38 — the exact centre of the collapsed rail.
+   The icon therefore does not move at all between states; only the shell width
+   and the opacity of the overflowing content change. Nothing reflows.
+--------------------------------------------------------------------------- */
+:root {
+  --sb-dur: 260ms;
+  --sb-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --sb-cell: 52px;
+}
+
+.sb-shell {
+  width: var(--sb-drawer);
+  transition: transform 240ms var(--sb-ease);
+  /* `clip`, not `hidden`. `hidden` makes this a scroll container, and because
+     .sb-inner keeps its full expanded width, the UA scrolls the rail sideways
+     to reveal a focused row (the toggle) that is wider than the collapsed
+     shell. That offset then unwinds as the width animates, dragging the whole
+     rail across the screen. `clip` clips without ever becoming scrollable. */
+  overflow: hidden; /* fallback */
+  overflow: clip;
+}
+
+/* In `bar` mode the inner column dissolves below lg so the shell's own
+   horizontal top-bar layout applies directly to the children. In `drawer` mode
+   it stays a real column at every width. */
+.sb-shell[data-mobile="bar"] .sb-inner { display: contents; }
+
+.sb-shell[data-mobile="drawer"] .sb-inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 16px 12px;
+}
+
+@media (min-width: 1024px) {
+  .sb-shell {
+    width: var(--sb-w);
+    transition: width var(--sb-dur) var(--sb-ease);
+  }
+  .sb-shell[data-collapsed="true"] { width: var(--sb-rail); }
+
+  /* Must match the specificity of the `[data-mobile="bar"]` rule above — media
+     queries contribute none — so this override actually lands at lg. */
+  .sb-shell[data-mobile] .sb-inner {
+    display: flex;
+    flex-direction: column;
+    /* Pinned to the expanded width in both states. This is the whole trick:
+       the content is clipped by the shell rather than re-laid-out by it. */
+    width: var(--sb-w);
+    height: 100%;
+    padding: 20px 12px;
+  }
+}
+
+/* No animation while restoring persisted state on first paint. */
+.sb-shell[data-ready="false"],
+.sb-shell[data-ready="false"] * {
+  transition: none !important;
+}
+
+/* Row background. Absolutely positioned, so resizing it costs no reflow. */
+.sb-pill {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 0;
+  width: 100%;
+  border-radius: 12px;
+  transition:
+    width var(--sb-dur) var(--sb-ease),
+    background-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+
+@media (min-width: 1024px) {
+  .sb-shell[data-collapsed="true"] .sb-pill { width: var(--sb-cell); }
+}
+
+.sb-cell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--sb-cell);
+}
+
+/* The 52px cell exists to centre icons in the rail, which only exists at lg.
+   In the mobile top bar it would just pad the brand out and force a wrap. */
+@media (max-width: 1023.98px) {
+  .sb-shell[data-mobile="bar"] .sb-cell {
+    width: auto;
+    margin-right: 10px;
+  }
+}
+
+.sb-chevron {
+  transition: transform var(--sb-dur) var(--sb-ease);
+}
+
+/* Content that cannot live in the rail. Expanding fades in *after* the width
+   has mostly settled; collapsing fades out immediately, ahead of the width.
+   Both directions get their timing from the state they are transitioning *to*,
+   so no JS timers are needed to sequence them.
+
+   `visibility` is stepped (0s) rather than eased: it flips to `visible`
+   instantly on expand, and waits out the fade before hiding on collapse. That
+   pulls faded content out of the tab order and the accessibility tree instead
+   of leaving invisible-but-focusable rows in the rail. Because of that, every
+   row must carry its own `aria-label` — the visible text is not always exposed. */
+.sb-fade {
+  position: relative;
+  z-index: 1;
+  visibility: visible;
+  transition:
+    opacity 160ms ease-out 110ms,
+    transform 160ms ease-out 110ms,
+    visibility 0s;
+}
+
+/* Inverse: only visible in the rail (e.g. the badge dot on a collapsed icon). */
+.sb-rail-only {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 90ms ease-in;
+}
+
+@media (min-width: 1024px) {
+  .sb-shell[data-collapsed="true"] .sb-fade {
+    opacity: 0;
+    transform: translateX(-6px);
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      opacity 90ms ease-in,
+      transform 90ms ease-in,
+      visibility 0s linear 90ms;
+  }
+
+  .sb-shell[data-collapsed="true"] .sb-rail-only {
+    opacity: 1;
+    transition: opacity 160ms ease-out 140ms;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -3,14 +3,20 @@
 import { useRouter } from "next/navigation"
 import { LogOut } from "lucide-react"
 
-export default function LogoutButton({ className = "" }: { className?: string }) {
+
+/** Logout action, for callers that need to render their own control. */
+export function useLogout() {
   const router = useRouter()
 
-  const logout = async () => {
+  return async () => {
     await fetch("/api/auth/logout", { method: "POST" })
     router.push("/login")
     router.refresh()
   }
+}
+
+export default function LogoutButton({ className = "" }: { className?: string }) {
+  const logout = useLogout()
 
   return (
     <button type="button" onClick={logout} className={className || "btn-secondary"}>

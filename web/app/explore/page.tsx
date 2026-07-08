@@ -26,6 +26,15 @@ import {
   Trash2,
   X,
 } from "lucide-react"
+import {
+  Sidebar,
+  SidebarDivider,
+  SidebarFade,
+  SidebarHeader,
+  SidebarItem,
+  SidebarToggle,
+  useSidebarCollapse,
+} from "@/components/sidebar"
 import type { ScreeningAnalysis } from "@/lib/screening"
 import { formatTranscript, recommendationLabel, safeTranscriptFileName, scoreBreakdown } from "@/lib/transcript"
 import BrandMark from "@/components/BrandMark"
@@ -206,7 +215,7 @@ export default function ExplorePage() {
   const [activeChatId, setActiveChatId] = useState("")
   const [consentAccepted, setConsentAccepted] = useState(false)
   const [showConsent, setShowConsent] = useState(false)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const { collapsed: sidebarCollapsed, toggle: toggleSidebar, ready: sidebarReady } = useSidebarCollapse("explore:sidebar")
   const [clientId, setClientId] = useState("")
   const [shareByChat, setShareByChat] = useState<Record<string, ShareInfo>>({})
   const [shareBusy, setShareBusy] = useState(false)
@@ -1219,32 +1228,36 @@ export default function ExplorePage() {
         )}
       </AnimatePresence>
 
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[304px] shrink-0 flex-col bg-espresso text-peach-light transition-transform duration-200 lg:static lg:w-[280px] lg:translate-x-0 xl:w-[304px] ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } ${sidebarCollapsed ? "lg:hidden" : "lg:flex"}`}
+      <Sidebar
+        collapsed={sidebarCollapsed}
+        ready={sidebarReady}
+        toggle={toggleSidebar}
+        mobile="drawer"
+        drawerOpen={sidebarOpen}
+        expandedWidth={288}
       >
-        <div className="flex h-[72px] items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <BrandMark className="h-9 w-9" />
-            <span className="font-display text-xl text-[#FFF8F2]">Vaakya</span>
-          </Link>
-          <button type="button" onClick={() => setSidebarCollapsed(true)} className="hidden h-9 w-9 place-items-center rounded-el transition hover:bg-[rgba(255,248,242,0.08)] lg:grid" aria-label="Collapse sidebar">
-            <Menu size={16} />
-          </button>
-          <button type="button" onClick={() => setSidebarOpen(false)} className="grid h-9 w-9 place-items-center rounded-el transition hover:bg-[rgba(255,248,242,0.08)] lg:hidden">
-            <X size={16} />
-          </button>
-        </div>
+        <SidebarHeader
+          mark={<BrandMark className="h-9 w-9" />}
+          title="Vaakya"
+          action={
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Close sidebar"
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-el transition hover:bg-[rgba(255,248,242,0.08)] lg:hidden"
+            >
+              <X size={16} />
+            </button>
+          }
+        />
 
-        <div className="px-3 pb-3">
-          <button type="button" onClick={createNewChat} className="flex h-11 w-full items-center gap-3 rounded-el bg-terra px-4 text-sm font-bold text-[#FFF8F2] shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)] transition hover:bg-terra-deep">
-            <Plus size={16} />
-            New screening
-          </button>
-        </div>
+        <SidebarDivider />
+        <SidebarToggle />
+        <SidebarDivider />
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        <SidebarItem icon={Plus} label="New screening" tone="accent" onClick={createNewChat} />
+
+        <SidebarFade className="mt-3 min-h-0 flex-1 overflow-y-auto">
           <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8D7F77]">Recent sessions</p>
           <div className="space-y-0.5">
             {chats.map((chat) => {
@@ -1300,20 +1313,15 @@ export default function ExplorePage() {
               )
             })}
           </div>
-        </nav>
-
-        <div className="h-4 shrink-0" />
-      </aside>
+        </SidebarFade>
+      </Sidebar>
 
       <main className="relative flex min-w-0 flex-1 flex-col">
         <header className="relative z-10 flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
           <button type="button" onClick={() => setSidebarOpen(true)} className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur lg:hidden">
             <Menu size={17} />
           </button>
-          <button type="button" onClick={() => setSidebarCollapsed(false)} className={`${sidebarCollapsed ? "hidden lg:grid" : "hidden"} h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra`} aria-label="Show sidebar">
-            <Menu size={17} />
-          </button>
-          <div className={`${sidebarCollapsed ? "ml-3" : ""} ${hasUserMessages ? "hidden" : "hidden lg:block"} min-w-0`}>
+          <div className={`${hasUserMessages ? "hidden" : "hidden lg:block"} min-w-0`}>
             <p className="truncate text-xs font-bold uppercase tracking-[0.14em] text-taupe-light">Vaakya screening chat</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
