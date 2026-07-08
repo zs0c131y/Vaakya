@@ -13,13 +13,13 @@ export const metadata: Metadata = {
     title: "Vaakya Screening Chat",
     description,
     url: "/explore",
-    images: [{ url: "/og-image.png", width: 2848, height: 1504, alt: "Vaakya screening chat" }],
+    images: [{ url: "/og-image.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "Vaakya screening chat" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "Vaakya Screening Chat",
     description,
-    images: ["/og-image.png"],
+    images: ["/og-image.jpg"],
   },
 }
 

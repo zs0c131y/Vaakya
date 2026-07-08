@@ -697,11 +697,13 @@ export default function SysaPage() {
 
                 <div className="overflow-x-auto">
                   <div className="min-w-full">
-                    <div className="hidden grid-cols-[minmax(200px,1fr)_148px_96px_108px_168px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
+                    {/* Last login is dropped between lg and xl: with the sidebar expanded at
+                        1024px the content area is only ~696px, too narrow for five columns. */}
+                    <div className="hidden gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid lg:grid-cols-[minmax(180px,1fr)_148px_96px_168px] xl:grid-cols-[minmax(200px,1fr)_148px_96px_108px_168px]">
                       <span>Account</span>
                       <span>Role</span>
                       <span>Status</span>
-                      <span>Last login</span>
+                      <span className="hidden xl:block">Last login</span>
                       <span className="text-right">Actions</span>
                     </div>
 
@@ -714,7 +716,7 @@ export default function SysaPage() {
                         </div>
                       ) : (
                         filteredUsers.map((user) => (
-                          <div key={user._id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 lg:grid-cols-[minmax(200px,1fr)_148px_96px_108px_168px] lg:items-center lg:gap-3">
+                          <div key={user._id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 lg:grid-cols-[minmax(180px,1fr)_148px_96px_168px] lg:items-center lg:gap-3 xl:grid-cols-[minmax(200px,1fr)_148px_96px_108px_168px]">
                             <div className="flex min-w-0 items-center gap-3">
                               <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-extrabold ${roleAvatarClass(user.role)}`}>
                                 {initials(user.name)}
@@ -743,7 +745,7 @@ export default function SysaPage() {
                                 {user.active ? "Active" : "Inactive"}
                               </span>
                             </div>
-                            <div>
+                            <div className="lg:hidden xl:block">
                               <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">
                                 Last sign in
                               </p>

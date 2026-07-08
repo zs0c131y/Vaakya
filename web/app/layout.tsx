@@ -7,9 +7,10 @@ const siteName = "Vaakya"
 const siteDescription =
   "Voice-first screening support that helps caregivers turn developmental concerns into structured, explainable observations for clinician review and research validation."
 const ogImage = {
-  url: "/og-image.png",
-  width: 2848,
-  height: 1504,
+  url: "/og-image.jpg",
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
   alt: "Vaakya voice-first screening support",
 }
 

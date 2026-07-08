@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/explore", "/assets/", "/logo.png", "/og-image.png"],
+      allow: ["/", "/explore", "/assets/", "/logo.png", "/og-image.jpg", "/favicon.ico"],
       disallow: [
         "/api/",
         "/dashboard/",
