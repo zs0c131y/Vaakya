@@ -1,6 +1,17 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { IBM_Plex_Mono, Lora, Nunito } from "next/font/google"
 import "./globals.css"
+
+const siteUrl = "https://vaakya.ai"
+const siteName = "Vaakya"
+const siteDescription =
+  "Voice-first screening support that helps caregivers turn developmental concerns into structured, explainable observations for clinician review and research validation."
+const ogImage = {
+  url: "/og-image.png",
+  width: 2848,
+  height: 1504,
+  alt: "Vaakya voice-first screening support",
+}
 
 const lora = Lora({
   subsets: ["latin"],
@@ -25,25 +36,59 @@ const plexMono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://vaakya.ai"),
-  title: "VAAKYA - Voice-first ASD Screening Research Assistant",
-  description:
-    "VAAKYA helps caregivers turn developmental concerns into structured, explainable screening observations for research and clinician handoff.",
+  metadataBase: new URL(siteUrl),
+  applicationName: siteName,
+  title: {
+    default: "Vaakya | Voice-first Screening Support",
+    template: "%s | Vaakya",
+  },
+  description: siteDescription,
   keywords: [
+    "Vaakya",
     "autism screening",
     "ASD",
-    "voice AI",
+    "developmental screening",
+    "caregiver observations",
+    "clinician handoff",
+    "screening support",
+    "voice-first intake",
     "explainable AI",
+    "clinical validation",
     "India",
-    "ISAA",
-    "DSM-5",
     "early intervention",
   ],
+  authors: [{ name: "Vaakya" }],
+  creator: "Vaakya",
+  publisher: "Vaakya",
+  category: "Healthcare technology",
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
-    title: "VAAKYA - Voice-first ASD Screening Research Assistant",
-    description: "Structured caregiver observations for screening support, research capture, and clinician handoff.",
+    title: "Vaakya | Voice-first Screening Support",
+    description: siteDescription,
+    url: "/",
+    siteName,
     type: "website",
-    images: [{ url: "/logo.png", width: 1245, height: 1245, alt: "Vaakya" }],
+    locale: "en_IN",
+    images: [ogImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Vaakya | Voice-first Screening Support",
+    description: siteDescription,
+    images: [ogImage.url],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
   icons: {
     icon: [
@@ -54,6 +99,43 @@ export const metadata: Metadata = {
     apple: [{ url: "/assets/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/assets/site.webmanifest",
+}
+
+export const viewport: Viewport = {
+  themeColor: "#d26941",
+  colorScheme: "light",
+}
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${siteUrl}/#organization`,
+      name: siteName,
+      url: siteUrl,
+      logo: `${siteUrl}/logo.png`,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteUrl}/#website`,
+      url: siteUrl,
+      name: siteName,
+      description: siteDescription,
+      publisher: { "@id": `${siteUrl}/#organization` },
+      inLanguage: "en-IN",
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${siteUrl}/#application`,
+      name: siteName,
+      applicationCategory: "HealthApplication",
+      operatingSystem: "Web",
+      url: siteUrl,
+      description: siteDescription,
+      publisher: { "@id": `${siteUrl}/#organization` },
+    },
+  ],
 }
 
 const assetRecoveryScript = `
@@ -128,6 +210,10 @@ export default function RootLayout({
     <html lang="en" className={`${lora.variable} ${nunito.variable} ${plexMono.variable}`}>
       <body className="antialiased">
         <script dangerouslySetInnerHTML={{ __html: assetRecoveryScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
         {children}
       </body>
     </html>
