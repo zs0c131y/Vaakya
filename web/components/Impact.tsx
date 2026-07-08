@@ -19,7 +19,7 @@ const audiences = [
 
 export default function Impact() {
   return (
-    <section id="impact" className="py-20 sm:py-28">
+    <section id="impact" className="py-14 sm:py-20">
       <div className="shell">
         <div className="grid gap-10 lg:grid-cols-[1fr_0.9fr] lg:gap-14">
           <motion.div

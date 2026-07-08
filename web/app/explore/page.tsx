@@ -135,6 +135,18 @@ function loadShares(): Record<string, ShareInfo> {
   }
 }
 
+function deleteKeys<T>(record: Record<string, T>, keys: Set<string>) {
+  let changed = false
+  const next = { ...record }
+  keys.forEach((key) => {
+    if (key in next) {
+      delete next[key]
+      changed = true
+    }
+  })
+  return changed ? next : record
+}
+
 function syncChatSnapshot(args: { clientId: string; consentAccepted: boolean; chat: Chat; immediate?: boolean }) {
   if (isServer || !args.clientId || !args.chat.messages.some((message) => message.role === "user")) {
     return Promise.resolve()
@@ -301,6 +313,44 @@ export default function ExplorePage() {
 
     return () => clearTimeout(timeout)
   }, [activeChat, clientId, consentAccepted, hasUserMessages, mounted])
+
+  useEffect(() => {
+    if (!mounted || !clientId) return
+    let cancelled = false
+
+    const applyRemoteDeletions = async () => {
+      try {
+        const res = await fetch(`/api/chats/deletions?clientId=${encodeURIComponent(clientId)}`, { cache: "no-store" })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || !Array.isArray(data.chatIds) || cancelled) return
+
+        const deletedIds = new Set<string>(data.chatIds.map((item: unknown) => String(item || "")).filter(Boolean))
+        if (deletedIds.size === 0) return
+
+        setShareByChat((prev) => deleteKeys(prev, deletedIds))
+        setChats((prev) => {
+          const next = prev.filter((chat) => !deletedIds.has(chat.id))
+          if (next.length === prev.length) return prev
+          if (next.length === 0) {
+            const chat = freshChat()
+            setActiveChatId(chat.id)
+            return [chat]
+          }
+          if (deletedIds.has(activeChatId)) setActiveChatId(next[0].id)
+          return next
+        })
+      } catch {
+        // Remote deletion sync is best-effort.
+      }
+    }
+
+    applyRemoteDeletions()
+    const interval = window.setInterval(applyRemoteDeletions, 15000)
+    return () => {
+      cancelled = true
+      window.clearInterval(interval)
+    }
+  }, [activeChatId, clientId, mounted])
 
   useEffect(() => {
     if (!mounted) return
@@ -1484,39 +1534,41 @@ export default function ExplorePage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-espresso/40 p-3 backdrop-blur-sm sm:p-4"
+            className="fixed inset-0 z-50 grid place-items-center bg-espresso/40 p-3 backdrop-blur-sm sm:p-4"
           >
             <motion.div
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              className="w-full max-w-xl overflow-x-hidden rounded-card bg-card shadow-lift"
+              className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-card bg-card shadow-lift sm:max-h-[calc(100dvh-2rem)]"
             >
-              <div className="p-6 sm:p-8">
+              <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-7">
                 <div className="flex items-start justify-between gap-4">
-                  <span className="grid h-12 w-12 place-items-center rounded-el bg-peach text-terra-deep">
-                    <LockKeyhole size={21} />
+                  <span className="grid h-11 w-11 place-items-center rounded-el bg-peach text-terra-deep sm:h-12 sm:w-12">
+                    <LockKeyhole size={20} />
                   </span>
                   <button type="button" onClick={() => setShowConsent(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-el text-taupe transition hover:bg-oat hover:text-espresso" aria-label="Close notice">
                     <X size={16} />
                   </button>
                 </div>
 
-                <h2 className="mt-5 font-display text-2xl leading-tight text-espresso sm:text-[1.7rem]">
+                <h2 className="mt-4 font-display text-2xl leading-tight text-espresso sm:text-[1.7rem]">
                   {consentAccepted ? "How your data is handled" : "Before you start"}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-taupe">
                   Vaakya organizes caregiver observations for screening support. It does not diagnose autism
                   or replace clinical evaluation.
                 </p>
+              </div>
 
-                <ul className="mt-5 space-y-3">
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-7">
+                <ul className="space-y-2.5">
                   {[
                     { icon: FileText, text: "What we collect: chat text, voice transcripts, structured indicators, scores, and timestamps." },
                     { icon: AudioLines, text: "Why: to improve screening quality and support clinical validation." },
                     { icon: ShieldCheck, text: "How it's protected: private handling with consent, retention limits, and role-based access." },
                   ].map((item) => (
-                    <li key={item.text} className="flex items-start gap-3 rounded-el bg-oat px-4 py-3">
+                    <li key={item.text} className="flex items-start gap-3 rounded-el bg-oat px-4 py-2.5">
                       <item.icon size={16} className="mt-1 shrink-0 text-terra" />
                       <span className="text-sm leading-6 text-ink-body">{item.text}</span>
                     </li>
@@ -1527,26 +1579,26 @@ export default function ExplorePage() {
                   Do not share emergency concerns here — contact local medical services or a clinician for
                   urgent safety issues.
                 </div>
+              </div>
 
-                <div className="mt-6 flex flex-col gap-3">
-                  {consentAccepted ? (
-                    <button type="button" onClick={() => setShowConsent(false)} className="btn-primary h-[52px] w-full text-base">
-                      OK, got it
+              <div className="shrink-0 border-t border-line-faint bg-card px-5 py-4 sm:px-7">
+                {consentAccepted ? (
+                  <button type="button" onClick={() => setShowConsent(false)} className="btn-primary h-12 w-full text-base">
+                    OK, got it
+                    <CheckCircle2 size={17} />
+                  </button>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    <button type="button" onClick={acceptConsent} className="btn-primary h-12 w-full text-base">
+                      I understand and agree
                       <CheckCircle2 size={17} />
                     </button>
-                  ) : (
-                    <>
-                      <button type="button" onClick={acceptConsent} className="btn-primary h-[52px] w-full text-base">
-                        I understand and agree
-                        <CheckCircle2 size={17} />
-                      </button>
-                      <Link href="/" className="btn-secondary w-full">
-                        <ArrowLeft size={15} />
-                        Back to home
-                      </Link>
-                    </>
-                  )}
-                </div>
+                    <Link href="/" className="btn-secondary w-full">
+                      <ArrowLeft size={15} />
+                      Back to home
+                    </Link>
+                  </div>
+                )}
               </div>
             </motion.div>
           </motion.div>

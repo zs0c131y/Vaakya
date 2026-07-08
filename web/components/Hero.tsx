@@ -42,7 +42,7 @@ export default function Hero({
   dashboardHref?: string
 }) {
   return (
-    <section className="relative overflow-hidden pb-16 pt-32 sm:pb-20 sm:pt-40">
+    <section className="relative overflow-hidden pb-12 pt-32 sm:pb-14 sm:pt-40">
       <div
         aria-hidden
         className="pointer-events-none absolute -right-40 -top-40 h-[480px] w-[480px] rounded-full opacity-60 blur-3xl"

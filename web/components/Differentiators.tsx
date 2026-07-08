@@ -38,7 +38,7 @@ const principles = [
 
 export default function Differentiators() {
   return (
-    <section id="differentiators" className="py-20 sm:py-28">
+    <section id="differentiators" className="py-14 sm:py-20">
       <div className="shell">
         <div className="panel-night overflow-hidden rounded-card">
           <div className="grid gap-0 lg:grid-cols-[0.9fr_1.1fr]">

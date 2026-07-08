@@ -38,6 +38,12 @@ type ChatShareDocument = {
   revokedReason?: "revoked" | "deleted" | null
 }
 
+type ChatDeletionDocument = {
+  ownerClientId: string
+  chatId: string
+  deletedAt: Date
+}
+
 const MAX_SHARED_MESSAGES = 120
 const MAX_SHARED_MESSAGE_CHARS = 6000
 
@@ -71,6 +77,14 @@ function cleanSharedMessages(messages: unknown[]) {
 async function upsertTranscript(clientId: string, chat: NonNullable<ShareRequest["chat"]>) {
   const db = await getVaakyaDb()
   const now = new Date()
+  const removed = await db.collection<ChatDeletionDocument>("chat_deletions").findOne({
+    ownerClientId: clientId,
+    chatId: chat.id,
+  })
+  if (removed) {
+    return false
+  }
+
   await db.collection<ChatTranscriptDocument>("chat_transcripts").updateOne(
     { _id: `${clientId}:${chat.id}` },
     {
@@ -86,6 +100,7 @@ async function upsertTranscript(clientId: string, chat: NonNullable<ShareRequest
     },
     { upsert: true },
   )
+  return true
 }
 
 export async function POST(req: Request) {
@@ -105,7 +120,14 @@ export async function POST(req: Request) {
       })
     }
 
-    await upsertTranscript(clientId, chat)
+    const saved = await upsertTranscript(clientId, chat)
+    if (!saved) {
+      return new Response(JSON.stringify({ error: "This chat is no longer available." }), {
+        status: 410,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
+
     const db = await getVaakyaDb()
     const now = new Date()
     const existing = await db.collection<ChatShareDocument>("chat_shares").findOne({

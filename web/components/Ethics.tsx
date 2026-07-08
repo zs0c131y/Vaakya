@@ -38,14 +38,14 @@ const safeguards = [
 
 export default function Ethics() {
   return (
-    <section id="ethics" className="py-20 sm:py-28">
+    <section id="ethics" className="py-14 sm:py-20">
       {/* Full-width trust banner */}
       <motion.div
         initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
         viewport={{ once: true, margin: "-80px" }}
         transition={{ duration: 0.5 }}
-        className="bg-oat-deep py-12 sm:py-14"
+        className="bg-oat-deep py-10 sm:py-12"
       >
         <div className="shell flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-start gap-4">
@@ -68,13 +68,13 @@ export default function Ethics() {
         </div>
       </motion.div>
 
-      <div className="shell mt-16">
+      <div className="shell mt-10 sm:mt-12">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.45 }}
-          className="mb-12 max-w-2xl"
+          className="mb-10 max-w-2xl"
         >
           <p className="eyebrow">Consent & governance</p>
           <h2 className="section-title">

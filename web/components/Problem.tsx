@@ -28,7 +28,7 @@ const realities = [
 
 export default function Problem() {
   return (
-    <section id="problem" className="py-20 sm:py-28">
+    <section id="problem" className="py-14 sm:py-20">
       <div className="shell">
         <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:items-start">
           <motion.div

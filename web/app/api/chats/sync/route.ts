@@ -38,6 +38,12 @@ type ChatTranscriptDocument = {
   deletedAt?: Date
 }
 
+type ChatDeletionDocument = {
+  ownerClientId: string
+  chatId: string
+  deletedAt: Date
+}
+
 const MAX_MESSAGES = 120
 const MAX_MESSAGE_CHARS = 6000
 const MAX_SCREENING_BYTES = 60000
@@ -92,6 +98,17 @@ export async function POST(req: Request) {
     const db = await getVaakyaDb()
     const now = new Date()
     const transcript = cleanChat(chat)
+    const removed = await db.collection<ChatDeletionDocument>("chat_deletions").findOne({
+      ownerClientId: clientId,
+      chatId: transcript.id,
+    })
+    if (removed) {
+      return new Response(JSON.stringify({ deleted: true, chatId: transcript.id }), {
+        status: 410,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
+
     await db.collection<ChatTranscriptDocument>("chat_transcripts").updateOne(
       { _id: `${clientId}:${transcript.id}` },
       {

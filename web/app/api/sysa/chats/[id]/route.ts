@@ -10,6 +10,13 @@ type ChatTranscriptDocument = {
   chatId?: string
 }
 
+type ChatDeletionDocument = {
+  ownerClientId: string
+  chatId: string
+  transcriptId: string
+  deletedAt: Date
+}
+
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await isSysaAuthenticated())) return Response.json({ error: "Unauthorized." }, { status: 401 })
 
@@ -29,6 +36,13 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
       ownerClientId && chatId
         ? db.collection("chat_shares").deleteMany({ ownerClientId, chatId })
         : Promise.resolve({ deletedCount: 0 }),
+      ownerClientId && chatId
+        ? db.collection<ChatDeletionDocument>("chat_deletions").updateOne(
+            { ownerClientId, chatId },
+            { $set: { ownerClientId, chatId, transcriptId, deletedAt: new Date() } },
+            { upsert: true },
+          )
+        : Promise.resolve({ upsertedCount: 0 }),
     ])
 
     return Response.json({ deleted: true })
