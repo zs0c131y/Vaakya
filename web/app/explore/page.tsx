@@ -28,6 +28,7 @@ import {
 } from "lucide-react"
 import type { ScreeningAnalysis } from "@/lib/screening"
 import { formatTranscript, recommendationLabel, safeTranscriptFileName, scoreBreakdown } from "@/lib/transcript"
+import BrandMark from "@/components/BrandMark"
 
 type Message = {
   id: string
@@ -1197,9 +1198,7 @@ export default function ExplorePage() {
   if (!mounted) {
     return (
       <div className="flex h-[100dvh] items-center justify-center bg-oat">
-        <div className="grid h-12 w-12 animate-mic-pulse place-items-center rounded-el bg-terra font-display text-lg font-semibold text-[#FFF8F2]">
-          V
-        </div>
+        <BrandMark className="h-12 w-12 animate-mic-pulse" />
       </div>
     )
   }
@@ -1227,7 +1226,7 @@ export default function ExplorePage() {
       >
         <div className="flex h-[72px] items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="grid h-9 w-9 place-items-center rounded-el bg-terra font-display text-base font-semibold text-[#FFF8F2]">V</span>
+            <BrandMark className="h-9 w-9" />
             <span className="font-display text-xl text-[#FFF8F2]">Vaakya</span>
           </Link>
           <button type="button" onClick={() => setSidebarCollapsed(true)} className="hidden h-9 w-9 place-items-center rounded-el transition hover:bg-[rgba(255,248,242,0.08)] lg:grid" aria-label="Collapse sidebar">

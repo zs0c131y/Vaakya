@@ -8,6 +8,12 @@ type ChatTranscriptDocument = {
   _id: string
   ownerClientId?: string
   chatId?: string
+  title?: string
+  messages?: { id?: string; role?: "user" | "ai"; content?: string; screening?: unknown }[]
+  createdAt?: Date
+  updatedAt?: Date
+  insertedAt?: Date
+  deletedAt?: Date
 }
 
 type ChatDeletionDocument = {
@@ -15,6 +21,30 @@ type ChatDeletionDocument = {
   chatId: string
   transcriptId: string
   deletedAt: Date
+}
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await isSysaAuthenticated())) return Response.json({ error: "Unauthorized." }, { status: 401 })
+
+  try {
+    const { id } = await params
+    const transcriptId = decodeURIComponent(id)
+    const db = await getVaakyaDb()
+    const transcript = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne({ _id: transcriptId })
+
+    if (!transcript) return Response.json({ error: "Chat not found." }, { status: 404 })
+
+    return Response.json({
+      chat: {
+        ...transcript,
+        _id: String(transcript._id),
+        messageCount: Array.isArray(transcript.messages) ? transcript.messages.length : 0,
+      },
+    })
+  } catch (error) {
+    console.error("Sysa chat fetch error:", formatMongoError(error))
+    return Response.json({ error: "Chat could not be opened." }, { status: 500 })
+  }
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {

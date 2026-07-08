@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect } from "react"
+import Image from "next/image"
 
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
@@ -33,21 +34,14 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
               textAlign: "center",
             }}
           >
-            <div
-              style={{
-                width: 44,
-                height: 44,
-                margin: "0 auto 18px",
-                borderRadius: 12,
-                display: "grid",
-                placeItems: "center",
-                background: "#D26941",
-                color: "#FFF8F2",
-                fontWeight: 800,
-              }}
-            >
-              V
-            </div>
+            <Image
+              src="/logo.png"
+              alt=""
+              aria-hidden
+              width={44}
+              height={44}
+              style={{ width: 44, height: 44, margin: "0 auto 18px", display: "block" }}
+            />
             <h1 style={{ margin: 0, color: "#2D2422", fontSize: 24, lineHeight: 1.25 }}>Vaakya could not load</h1>
             <p style={{ margin: "12px 0 20px", color: "#7A6F6C", fontSize: 14, lineHeight: 1.6 }}>
               Refresh the page or try again in a moment.

@@ -25,6 +25,7 @@ const plexMono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://vaakya.ai"),
   title: "VAAKYA - Voice-first ASD Screening Research Assistant",
   description:
     "VAAKYA helps caregivers turn developmental concerns into structured, explainable screening observations for research and clinician handoff.",
@@ -42,7 +43,17 @@ export const metadata: Metadata = {
     title: "VAAKYA - Voice-first ASD Screening Research Assistant",
     description: "Structured caregiver observations for screening support, research capture, and clinician handoff.",
     type: "website",
+    images: [{ url: "/logo.png", width: 1245, height: 1245, alt: "Vaakya" }],
   },
+  icons: {
+    icon: [
+      { url: "/assets/favicon.ico" },
+      { url: "/assets/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/assets/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/assets/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  manifest: "/assets/site.webmanifest",
 }
 
 const assetRecoveryScript = `
@@ -77,7 +88,7 @@ const assetRecoveryScript = `
     root.id = "vaakya-load-fallback";
     root.setAttribute("role", "alert");
     root.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#FBF9F6;color:#4A403C;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;";
-    root.innerHTML = '<div style="max-width:420px;width:100%;background:#ffffff;border:1px solid rgba(45,36,34,.1);border-radius:16px;box-shadow:0 18px 44px -24px rgba(45,36,34,.2);padding:28px;text-align:center;"><div style="margin:0 auto 16px;width:44px;height:44px;border-radius:12px;background:#D26941;color:#FFF8F2;display:grid;place-items:center;font-weight:800;">V</div><h1 style="margin:0;color:#2D2422;font-size:22px;line-height:1.25;font-weight:700;">Vaakya could not finish loading</h1><p style="margin:12px 0 20px;font-size:14px;line-height:1.6;color:#7A6F6C;">Refresh the page to continue.</p><button type="button" style="height:44px;border:0;border-radius:12px;background:#D26941;color:#FFF8F2;font-weight:700;padding:0 20px;cursor:pointer;">Refresh page</button></div>';
+    root.innerHTML = '<div style="max-width:420px;width:100%;background:#ffffff;border:1px solid rgba(45,36,34,.1);border-radius:16px;box-shadow:0 18px 44px -24px rgba(45,36,34,.2);padding:28px;text-align:center;"><img src="/logo.png" alt="" aria-hidden="true" style="margin:0 auto 16px;width:44px;height:44px;display:block;" /><h1 style="margin:0;color:#2D2422;font-size:22px;line-height:1.25;font-weight:700;">Vaakya could not finish loading</h1><p style="margin:12px 0 20px;font-size:14px;line-height:1.6;color:#7A6F6C;">Refresh the page to continue.</p><button type="button" style="height:44px;border:0;border-radius:12px;background:#D26941;color:#FFF8F2;font-weight:700;padding:0 20px;cursor:pointer;">Refresh page</button></div>';
     root.querySelector("button")?.addEventListener("click", () => window.location.reload());
     document.body.appendChild(root);
   };

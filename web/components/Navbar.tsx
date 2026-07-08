@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight, ChevronRight, Menu, X } from "lucide-react"
+import BrandMark from "@/components/BrandMark"
 
 const links = [
   { label: "Why Vaakya", href: "#problem" },
@@ -57,9 +58,7 @@ export default function Navbar({
     >
       <div className="shell flex h-[72px] items-center justify-between gap-4">
         <a href="#" className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-terra font-display text-lg font-semibold text-[#FFF8F2] shadow-[0_8px_20px_-10px_rgba(181,80,45,0.8)]">
-            V
-          </span>
+          <BrandMark className="h-10 w-10" />
           <span className="min-w-0 leading-tight">
             <span className="block font-display text-[1.4rem] font-semibold leading-none text-espresso">Vaakya</span>
             <span className="mt-0.5 hidden text-[11px] font-semibold text-taupe sm:block">Screening support</span>

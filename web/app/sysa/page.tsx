@@ -27,6 +27,7 @@ import {
 } from "lucide-react"
 import PasswordInput from "@/components/PasswordInput"
 import Select from "@/components/Select"
+import BrandMark from "@/components/BrandMark"
 
 type SysaUser = {
   _id: string
@@ -57,6 +58,7 @@ type SysaChat = {
   chatId?: string
   title?: string
   messageCount?: number
+  messages?: { id?: string; role?: "user" | "ai"; content?: string }[]
   createdAt?: string
   updatedAt?: string
   insertedAt?: string
@@ -128,6 +130,7 @@ export default function SysaPage() {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
   const [actionBusy, setActionBusy] = useState("")
   const [query, setQuery] = useState("")
   const [newUser, setNewUser] = useState({ name: "", email: "", password: "", role: "clinician" })
@@ -135,6 +138,7 @@ export default function SysaPage() {
   const [resetTarget, setResetTarget] = useState<SysaUser | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<SysaUser | null>(null)
   const [chatDeleteTarget, setChatDeleteTarget] = useState<SysaChat | null>(null)
+  const [chatViewTarget, setChatViewTarget] = useState<SysaChat | null>(null)
   const [resetPassword, setResetPassword] = useState("")
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [sidebarContentVisible, setSidebarContentVisible] = useState(true)
@@ -165,6 +169,21 @@ export default function SysaPage() {
     setAuthenticated(true)
   }
 
+  const refreshData = async (failureMessage = "Data could not be refreshed.") => {
+    if (refreshing) return
+    setRefreshing(true)
+    setError("")
+    setMessage("")
+    try {
+      await loadData()
+      setMessage("Data refreshed.")
+    } catch {
+      setError(failureMessage)
+    } finally {
+      setRefreshing(false)
+    }
+  }
+
   useEffect(() => {
     loadData().catch(() => setAuthenticated(false))
   }, [])
@@ -174,6 +193,27 @@ export default function SysaPage() {
       if (sidebarTimerRef.current) clearTimeout(sidebarTimerRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    const modalOpen = Boolean(
+      createOpen || detailTarget || deleteTarget || chatViewTarget || chatDeleteTarget || resetTarget,
+    )
+    if (!modalOpen) return
+
+    const previousOverflow = document.body.style.overflow
+    const previousPaddingRight = document.body.style.paddingRight
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+
+    document.body.style.overflow = "hidden"
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`
+    }
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.body.style.paddingRight = previousPaddingRight
+    }
+  }, [chatDeleteTarget, chatViewTarget, createOpen, deleteTarget, detailTarget, resetTarget])
 
   const toggleSidebar = () => {
     if (sidebarTimerRef.current) clearTimeout(sidebarTimerRef.current)
@@ -335,6 +375,21 @@ export default function SysaPage() {
     }
   }
 
+  const openChat = async (chat: SysaChat) => {
+    setActionBusy(`open:${chat._id}`)
+    setError("")
+    try {
+      const res = await fetch(`/api/sysa/chats/${encodeURIComponent(chat._id)}`, { cache: "no-store" })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || "Chat could not be opened.")
+      setChatViewTarget(data.chat || chat)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chat could not be opened.")
+    } finally {
+      setActionBusy("")
+    }
+  }
+
   const submitReset = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!resetTarget || resetPassword.length < 8) return
@@ -410,9 +465,7 @@ export default function SysaPage() {
       <main className="grid min-h-[100dvh] place-items-center bg-espresso px-5">
         <div className="w-full max-w-[440px]">
           <div className="mb-6 flex items-center gap-2.5">
-            <span className="grid h-10 w-10 place-items-center rounded-el bg-terra font-display text-lg font-semibold text-[#FFF8F2]">
-              V
-            </span>
+            <BrandMark className="h-10 w-10" />
             <span className="leading-tight">
               <span className="block font-display text-xl text-[#FFF8F2]">Vaakya</span>
               <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#8D7F77]">
@@ -481,9 +534,7 @@ export default function SysaPage() {
       >
         <div className={`flex min-w-0 items-center justify-between gap-3 lg:mb-8 lg:px-2 ${sidebarCompactContent ? "lg:justify-center" : ""}`}>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-terra font-display text-xl font-semibold text-[#FFF8F2]">
-              V
-            </span>
+            <BrandMark className="h-12 w-12" />
             <span className={`min-w-0 leading-tight transition-opacity duration-150 ${sidebarCompactContent ? "lg:pointer-events-none lg:hidden lg:opacity-0" : "lg:opacity-100"}`}>
               <span className="block font-display text-2xl leading-none text-[#FFF8F2]">Vaakya</span>
               <span className="mt-1 block truncate text-[10px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">
@@ -579,13 +630,16 @@ export default function SysaPage() {
           )}
           <button
             type="button"
-            onClick={() => loadData().catch(() => setError("Data could not be refreshed."))}
+            onClick={() => refreshData()}
+            disabled={refreshing}
             className={`flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] ${sidebarCompactContent ? "lg:h-12 lg:w-12 lg:px-0" : "lg:w-full"}`}
-            aria-label="Refresh"
-            title="Refresh"
+            aria-label={refreshing ? "Refreshing data" : "Refresh data"}
+            title={refreshing ? "Refreshing" : "Refresh"}
           >
-            <RefreshCw size={14} />
-            <span className={`hidden sm:inline ${sidebarCompactContent ? "lg:hidden" : ""}`}>Refresh</span>
+            <RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
+            <span className={`hidden sm:inline ${sidebarCompactContent ? "lg:hidden" : ""}`}>
+              {refreshing ? "Refreshing..." : "Refresh"}
+            </span>
           </button>
           <button
             type="button"
@@ -629,20 +683,28 @@ export default function SysaPage() {
                     New
                   </button>
                 ) : (
-                  <button type="button" onClick={() => loadData().catch(() => setError("Chats could not be refreshed."))} className="btn-secondary h-11 shrink-0">
-                    <RefreshCw size={15} />
-                    Refresh
+                  <button
+                    type="button"
+                    onClick={() => refreshData("Chats could not be refreshed.")}
+                    disabled={refreshing}
+                    aria-busy={refreshing}
+                    className="btn-secondary h-11 min-w-[132px] shrink-0 disabled:opacity-60"
+                  >
+                    <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
+                    {refreshing ? "Refreshing..." : "Refresh"}
                   </button>
                 )}
               </div>
             ) : (
               <button
                 type="button"
-                onClick={() => loadData().catch(() => setError("Requests could not be refreshed."))}
-                className="btn-secondary h-11 shrink-0"
+                onClick={() => refreshData("Requests could not be refreshed.")}
+                disabled={refreshing}
+                aria-busy={refreshing}
+                className="btn-secondary h-11 min-w-[132px] shrink-0 disabled:opacity-60"
               >
-                <RefreshCw size={15} />
-                Refresh
+                <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
+                {refreshing ? "Refreshing..." : "Refresh"}
               </button>
             )}
           </div>
@@ -862,7 +924,7 @@ export default function SysaPage() {
                 <span className="stamp stamp-danger">Permanent removal</span>
               </div>
 
-              <div className="hidden grid-cols-[minmax(0,1fr)_120px_170px_150px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
+              <div className="hidden grid-cols-[minmax(0,1fr)_120px_170px_170px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
                 <span>Chat</span>
                 <span>Messages</span>
                 <span>Updated</span>
@@ -878,7 +940,20 @@ export default function SysaPage() {
                   </div>
                 ) : (
                   filteredChats.map((chat) => (
-                    <div key={chat._id} className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 lg:grid-cols-[minmax(0,1fr)_120px_170px_150px] lg:items-center lg:gap-3">
+                    <div
+                      key={chat._id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Open ${chat.title || "saved chat"}`}
+                      onClick={() => openChat(chat)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault()
+                          openChat(chat)
+                        }
+                      }}
+                      className="grid cursor-pointer gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 focus-visible:bg-peach-light/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-terra lg:grid-cols-[minmax(0,1fr)_120px_170px_170px] lg:items-center lg:gap-3"
+                    >
                       <div className="flex min-w-0 items-start gap-3">
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-peach-light text-terra-deep">
                           <MessageSquareText size={17} />
@@ -897,10 +972,14 @@ export default function SysaPage() {
                         <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">Updated</p>
                         <p className="text-xs font-semibold text-taupe">{formatDateTime(chat.updatedAt || chat.insertedAt || chat.createdAt)}</p>
                       </div>
-                      <div className="flex items-center gap-2 lg:justify-end">
+                      <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                         <button
                           type="button"
-                          onClick={() => setChatDeleteTarget(chat)}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setChatDeleteTarget(chat)
+                          }}
+                          onKeyDown={(event) => event.stopPropagation()}
                           disabled={actionBusy === chat._id}
                           className="inline-flex h-9 items-center justify-center gap-2 rounded-el border border-crimson/30 bg-card px-3 text-xs font-bold text-crimson transition hover:bg-crimson-wash disabled:opacity-50"
                         >
@@ -1059,7 +1138,7 @@ export default function SysaPage() {
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+            <div className="min-h-0 flex-1 overscroll-contain overflow-y-auto p-5 sm:p-6">
               <div className="grid gap-4 sm:grid-cols-2">
                 {[
                   { label: "Created", value: formatDateTime(detailTarget.createdAt), icon: Plus },
@@ -1203,6 +1282,92 @@ export default function SysaPage() {
                   {actionBusy === deleteTarget._id ? "Deleting..." : "Delete account"}
                 </button>
               </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {chatViewTarget && (
+        <div
+          className="fixed inset-0 z-30 grid place-items-center bg-espresso/45 px-4 py-4 backdrop-blur-sm"
+          onClick={() => setChatViewTarget(null)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="chat-preview-title"
+            onClick={(event) => event.stopPropagation()}
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-card bg-card shadow-lift"
+          >
+            <div className="shrink-0 border-b border-line-faint bg-oat px-5 py-4 sm:px-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-terra">Saved chat</p>
+                  <h2 id="chat-preview-title" className="mt-1 truncate font-display text-2xl leading-tight text-espresso">
+                    {chatViewTarget.title || "Untitled screening"}
+                  </h2>
+                  <p className="mt-1 text-xs font-semibold text-taupe">
+                    {chatViewTarget.messageCount ?? chatViewTarget.messages?.length ?? 0} messages · Updated{" "}
+                    {formatDateTime(chatViewTarget.updatedAt || chatViewTarget.insertedAt || chatViewTarget.createdAt)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setChatViewTarget(null)}
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-el text-taupe transition hover:bg-card hover:text-espresso"
+                  aria-label="Close chat preview"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overscroll-contain overflow-y-auto px-4 py-5 sm:px-6">
+              {!chatViewTarget.messages || chatViewTarget.messages.length === 0 ? (
+                <p className="py-10 text-center text-sm text-taupe">No messages are available for this chat.</p>
+              ) : (
+                <div className="space-y-4">
+                  {chatViewTarget.messages.map((message, index) => {
+                    const isCaregiver = message.role === "user"
+                    return (
+                      <article key={message.id || index} className={`flex gap-3 ${isCaregiver ? "flex-row-reverse" : ""}`}>
+                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold ${
+                          isCaregiver ? "bg-oat-deep text-taupe-dark" : "bg-peach text-terra-deep"
+                        }`}>
+                          {isCaregiver ? "C" : "V"}
+                        </span>
+                        <div className={`max-w-[min(680px,86%)] rounded-el px-4 py-3 ${
+                          isCaregiver
+                            ? "rounded-tr-sm border border-line bg-card"
+                            : "rounded-tl-sm border border-terra/15 bg-peach-light"
+                        }`}>
+                          <p className="text-[11px] font-bold uppercase text-taupe-light">
+                            {isCaregiver ? "Caregiver" : "Vaakya"}
+                          </p>
+                          <p className="prose-sm mt-1 whitespace-pre-wrap">{message.content || ""}</p>
+                        </div>
+                      </article>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="shrink-0 flex flex-col-reverse gap-2 border-t border-line-faint bg-oat px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+              <button type="button" onClick={() => setChatViewTarget(null)} className="btn-secondary h-10">
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setChatDeleteTarget(chatViewTarget)
+                  setChatViewTarget(null)
+                }}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-el border border-crimson/30 bg-card px-4 text-sm font-bold text-crimson transition hover:bg-crimson-wash"
+              >
+                <Trash2 size={15} />
+                Delete saved chat
+              </button>
             </div>
           </section>
         </div>

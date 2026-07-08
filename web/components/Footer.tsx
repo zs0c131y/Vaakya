@@ -1,4 +1,5 @@
 import { ArrowUpRight, HeartHandshake, LockKeyhole } from "lucide-react"
+import BrandMark from "@/components/BrandMark"
 
 const links = [
   { label: "How it works", href: "#how-it-works" },
@@ -14,9 +15,7 @@ export default function Footer() {
         <div className="grid gap-10 border-b border-[rgba(255,248,242,0.12)] pb-12 lg:grid-cols-[1.4fr_0.6fr_0.7fr]">
           <div>
             <a href="#" className="flex items-center gap-2.5">
-              <span className="grid h-10 w-10 place-items-center rounded-el bg-terra font-display text-lg font-semibold text-[#FFF8F2]">
-                V
-              </span>
+              <BrandMark className="h-10 w-10" />
               <span className="font-display text-2xl text-[#FFF8F2]">Vaakya</span>
             </a>
             <p className="mt-5 max-w-md text-sm leading-6 text-[#B4A79F]">

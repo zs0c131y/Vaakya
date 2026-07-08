@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { FormEvent, useEffect, useState } from "react"
 import { ArrowRight, LockKeyhole, Mail } from "lucide-react"
+import BrandMark from "@/components/BrandMark"
 import PasswordInput from "@/components/PasswordInput"
 
 function ConnectionGraphic() {
@@ -72,9 +73,7 @@ export default function LoginPage() {
         style={{ background: "linear-gradient(160deg, #F5B98C 0%, #E08B5C 40%, #D26941 75%, #B5502D 100%)" }}
       >
         <Link href="/" className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-el bg-[#FFF8F2]/15 font-display text-lg font-semibold backdrop-blur">
-            V
-          </span>
+          <BrandMark className="h-10 w-10" />
           <span className="font-display text-2xl">Vaakya</span>
         </Link>
 
@@ -102,9 +101,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md">
           <div className="mb-10 lg:hidden">
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="grid h-10 w-10 place-items-center rounded-el bg-terra font-display text-lg font-semibold text-[#FFF8F2]">
-                V
-              </span>
+              <BrandMark className="h-10 w-10" />
               <span className="font-display text-2xl text-espresso">Vaakya</span>
             </Link>
           </div>

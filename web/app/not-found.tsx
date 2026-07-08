@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ArrowRight, Home, Search } from "lucide-react"
+import BrandMark from "@/components/BrandMark"
 
 export default function NotFound() {
   return (
@@ -17,9 +18,7 @@ export default function NotFound() {
 
       <div className="shell relative py-16">
         <Link href="/" className="mb-14 inline-flex items-center gap-2.5 transition hover:opacity-80">
-          <span className="grid h-10 w-10 place-items-center rounded-el bg-terra font-display text-lg font-semibold text-[#FFF8F2]">
-            V
-          </span>
+          <BrandMark className="h-10 w-10" />
           <span className="font-display text-2xl text-espresso">Vaakya</span>
         </Link>
 

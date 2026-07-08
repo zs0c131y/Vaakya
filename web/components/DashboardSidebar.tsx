@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { CheckCircle2, Home, Inbox, MessageSquareText } from "lucide-react"
+import BrandMark from "@/components/BrandMark"
 import LogoutButton from "@/components/LogoutButton"
 
 const navItems = [
@@ -13,9 +14,7 @@ export default function DashboardSidebar({ active, userName }: { active: string;
   return (
     <aside className="flex flex-row items-center justify-between gap-3 border-b border-[rgba(255,248,242,0.08)] bg-espresso px-4 py-3 text-peach-light lg:sticky lg:top-0 lg:h-[100dvh] lg:w-[216px] lg:shrink-0 lg:flex-col lg:items-stretch lg:justify-start lg:border-b-0 lg:border-r lg:px-3 lg:py-5 xl:w-[232px]">
       <Link href="/" className="flex items-center gap-2.5 lg:mb-7 lg:px-2">
-        <span className="grid h-9 w-9 place-items-center rounded-el bg-terra font-display text-base font-semibold text-[#FFF8F2]">
-          V
-        </span>
+        <BrandMark className="h-9 w-9" />
         <span className="leading-tight">
           <span className="block font-display text-lg leading-none text-[#FFF8F2]">Vaakya</span>
           <span className="mt-0.5 hidden text-[10px] font-bold uppercase text-[#A99B92] lg:block">
