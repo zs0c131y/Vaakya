@@ -86,18 +86,44 @@ export default function DashboardSidebar({ active, userName }: { active: string;
 
       <div className="hidden lg:mt-auto lg:block">
         <SidebarFooter>
-          <div className="flex h-11 w-full items-center">
-            <span className="sb-cell">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
-                {initials(userName)}
-              </span>
-            </span>
-            <SidebarFade className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-bold text-[#FFF8F2]">{userName}</span>
-              <span className="block text-[11px] text-[#A99B92]">Reviewer</span>
-            </SidebarFade>
-          </div>
-          <SidebarItem outlined icon={LogOut} label="Sign out" tone="danger" onClick={logout} />
+          {collapsed ? (
+            <>
+              <div className="flex h-11 w-full items-center">
+                <span className="sb-cell">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
+                    {initials(userName)}
+                  </span>
+                </span>
+                <SidebarFade className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-[#FFF8F2]">{userName}</span>
+                  <span className="block text-[11px] text-[#A99B92]">Reviewer</span>
+                </SidebarFade>
+              </div>
+              <SidebarItem outlined icon={LogOut} label="Sign out" tone="danger" onClick={logout} />
+            </>
+          ) : (
+            <div className="flex w-full flex-wrap items-center gap-2">
+              <div className="flex min-w-[104px] flex-1 items-center">
+                <span className="sb-cell">
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
+                    {initials(userName)}
+                  </span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold text-[#FFF8F2]">{userName}</span>
+                  <span className="block text-[11px] text-[#A99B92]">Reviewer</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-el border border-[rgba(255,248,242,0.2)] px-2.5 text-xs font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6]"
+              >
+                <LogOut size={14} />
+                Sign out
+              </button>
+            </div>
+          )}
         </SidebarFooter>
       </div>
 

@@ -74,6 +74,10 @@ type SysaChat = {
   deletedAt?: string
 }
 
+type SysaAccount = {
+  email: string
+}
+
 const ROLE_OPTIONS = [
   { value: "clinician", label: "Clinician" },
   { value: "researcher", label: "Researcher" },
@@ -136,6 +140,7 @@ export default function SysaPage() {
   const [users, setUsers] = useState<SysaUser[]>([])
   const [requests, setRequests] = useState<ResetRequest[]>([])
   const [chats, setChats] = useState<SysaChat[]>([])
+  const [account, setAccount] = useState<SysaAccount | null>(null)
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
@@ -154,13 +159,14 @@ export default function SysaPage() {
   const [createOpen, setCreateOpen] = useState(false)
 
   const loadData = async () => {
-    const [usersRes, requestsRes, chatsRes] = await Promise.all([
+    const [usersRes, requestsRes, chatsRes, sessionRes] = await Promise.all([
       fetch("/api/sysa/users", { cache: "no-store" }),
       fetch("/api/sysa/reset-requests", { cache: "no-store" }),
       fetch("/api/sysa/chats", { cache: "no-store" }),
+      fetch("/api/sysa/session", { cache: "no-store" }),
     ])
 
-    if (usersRes.status === 401 || requestsRes.status === 401 || chatsRes.status === 401) {
+    if (usersRes.status === 401 || requestsRes.status === 401 || chatsRes.status === 401 || sessionRes.status === 401) {
       setAuthenticated(false)
       return
     }
@@ -170,9 +176,11 @@ export default function SysaPage() {
     const usersData = await usersRes.json()
     const requestsData = requestsRes.ok ? await requestsRes.json().catch(() => ({ requests: [] })) : { requests: [] }
     const chatsData = chatsRes.ok ? await chatsRes.json().catch(() => ({ chats: [] })) : { chats: [] }
+    const sessionData = sessionRes.ok ? await sessionRes.json().catch(() => ({ account: null })) : { account: null }
     setUsers(usersData.users || [])
     setRequests(requestsData.requests || [])
     setChats(chatsData.chats || [])
+    setAccount(sessionData.account || null)
     setAuthenticated(true)
   }
 
@@ -228,7 +236,6 @@ export default function SysaPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Unable to sign in.")
-      setAuthenticated(true)
       await loadData()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in.")
@@ -566,6 +573,43 @@ export default function SysaPage() {
 
         <div className="hidden lg:mt-auto lg:block">
           <SidebarFooter>
+            {sidebarCollapsed ? (
+              <>
+                <div className="flex h-11 w-full items-center">
+                  <span className="sb-cell">
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
+                      {initials(account?.email || "?")}
+                    </span>
+                  </span>
+                  <span className="sb-fade min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-[#FFF8F2]">{account?.email || "System administrator"}</span>
+                    <span className="block text-[11px] text-[#A99B92]">System administrator</span>
+                  </span>
+                </div>
+              </>
+            ) : (
+              <div className="flex w-full flex-wrap items-center gap-2">
+                <div className="flex min-w-[104px] flex-1 items-center">
+                  <span className="sb-cell">
+                    <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
+                      {initials(account?.email || "?")}
+                    </span>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-[#FFF8F2]">{account?.email || "System administrator"}</span>
+                    <span className="block text-[11px] text-[#A99B92]">System administrator</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-el border border-[rgba(255,248,242,0.2)] px-2.5 text-xs font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6]"
+                >
+                  <LogOut size={14} />
+                  Sign out
+                </button>
+              </div>
+            )}
             <SidebarItem
               outlined
               icon={RefreshCw}
@@ -574,7 +618,7 @@ export default function SysaPage() {
               onClick={() => refreshData()}
               disabled={refreshing}
             />
-            <SidebarItem outlined icon={LogOut} label="Sign out" tone="danger" onClick={signOut} />
+            {sidebarCollapsed && <SidebarItem outlined icon={LogOut} label="Sign out" tone="danger" onClick={signOut} />}
           </SidebarFooter>
         </div>
 

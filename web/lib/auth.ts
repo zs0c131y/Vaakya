@@ -197,15 +197,18 @@ export async function revokeUserSessions(userId: ObjectId, exceptTokenHash?: str
   await (await sessionsCollection()).deleteMany(filter)
 }
 
-export async function isSysaAuthenticated() {
+export async function getSysaSession() {
   const token = (await cookies()).get(SYSA_SESSION_COOKIE)?.value
-  if (!token) return false
-  const session = await (await sessionsCollection()).findOne({
+  if (!token) return null
+  return (await sessionsCollection()).findOne({
     tokenHash: hashToken(token),
     kind: "sysa",
     expiresAt: { $gt: new Date() },
   })
-  return Boolean(session)
+}
+
+export async function isSysaAuthenticated() {
+  return Boolean(await getSysaSession())
 }
 
 export async function clearAuthCookies() {
