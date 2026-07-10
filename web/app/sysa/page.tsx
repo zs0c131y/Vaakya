@@ -28,6 +28,7 @@ import {
 import PasswordInput from "@/components/PasswordInput"
 import Select from "@/components/Select"
 import BrandMark from "@/components/BrandMark"
+import SystemAdminSettingsForm from "@/components/SystemAdminSettingsForm"
 import {
   Sidebar,
   SidebarDivider,
@@ -77,7 +78,9 @@ type SysaChat = {
 }
 
 type SysaAccount = {
+  name: string
   email: string
+  phone?: string
 }
 
 const ROLE_OPTIONS = [
@@ -724,14 +727,10 @@ export default function SysaPage() {
                     <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-peach text-lg font-extrabold text-terra-deep">
                       {initials(account?.email || "?")}
                     </span>
-                    <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">Your account</p><h2 className="mt-1 font-display text-[1.8rem] leading-tight">System administrator</h2><p className="mt-1 truncate text-sm font-semibold text-[#D8CCC5]">{account?.email || "Account email unavailable"}</p></div>
+                    <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">Your account</p><h2 className="mt-1 truncate font-display text-[1.8rem] leading-tight">{account?.name || "System administrator"}</h2><p className="mt-1 truncate text-sm font-semibold text-[#D8CCC5]">{account?.email || "Account email unavailable"}</p></div>
                   </div>
                 </div>
-                <div className="space-y-5 p-5 sm:p-6">
-                  <div><p className="flex items-center gap-2 text-sm font-extrabold text-espresso"><ShieldCheck size={17} className="text-terra" />Secure system access</p><p className="mt-2 max-w-xl text-sm leading-6 text-taupe">This account has access to organization-wide account and record administration.</p></div>
-                  <div className="rounded-el border border-line-faint bg-oat px-4 py-3"><p className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Signed in as</p><p className="mt-1 break-all text-sm font-bold text-espresso">{account?.email || "Account email unavailable"}</p></div>
-                  <div className="flex border-t border-line-faint pt-5"><button type="button" onClick={signOut} className="btn-secondary"><LogOut size={16} />Sign out</button></div>
-                </div>
+                {account && <SystemAdminSettingsForm account={account} onSaved={(nextAccount) => setAccount(nextAccount)} />}
               </section>
               <aside className="rounded-card border border-terra/15 bg-peach-light p-5 xl:self-start"><p className="text-sm font-extrabold text-terra-deep">Account support</p><p className="mt-2 text-sm leading-6 text-taupe-dark">Contact your organization’s platform owner if you need help with system-administration access.</p></aside>
             </div>

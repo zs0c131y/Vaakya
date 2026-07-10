@@ -42,6 +42,15 @@ export type PasswordResetToken = {
   usedAt?: Date
 }
 
+export type SystemAdminAccount = {
+  name: string
+  email: string
+  phone?: string
+  passwordHash: string
+  updatedAt: Date
+  createdAt: Date
+}
+
 const USER_SESSION_COOKIE = "vaakya_session"
 const SYSA_SESSION_COOKIE = "vaakya_sysa"
 const SESSION_DAYS = 7
@@ -75,6 +84,10 @@ async function sessionsCollection(): Promise<Collection<AuthSession>> {
 
 async function passwordResetTokensCollection(): Promise<Collection<PasswordResetToken>> {
   return (await getVaakyaDb()).collection<PasswordResetToken>("password_reset_tokens")
+}
+
+async function systemAdminAccountsCollection(): Promise<Collection<SystemAdminAccount>> {
+  return (await getVaakyaDb()).collection<SystemAdminAccount>("system_admin_accounts")
 }
 
 export async function createPasswordResetToken(userId: ObjectId, email: string) {
@@ -177,6 +190,22 @@ export async function createSysaSession(email: string) {
   await setSessionCookie(SYSA_SESSION_COOKIE, token, expiresAt)
 }
 
+export async function authenticateSysa(email: string, password: string) {
+  const normalizedEmail = email.trim().toLowerCase()
+  const accounts = await systemAdminAccountsCollection()
+  const managedAccount = await accounts.findOne({ email: normalizedEmail })
+  if (managedAccount) return verifyPassword(password, managedAccount.passwordHash)
+  if (await accounts.findOne({}, { projection: { _id: 1 } })) return false
+
+  const configured = sysaCredentials()
+  return Boolean(
+    configured.email &&
+      configured.password &&
+      normalizedEmail === configured.email.trim().toLowerCase() &&
+      password === configured.password,
+  )
+}
+
 export async function getCurrentUser() {
   const token = (await cookies()).get(USER_SESSION_COOKIE)?.value
   if (!token) return null
@@ -211,6 +240,55 @@ export async function getSysaSession() {
     kind: "sysa",
     expiresAt: { $gt: new Date() },
   })
+}
+
+export async function getSysaAccount(session: WithId<AuthSession>) {
+  const account = await (await systemAdminAccountsCollection()).findOne({ email: session.email })
+  return account
+    ? { name: account.name, email: account.email, phone: account.phone || "" }
+    : { name: "System administrator", email: session.email, phone: "" }
+}
+
+export async function updateSysaAccount(
+  session: WithId<AuthSession>,
+  input: { name: string; email: string; phone: string; currentPassword: string; password?: string },
+) {
+  const name = input.name.trim().replace(/\s+/g, " ")
+  const email = input.email.trim().toLowerCase()
+  const phone = input.phone.trim()
+  if (name.length < 2 || name.length > 100) throw new Error("Enter a name between 2 and 100 characters.")
+  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter a valid email address.")
+  if (phone.length > 40 || (phone && !/^[0-9+().\-\s]+$/.test(phone))) throw new Error("Enter a valid phone number.")
+  if (!input.currentPassword) throw new Error("Enter your current password to save account changes.")
+
+  const accounts = await systemAdminAccountsCollection()
+  const existing = await accounts.findOne({ email: session.email })
+  const configured = sysaCredentials()
+  const currentPasswordIsValid = existing
+    ? verifyPassword(input.currentPassword, existing.passwordHash)
+    : session.email === configured.email.trim().toLowerCase() && input.currentPassword === configured.password
+  if (!currentPasswordIsValid) throw new Error("Current password is incorrect.")
+
+  const other = await accounts.findOne({ email, _id: { $ne: existing?._id } }, { projection: { _id: 1 } })
+  if (other) throw new Error("That email address is already associated with another system administrator.")
+
+  const nextPassword = input.password || input.currentPassword
+  if (input.password) {
+    const { validatePassword } = await import("@/lib/password")
+    const passwordCheck = await validatePassword(input.password)
+    if (!passwordCheck.ok) throw new Error(passwordCheck.error)
+  }
+
+  const now = new Date()
+  await accounts.createIndex({ email: 1 }, { unique: true })
+  await accounts.updateOne(
+    { email: session.email },
+    { $set: { name, email, phone, passwordHash: hashPassword(nextPassword), updatedAt: now }, $setOnInsert: { createdAt: now } },
+    { upsert: true },
+  )
+  await (await sessionsCollection()).updateOne({ _id: session._id }, { $set: { email } })
+  await (await sessionsCollection()).deleteMany({ kind: "sysa", tokenHash: { $ne: session.tokenHash } })
+  return { name, email, phone }
 }
 
 export async function isSysaAuthenticated() {
