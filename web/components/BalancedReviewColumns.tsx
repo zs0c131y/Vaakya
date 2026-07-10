@@ -4,6 +4,10 @@ import { ReactNode, useEffect, useRef, useState } from "react"
 
 type ScrollMode = "none" | "conversation" | "evidence"
 
+// Keep the transcript usable when the supporting evidence column contains only
+// a compact score or label card.
+const MIN_CONVERSATION_PANEL_HEIGHT = 480
+
 export default function BalancedReviewColumns({
   conversation,
   evidence,
@@ -64,7 +68,7 @@ export default function BalancedReviewColumns({
       }
 
       if (conversationHeight > evidenceHeight) {
-        commit("conversation", evidenceHeight)
+        commit("conversation", Math.max(evidenceHeight, MIN_CONVERSATION_PANEL_HEIGHT))
       } else {
         commit("evidence", conversationHeight)
       }
