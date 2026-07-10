@@ -590,11 +590,11 @@ export default function SysaPage() {
                 <div className="flex h-11 w-full items-center">
                   <span className="sb-cell">
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
-                      {initials(account?.email || "?")}
+                      {initials(account?.name || "?")}
                     </span>
                   </span>
                   <span className="sb-fade min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-[#FFF8F2]">{account?.email || "System administrator"}</span>
+                    <span className="block truncate text-sm font-bold text-[#FFF8F2]">{account?.name || "System administrator"}</span>
                     <span className="block text-[11px] text-[#A99B92]">System administrator</span>
                   </span>
                 </div>
@@ -604,11 +604,11 @@ export default function SysaPage() {
                 <div className="flex min-w-[104px] flex-1 items-center">
                   <span className="sb-cell">
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
-                      {initials(account?.email || "?")}
+                      {initials(account?.name || "?")}
                     </span>
                   </span>
                   <div className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold text-[#FFF8F2]">{account?.email || "System administrator"}</span>
+                    <span className="block truncate text-sm font-bold text-[#FFF8F2]">{account?.name || "System administrator"}</span>
                     <span className="block text-[11px] text-[#A99B92]">System administrator</span>
                   </div>
                 </div>
@@ -725,7 +725,7 @@ export default function SysaPage() {
                 <div className="bg-espresso px-5 py-6 text-[#FFF8F2] sm:px-6">
                   <div className="flex items-center gap-4">
                     <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-peach text-lg font-extrabold text-terra-deep">
-                      {initials(account?.email || "?")}
+                      {initials(account?.name || "?")}
                     </span>
                     <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">Your account</p><h2 className="mt-1 truncate font-display text-[1.8rem] leading-tight">{account?.name || "System administrator"}</h2><p className="mt-1 truncate text-sm font-semibold text-[#D8CCC5]">{account?.email || "Account email unavailable"}</p></div>
                   </div>

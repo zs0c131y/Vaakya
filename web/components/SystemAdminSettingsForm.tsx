@@ -16,6 +16,7 @@ export default function SystemAdminSettingsForm({ account, onSaved }: { account:
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
   const [saving, setSaving] = useState(false)
+  const credentialsChanging = email.trim().toLowerCase() !== account.email.toLowerCase() || Boolean(password)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -55,9 +56,9 @@ export default function SystemAdminSettingsForm({ account, onSaved }: { account:
       <label className="block"><span className="field-label">Phone number</span><span className="field"><input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} className="field-input" autoComplete="tel" placeholder="Optional" /></span></label>
       <div className="rounded-el border border-line-faint bg-oat p-4">
         <p className="flex items-center gap-2 text-sm font-extrabold text-espresso"><KeyRound size={16} className="text-terra" />Confirm changes</p>
-        <p className="mt-1 text-xs leading-5 text-taupe">Enter your current password to save changes. Leave the new-password fields empty to keep it unchanged.</p>
+        <p className="mt-1 text-xs leading-5 text-taupe">A current password is required only when changing your email or password. Leave the new-password fields empty to keep it unchanged.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          <label className="block"><span className="field-label">Current password</span><PasswordInput value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" required wrapperClassName="field" inputClassName="field-input" /></label>
+          <label className="block"><span className="field-label">Current password {credentialsChanging ? "" : "(not required)"}</span><PasswordInput value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" required={credentialsChanging} wrapperClassName="field" inputClassName="field-input" /></label>
           <label className="block"><span className="field-label">New password</span><PasswordInput value={password} onChange={setPassword} autoComplete="new-password" wrapperClassName="field" inputClassName="field-input" /></label>
           <label className="block"><span className="field-label">Confirm new password</span><PasswordInput value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" wrapperClassName="field" inputClassName="field-input" /></label>
         </div>

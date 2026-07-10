@@ -46,7 +46,7 @@ export type SystemAdminAccount = {
   name: string
   email: string
   phone?: string
-  passwordHash: string
+  passwordHash?: string
   updatedAt: Date
   createdAt: Date
 }
@@ -194,8 +194,7 @@ export async function authenticateSysa(email: string, password: string) {
   const normalizedEmail = email.trim().toLowerCase()
   const accounts = await systemAdminAccountsCollection()
   const managedAccount = await accounts.findOne({ email: normalizedEmail })
-  if (managedAccount) return verifyPassword(password, managedAccount.passwordHash)
-  if (await accounts.findOne({}, { projection: { _id: 1 } })) return false
+  if (managedAccount?.passwordHash) return verifyPassword(password, managedAccount.passwordHash)
 
   const configured = sysaCredentials()
   return Boolean(
@@ -251,7 +250,7 @@ export async function getSysaAccount(session: WithId<AuthSession>) {
 
 export async function updateSysaAccount(
   session: WithId<AuthSession>,
-  input: { name: string; email: string; phone: string; currentPassword: string; password?: string },
+  input: { name: string; email: string; phone: string; currentPassword?: string; password?: string },
 ) {
   const name = input.name.trim().replace(/\s+/g, " ")
   const email = input.email.trim().toLowerCase()
@@ -259,20 +258,21 @@ export async function updateSysaAccount(
   if (name.length < 2 || name.length > 100) throw new Error("Enter a name between 2 and 100 characters.")
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter a valid email address.")
   if (phone.length > 40 || (phone && !/^[0-9+().\-\s]+$/.test(phone))) throw new Error("Enter a valid phone number.")
-  if (!input.currentPassword) throw new Error("Enter your current password to save account changes.")
-
   const accounts = await systemAdminAccountsCollection()
   const existing = await accounts.findOne({ email: session.email })
   const configured = sysaCredentials()
-  const currentPasswordIsValid = existing
-    ? verifyPassword(input.currentPassword, existing.passwordHash)
-    : session.email === configured.email.trim().toLowerCase() && input.currentPassword === configured.password
-  if (!currentPasswordIsValid) throw new Error("Current password is incorrect.")
+  const credentialsChanging = email !== session.email || Boolean(input.password)
+  if (credentialsChanging) {
+    if (!input.currentPassword) throw new Error("Enter your current password to change sign-in credentials.")
+    const currentPasswordIsValid = existing?.passwordHash
+      ? verifyPassword(input.currentPassword, existing.passwordHash)
+      : session.email === configured.email.trim().toLowerCase() && input.currentPassword === configured.password
+    if (!currentPasswordIsValid) throw new Error("Current password is incorrect.")
+  }
 
   const other = await accounts.findOne({ email, _id: { $ne: existing?._id } }, { projection: { _id: 1 } })
   if (other) throw new Error("That email address is already associated with another system administrator.")
 
-  const nextPassword = input.password || input.currentPassword
   if (input.password) {
     const { validatePassword } = await import("@/lib/password")
     const passwordCheck = await validatePassword(input.password)
@@ -281,13 +281,15 @@ export async function updateSysaAccount(
 
   const now = new Date()
   await accounts.createIndex({ email: 1 }, { unique: true })
+  const accountUpdate: Record<string, unknown> = { name, email, phone, updatedAt: now }
+  if (credentialsChanging) accountUpdate.passwordHash = hashPassword(input.password || input.currentPassword!)
   await accounts.updateOne(
     { email: session.email },
-    { $set: { name, email, phone, passwordHash: hashPassword(nextPassword), updatedAt: now }, $setOnInsert: { createdAt: now } },
+    { $set: accountUpdate, $setOnInsert: { createdAt: now } },
     { upsert: true },
   )
   await (await sessionsCollection()).updateOne({ _id: session._id }, { $set: { email } })
-  await (await sessionsCollection()).deleteMany({ kind: "sysa", tokenHash: { $ne: session.tokenHash } })
+  if (credentialsChanging) await (await sessionsCollection()).deleteMany({ kind: "sysa", tokenHash: { $ne: session.tokenHash } })
   return { name, email, phone }
 }
 
