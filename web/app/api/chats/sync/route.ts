@@ -1,4 +1,6 @@
-import { formatMongoError, getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
+import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
+import { getAnonymousOwner } from "@/lib/anonymous-owner"
+import { hasActiveChatConsent } from "@/lib/consent"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -21,25 +23,27 @@ type ChatTranscript = {
 
 type SyncRequest = {
   clientId?: string
-  consentAccepted?: boolean
   chat?: ChatTranscript
 }
 
 type ChatTranscriptDocument = {
   _id: string
-  ownerClientId: string
+  ownerSessionHash: string
+  ownerClientId?: string
+  legacyOwnerClientId?: string
   chatId: string
   title: string
   messages: ReturnType<typeof cleanChat>["messages"]
   createdAt: Date
-  consentAccepted: boolean
   updatedAt: Date
   insertedAt: Date
   deletedAt?: Date
 }
 
 type ChatDeletionDocument = {
-  ownerClientId: string
+  ownerSessionHash: string
+  ownerClientId?: string
+  legacyOwnerClientId?: string
   chatId: string
   deletedAt: Date
 }
@@ -87,19 +91,26 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { clientId, chat, consentAccepted = false } = (await req.json()) as SyncRequest
-    if (!clientId || !chat?.id) {
-      return new Response(JSON.stringify({ error: "clientId and chat are required." }), {
+    const { clientId, chat } = (await req.json()) as SyncRequest
+    if (!chat?.id) {
+      return new Response(JSON.stringify({ error: "Chat is required." }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       })
     }
 
+    const [hasConsent, { ownerSessionHash }] = await Promise.all([hasActiveChatConsent(), getAnonymousOwner()])
+    if (!hasConsent) {
+      return new Response(JSON.stringify({ error: "Consent is required before records can be saved." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
     const db = await getVaakyaDb()
     const now = new Date()
     const transcript = cleanChat(chat)
     const removed = await db.collection<ChatDeletionDocument>("chat_deletions").findOne({
-      ownerClientId: clientId,
+      ownerSessionHash,
       chatId: transcript.id,
     })
     if (removed) {
@@ -110,15 +121,16 @@ export async function POST(req: Request) {
     }
 
     await db.collection<ChatTranscriptDocument>("chat_transcripts").updateOne(
-      { _id: `${clientId}:${transcript.id}` },
+      { _id: `${ownerSessionHash}:${transcript.id}` },
       {
         $set: {
-          ownerClientId: clientId,
+          ownerSessionHash,
+          ownerClientId: ownerSessionHash,
+          legacyOwnerClientId: cleanText(clientId, 160),
           chatId: transcript.id,
           title: transcript.title,
           messages: transcript.messages,
           createdAt: new Date(transcript.createdAt),
-          consentAccepted,
           updatedAt: now,
         },
         $setOnInsert: { insertedAt: now },
@@ -130,7 +142,7 @@ export async function POST(req: Request) {
       headers: { "Content-Type": "application/json" },
     })
   } catch (error) {
-    console.error("Chat sync error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "chat_sync_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return new Response(JSON.stringify({ error: "Chat transcript could not be saved." }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
@@ -147,24 +159,41 @@ export async function DELETE(req: Request) {
   }
 
   try {
-    const { clientId, chatId } = (await req.json()) as { clientId?: string; chatId?: string }
-    if (!clientId || !chatId) {
-      return new Response(JSON.stringify({ error: "clientId and chatId are required." }), {
+    const { chatId } = (await req.json()) as { chatId?: string }
+    if (!chatId) {
+      return new Response(JSON.stringify({ error: "Chat id is required." }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       })
     }
 
+    const { ownerSessionHash } = await getAnonymousOwner()
     const db = await getVaakyaDb()
-    await db
-      .collection<ChatTranscriptDocument>("chat_transcripts")
-      .updateOne({ _id: `${clientId}:${chatId}` }, { $set: { deletedAt: new Date() } })
+    const cleanChatId = cleanText(chatId, 120)
+    const deletedAt = new Date()
+    await Promise.all([
+      db
+        .collection<ChatTranscriptDocument>("chat_transcripts")
+        .updateOne({ _id: `${ownerSessionHash}:${cleanChatId}` }, { $set: { deletedAt } }),
+      db.collection<ChatDeletionDocument>("chat_deletions").updateOne(
+        { ownerSessionHash, chatId: cleanChatId },
+        {
+          $set: {
+            ownerSessionHash,
+            ownerClientId: ownerSessionHash,
+            chatId: cleanChatId,
+            deletedAt,
+          },
+        },
+        { upsert: true },
+      ),
+    ])
 
     return new Response(JSON.stringify({ deleted: true }), {
       headers: { "Content-Type": "application/json" },
     })
   } catch (error) {
-    console.error("Chat delete error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "chat_delete_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return new Response(JSON.stringify({ error: "Chat transcript could not be deleted." }), {
       status: 500,
       headers: { "Content-Type": "application/json" },

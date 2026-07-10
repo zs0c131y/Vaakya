@@ -131,7 +131,7 @@ export async function POST(req: Request) {
     const parsed = safeJsonParse(data.choices?.[0]?.message?.content || "{}")
     return Response.json({ suggestions: sanitizeSuggestions(parsed.suggestions) })
   } catch (error) {
-    console.error("Follow-up suggestion error:", error)
+    console.error(JSON.stringify({ level: "error", event: "followup_generation_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ suggestions: [] })
   }
 }

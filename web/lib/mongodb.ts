@@ -11,6 +11,7 @@ const fallbackDnsServers = (process.env.MONGODB_DNS_SERVERS || "1.1.1.1,8.8.8.8"
 declare global {
   var vaakyaMongoClientPromise: Promise<MongoClient> | undefined
   var vaakyaMongoResolvedUriPromise: Promise<string> | undefined
+  var vaakyaMongoSecurityIndexesPromise: Promise<void> | undefined
 }
 
 export function isMongoConfigured() {
@@ -79,5 +80,29 @@ export async function getVaakyaDb(): Promise<Db> {
   }
 
   const client = await global.vaakyaMongoClientPromise
-  return client.db(dbName)
+  const db = client.db(dbName)
+  if (!global.vaakyaMongoSecurityIndexesPromise) {
+    global.vaakyaMongoSecurityIndexesPromise = Promise.all([
+      db.collection("auth_sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+      db.collection("password_reset_tokens").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+      db.collection("password_reset_requests").createIndex({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 30 }),
+      db.collection("chat_shares").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+      db.collection("chat_consents").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+      db.collection("chat_deletions").createIndex({ deletedAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 180 }),
+      db.collection("chat_transcripts").createIndex({ updatedAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 365 }),
+      db.collection("chat_shares").createIndex({ tokenHash: 1 }, { unique: true, sparse: true }),
+      db.collection("chat_consents").createIndex({ ownerSessionHash: 1 }, { unique: true }),
+      db.collection("chat_shares").updateMany(
+        { tokenHash: { $exists: false }, token: { $exists: true }, revokedAt: null },
+        { $set: { revokedAt: new Date(), revokedReason: "revoked", expiresAt: new Date() } },
+      ),
+    ])
+      .then(() => undefined)
+      .catch((error) => {
+        global.vaakyaMongoSecurityIndexesPromise = undefined
+        throw error
+      })
+  }
+  await global.vaakyaMongoSecurityIndexesPromise
+  return db
 }

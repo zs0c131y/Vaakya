@@ -1,6 +1,6 @@
 import { createPasswordResetToken, usersCollection } from "@/lib/auth"
 import { passwordResetLinkEmail, sendMail } from "@/lib/mail"
-import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
+import { getVaakyaDb } from "@/lib/mongodb"
 import { appOrigin } from "@/lib/url"
 
 export const runtime = "nodejs"
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
       message: "If that account exists, we've emailed you a link to set a new password.",
     })
   } catch (error) {
-    console.error("Forgot password error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "forgot_password_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Password reset is temporarily unavailable." }, { status: 500 })
   }
 }

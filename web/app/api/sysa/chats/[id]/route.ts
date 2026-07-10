@@ -1,11 +1,12 @@
 import { isSysaAuthenticated } from "@/lib/auth"
-import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
+import { getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 type ChatTranscriptDocument = {
   _id: string
+  ownerSessionHash?: string
   ownerClientId?: string
   chatId?: string
   title?: string
@@ -17,6 +18,7 @@ type ChatTranscriptDocument = {
 }
 
 type ChatDeletionDocument = {
+  ownerSessionHash?: string
   ownerClientId: string
   chatId: string
   transcriptId: string
@@ -42,7 +44,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       },
     })
   } catch (error) {
-    console.error("Sysa chat fetch error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "system_admin_chat_fetch_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Chat could not be opened." }, { status: 500 })
   }
 }
@@ -59,6 +61,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     if (!transcript) return Response.json({ error: "Chat not found." }, { status: 404 })
 
     const ownerClientId = String(transcript.ownerClientId || "")
+    const ownerSessionHash = String(transcript.ownerSessionHash || ownerClientId || "")
     const chatId = String(transcript.chatId || "")
 
     await Promise.all([
@@ -68,8 +71,8 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
         : Promise.resolve({ deletedCount: 0 }),
       ownerClientId && chatId
         ? db.collection<ChatDeletionDocument>("chat_deletions").updateOne(
-            { ownerClientId, chatId },
-            { $set: { ownerClientId, chatId, transcriptId, deletedAt: new Date() } },
+            { ownerSessionHash, chatId },
+            { $set: { ownerSessionHash, ownerClientId, chatId, transcriptId, deletedAt: new Date() } },
             { upsert: true },
           )
         : Promise.resolve({ upsertedCount: 0 }),
@@ -77,7 +80,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
     return Response.json({ deleted: true })
   } catch (error) {
-    console.error("Sysa chat delete error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "system_admin_chat_delete_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Chat could not be deleted." }, { status: 500 })
   }
 }

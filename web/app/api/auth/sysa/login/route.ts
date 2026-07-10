@@ -1,5 +1,4 @@
 import { createSysaSession, sysaCredentials } from "@/lib/auth"
-import { formatMongoError } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -22,7 +21,7 @@ export async function POST(req: Request) {
     await createSysaSession(configured.email.trim().toLowerCase())
     return Response.json({ ok: true, redirectTo: "/sysa" })
   } catch (error) {
-    console.error("Sysa login error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "system_admin_login_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Account services are temporarily unavailable. Please try again shortly." }, { status: 503 })
   }
 }

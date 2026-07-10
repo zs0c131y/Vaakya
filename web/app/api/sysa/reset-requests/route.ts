@@ -1,5 +1,5 @@
 import { isSysaAuthenticated } from "@/lib/auth"
-import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
+import { getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -16,7 +16,7 @@ export async function GET() {
       .toArray()
     return Response.json({ requests: requests.map((request) => ({ ...request, _id: request._id.toString() })) })
   } catch (error) {
-    console.error("Reset requests fetch error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "reset_requests_fetch_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Reset requests could not be loaded." }, { status: 500 })
   }
 }

@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb"
 import { isSysaAuthenticated } from "@/lib/auth"
-import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
+import { getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -22,8 +22,7 @@ export async function PATCH(req: Request, context: RouteContext) {
     )
     return Response.json({ ok: true })
   } catch (error) {
-    console.error("Reset request update error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "reset_request_update_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Reset request could not be updated." }, { status: 500 })
   }
 }
-

@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto"
 import Link from "next/link"
 import { MessageSquareOff, ShieldCheck } from "lucide-react"
-import { formatMongoError, getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
+import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
 
 export const dynamic = "force-dynamic"
 
@@ -12,9 +13,11 @@ type SharedMessage = {
 }
 
 type ChatShareDocument = {
-  token: string
-  ownerClientId: string
+  tokenHash?: string
+  ownerSessionHash?: string
+  ownerClientId?: string
   chatId: string
+  expiresAt?: Date
   revokedAt?: Date | null
   revokedReason?: "revoked" | "deleted" | null
 }
@@ -30,22 +33,35 @@ type SharePageProps = {
   params: Promise<{ token: string }>
 }
 
+function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex")
+}
+
 async function getSharedChat(token: string) {
   if (!token || token.length < 12) return { state: "missing" as const }
   if (!isMongoConfigured()) return { state: "unconfigured" as const }
   try {
     const db = await getVaakyaDb()
-    const share = await db.collection<ChatShareDocument>("chat_shares").findOne({ token })
+    const now = new Date()
+    const share = await db.collection<ChatShareDocument>("chat_shares").findOne({
+      tokenHash: hashToken(token),
+      revokedAt: null,
+      expiresAt: { $gt: now },
+    })
 
     if (!share) return { state: "missing" as const }
     if (share.revokedAt) return { state: share.revokedReason === "deleted" ? "deleted" as const : "revoked" as const }
+    if (share.expiresAt && share.expiresAt <= now) return { state: "expired" as const }
 
-    const chat = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne({ _id: `${share.ownerClientId}:${share.chatId}` })
+    const ownerKey = share.ownerSessionHash || share.ownerClientId
+    if (!ownerKey) return { state: "missing" as const }
+
+    const chat = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne({ _id: `${ownerKey}:${share.chatId}` })
 
     if (!chat) return { state: "missing" as const }
     return { state: "active" as const, chat }
   } catch (error) {
-    console.error("Shared chat lookup error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "shared_chat_lookup_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return { state: "temporarily_unavailable" as const }
   }
 }
@@ -60,6 +76,8 @@ export default async function SharedChatPage({ params }: SharePageProps) {
         ? "This shared chat link has been revoked."
         : result.state === "deleted"
           ? "This chat was deleted, so its shared link is no longer available."
+        : result.state === "expired"
+          ? "This shared chat link has expired."
         : result.state === "unconfigured"
           ? "Shared chats are temporarily unavailable."
         : result.state === "temporarily_unavailable"

@@ -73,7 +73,7 @@ export async function POST(req: Request) {
       headers: { 'Content-Type': 'application/json' },
     })
   } catch (error) {
-    console.error('Title generation error:', error)
+    console.error(JSON.stringify({ level: 'error', event: 'title_generation_failed', errorName: error instanceof Error ? error.name : 'UnknownError' }))
     return new Response(JSON.stringify({ title: 'New screening' }), {
       headers: { 'Content-Type': 'application/json' },
     })

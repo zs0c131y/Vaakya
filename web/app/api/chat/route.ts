@@ -262,7 +262,7 @@ export async function POST(req: Request) {
       error instanceof DOMException && error.name === 'AbortError'
         ? 'The assistant did not respond in time. Please try again.'
         : 'The assistant is temporarily unavailable. Please try again shortly.'
-    console.error('Groq API error:', error)
+    console.error(JSON.stringify({ level: 'error', event: 'chat_upstream_failed', errorName: error instanceof Error ? error.name : 'UnknownError' }))
     return new Response(JSON.stringify({ error: msg }), { status: 500 })
   } finally {
     clearTimeout(timeout)

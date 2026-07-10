@@ -1,5 +1,5 @@
 import { requireCurrentUser } from "@/lib/auth"
-import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
+import { getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -58,7 +58,7 @@ export async function PATCH(req: Request, context: RouteContext) {
 
     return Response.json({ ok: true })
   } catch (error) {
-    console.error("Transcript label save error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "transcript_label_save_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Labels could not be saved." }, { status: 500 })
   }
 }

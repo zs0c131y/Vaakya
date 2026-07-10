@@ -1,6 +1,8 @@
-import { randomBytes } from "node:crypto"
-import { formatMongoError, getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
+import { createHash, randomBytes } from "node:crypto"
+import { getAnonymousOwner } from "@/lib/anonymous-owner"
+import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
 import { appOrigin } from "@/lib/url"
+import { hasActiveChatConsent } from "@/lib/consent"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -19,7 +21,9 @@ type ShareRequest = {
 
 type ChatTranscriptDocument = {
   _id: string
-  ownerClientId: string
+  ownerSessionHash: string
+  ownerClientId?: string
+  legacyOwnerClientId?: string
   chatId: string
   title: string
   messages: unknown[]
@@ -30,25 +34,42 @@ type ChatTranscriptDocument = {
 
 type ChatShareDocument = {
   _id?: unknown
-  token: string
-  ownerClientId: string
+  token?: string
+  tokenHash?: string
+  ownerSessionHash?: string
+  ownerClientId?: string
+  legacyOwnerClientId?: string
   chatId: string
   createdAt: Date
+  expiresAt?: Date
   revokedAt: Date | null
   revokedReason?: "revoked" | "deleted" | null
 }
 
 type ChatDeletionDocument = {
-  ownerClientId: string
+  ownerSessionHash: string
+  ownerClientId?: string
+  legacyOwnerClientId?: string
   chatId: string
   deletedAt: Date
 }
 
 const MAX_SHARED_MESSAGES = 120
 const MAX_SHARED_MESSAGE_CHARS = 6000
+const SHARE_DAYS = 30
 
 function token() {
-  return randomBytes(18).toString("base64url")
+  return randomBytes(32).toString("base64url")
+}
+
+function hashToken(value: string) {
+  return createHash("sha256").update(value).digest("hex")
+}
+
+function shareExpiresAt() {
+  const expiresAt = new Date()
+  expiresAt.setDate(expiresAt.getDate() + SHARE_DAYS)
+  return expiresAt
 }
 
 function cleanText(value: unknown, max = MAX_SHARED_MESSAGE_CHARS) {
@@ -74,23 +95,26 @@ function cleanSharedMessages(messages: unknown[]) {
     .filter(Boolean)
 }
 
-async function upsertTranscript(clientId: string, chat: NonNullable<ShareRequest["chat"]>) {
+async function upsertTranscript(ownerSessionHash: string, legacyOwnerClientId: string, chat: NonNullable<ShareRequest["chat"]>) {
   const db = await getVaakyaDb()
   const now = new Date()
+  const chatId = cleanText(chat.id, 120)
   const removed = await db.collection<ChatDeletionDocument>("chat_deletions").findOne({
-    ownerClientId: clientId,
-    chatId: chat.id,
+    ownerSessionHash,
+    chatId,
   })
   if (removed) {
     return false
   }
 
   await db.collection<ChatTranscriptDocument>("chat_transcripts").updateOne(
-    { _id: `${clientId}:${chat.id}` },
+    { _id: `${ownerSessionHash}:${chatId}` },
     {
       $set: {
-        ownerClientId: clientId,
-        chatId: chat.id,
+        ownerSessionHash,
+        ownerClientId: ownerSessionHash,
+        legacyOwnerClientId,
+        chatId,
         title: cleanText(chat.title || "New screening", 160),
         messages: Array.isArray(chat.messages) ? cleanSharedMessages(chat.messages) : [],
         createdAt: new Date(Number(chat.createdAt || Date.now())),
@@ -113,14 +137,22 @@ export async function POST(req: Request) {
 
   try {
     const { clientId, chat } = (await req.json()) as ShareRequest
-    if (!clientId || !chat?.id) {
-      return new Response(JSON.stringify({ error: "clientId and chat are required." }), {
+    if (!chat?.id) {
+      return new Response(JSON.stringify({ error: "Chat is required." }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       })
     }
 
-    const saved = await upsertTranscript(clientId, chat)
+    const [hasConsent, { ownerSessionHash }] = await Promise.all([hasActiveChatConsent(), getAnonymousOwner()])
+    if (!hasConsent) {
+      return new Response(JSON.stringify({ error: "Consent is required before a chat can be shared." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      })
+    }
+    const legacyOwnerClientId = cleanText(clientId, 160)
+    const saved = await upsertTranscript(ownerSessionHash, legacyOwnerClientId, chat)
     if (!saved) {
       return new Response(JSON.stringify({ error: "This chat is no longer available." }), {
         status: 410,
@@ -130,29 +162,31 @@ export async function POST(req: Request) {
 
     const db = await getVaakyaDb()
     const now = new Date()
-    const existing = await db.collection<ChatShareDocument>("chat_shares").findOne({
-      ownerClientId: clientId,
-      chatId: chat.id,
+    const expiresAt = shareExpiresAt()
+    const chatId = cleanText(chat.id, 120)
+    await db.collection<ChatShareDocument>("chat_shares").updateMany(
+      { ownerSessionHash, chatId, revokedAt: null },
+      { $set: { revokedAt: now, revokedReason: "revoked" } },
+    )
+
+    const shareToken = token()
+    await db.collection<ChatShareDocument>("chat_shares").insertOne({
+      tokenHash: hashToken(shareToken),
+      ownerSessionHash,
+      ownerClientId: ownerSessionHash,
+      legacyOwnerClientId,
+      chatId,
+      createdAt: now,
+      expiresAt,
       revokedAt: null,
     })
-    const shareToken = existing?.token || token()
-
-    if (!existing) {
-      await db.collection<ChatShareDocument>("chat_shares").insertOne({
-        token: shareToken,
-        ownerClientId: clientId,
-        chatId: chat.id,
-        createdAt: now,
-        revokedAt: null,
-      })
-    }
 
     const shareUrl = `${appOrigin(req)}/share/${shareToken}`
     return new Response(JSON.stringify({ token: shareToken, shareUrl }), {
       headers: { "Content-Type": "application/json" },
     })
   } catch (error) {
-    console.error("Share creation error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "share_creation_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return new Response(JSON.stringify({ error: "Share link could not be created." }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
@@ -169,17 +203,18 @@ export async function DELETE(req: Request) {
   }
 
   try {
-    const { clientId, chatId, reason = "revoked" } = (await req.json()) as ShareRequest
-    if (!clientId || !chatId) {
-      return new Response(JSON.stringify({ error: "clientId and chatId are required." }), {
+    const { chatId, reason = "revoked" } = (await req.json()) as ShareRequest
+    if (!chatId) {
+      return new Response(JSON.stringify({ error: "Chat id is required." }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       })
     }
 
+    const { ownerSessionHash } = await getAnonymousOwner()
     const db = await getVaakyaDb()
     await db.collection<ChatShareDocument>("chat_shares").updateMany(
-      { ownerClientId: clientId, chatId, revokedAt: null },
+      { ownerSessionHash, chatId: cleanText(chatId, 120), revokedAt: null },
       { $set: { revokedAt: new Date(), revokedReason: reason } },
     )
 
@@ -187,7 +222,7 @@ export async function DELETE(req: Request) {
       headers: { "Content-Type": "application/json" },
     })
   } catch (error) {
-    console.error("Share revocation error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "share_revocation_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return new Response(JSON.stringify({ error: "Share link could not be revoked." }), {
       status: 500,
       headers: { "Content-Type": "application/json" },

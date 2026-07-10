@@ -163,7 +163,7 @@ export async function sendMail({ to, subject, text, html }: SendMailInput): Prom
   const { apiKey, baseUrl, senderEmail, senderName, domain } = mailgunConfig()
 
   if (!apiKey || !senderEmail || !domain) {
-    console.warn("Mailgun is not configured; skipping email send.", { to, subject })
+    console.warn(JSON.stringify({ level: "warn", event: "mail_not_configured" }))
     return { ok: false, skipped: true }
   }
 
@@ -185,14 +185,13 @@ export async function sendMail({ to, subject, text, html }: SendMailInput): Prom
     })
 
     if (!res.ok) {
-      const body = await res.text().catch(() => "")
-      console.error("Mailgun send error:", res.status, body)
+      console.error(JSON.stringify({ level: "error", event: "mail_send_failed", status: res.status }))
       return { ok: false }
     }
 
     return { ok: true }
   } catch (error) {
-    console.error("Mailgun request failed:", error instanceof Error ? error.message : error)
+    console.error(JSON.stringify({ level: "error", event: "mail_request_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return { ok: false }
   }
 }

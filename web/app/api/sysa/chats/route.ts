@@ -1,5 +1,5 @@
 import { isSysaAuthenticated } from "@/lib/auth"
-import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
+import { getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -49,7 +49,7 @@ export async function GET() {
       })),
     })
   } catch (error) {
-    console.error("Sysa chats fetch error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "system_admin_chats_fetch_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Chats could not be loaded." }, { status: 500 })
   }
 }

@@ -1,13 +1,30 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+const MAX_AUDIO_BYTES = 12 * 1024 * 1024
+const ALLOWED_AUDIO_TYPES = new Set([
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/ogg',
+  'audio/wav',
+  'audio/webm',
+  'audio/x-wav',
+])
+
 export async function POST(req: Request) {
   try {
+    const contentLength = Number(req.headers.get('content-length') || 0)
+    if (Number.isFinite(contentLength) && contentLength > MAX_AUDIO_BYTES + 256 * 1024) {
+      return new Response(JSON.stringify({ error: 'Upload an audio recording no larger than 12 MB.' }), { status: 413 })
+    }
     const formData = await req.formData()
     const file = formData.get('file') as File | null
 
     if (!file) {
       return new Response(JSON.stringify({ error: 'Audio file is required.' }), { status: 400 })
+    }
+    if (!ALLOWED_AUDIO_TYPES.has(file.type) || file.size === 0 || file.size > MAX_AUDIO_BYTES) {
+      return new Response(JSON.stringify({ error: 'Upload an audio recording no larger than 12 MB.' }), { status: 400 })
     }
 
     const apiKey = process.env.GROQ_API_KEY
@@ -29,8 +46,7 @@ export async function POST(req: Request) {
     })
 
     if (!response.ok) {
-      const errText = await response.text().catch(() => response.statusText)
-      console.error('Groq Whisper error:', response.status, errText)
+      console.error(JSON.stringify({ level: 'error', event: 'transcription_upstream_failed', status: response.status }))
       return new Response(JSON.stringify({ error: 'Transcription failed. Please try again or type your message.' }), { status: 502 })
     }
 
@@ -45,7 +61,7 @@ export async function POST(req: Request) {
       headers: { 'Content-Type': 'application/json' },
     })
   } catch (error) {
-    console.error('Transcription error:', error)
+    console.error(JSON.stringify({ level: 'error', event: 'transcription_failed', errorName: error instanceof Error ? error.name : 'UnknownError' }))
     return new Response(JSON.stringify({ error: 'Transcription failed. Please try again or type your message.' }), { status: 500 })
   }
 }

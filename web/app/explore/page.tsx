@@ -59,11 +59,8 @@ type ApiChatMessage = { role: "user" | "assistant"; content: string }
 type ShareInfo = { token: string; shareUrl: string }
 type FollowUpSuggestion = { label: string; message: string }
 
-const STORAGE_KEY = "vaakya-chats"
-const ACTIVE_KEY = "vaakya-active"
 const CONSENT_KEY = "vaakya-research-consent-v1"
 const CLIENT_KEY = "vaakya-client-id"
-const SHARES_KEY = "vaakya-chat-shares"
 const FOLLOW_UP_ACTION_KEY = "vaakya-follow-up-action"
 const isServer = typeof window === "undefined"
 
@@ -118,30 +115,6 @@ function freshChat(): Chat {
     title: "New screening",
     messages: [{ ...WELCOME_MESSAGE, id: createId() }],
     createdAt: Date.now(),
-  }
-}
-
-function loadChats(): Chat[] {
-  if (isServer) return []
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-function loadShares(): Record<string, ShareInfo> {
-  if (isServer) return {}
-  try {
-    const raw = localStorage.getItem(SHARES_KEY)
-    if (!raw) return {}
-    const parsed = JSON.parse(raw)
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {}
-  } catch {
-    return {}
   }
 }
 
@@ -215,6 +188,7 @@ export default function ExplorePage() {
   const [activeChatId, setActiveChatId] = useState("")
   const [consentAccepted, setConsentAccepted] = useState(false)
   const [showConsent, setShowConsent] = useState(false)
+  const [consentError, setConsentError] = useState("")
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar, ready: sidebarReady } = useSidebarCollapse("explore:sidebar")
   const [clientId, setClientId] = useState("")
   const [shareByChat, setShareByChat] = useState<Record<string, ShareInfo>>({})
@@ -267,11 +241,16 @@ export default function ExplorePage() {
   }, [consentAccepted])
 
   useEffect(() => {
-    const stored = loadChats()
-    const active = !isServer ? localStorage.getItem(ACTIVE_KEY) : null
-    const firstChat = stored.length > 0 ? stored : [freshChat()]
-    setChats(firstChat)
-    setActiveChatId(active && firstChat.some((chat) => chat.id === active) ? active : firstChat[0].id)
+    try {
+      localStorage.removeItem("vaakya-chats")
+      localStorage.removeItem("vaakya-active")
+      localStorage.removeItem("vaakya-chat-shares")
+    } catch {
+      // Browser storage may be unavailable.
+    }
+    const firstChat = freshChat()
+    setChats([firstChat])
+    setActiveChatId(firstChat.id)
     const accepted = !isServer && localStorage.getItem(CONSENT_KEY) === "accepted"
     setConsentAccepted(accepted)
     setShowConsent(!accepted)
@@ -281,37 +260,10 @@ export default function ExplorePage() {
       localStorage.setItem(CLIENT_KEY, browserClientId)
     }
     setClientId(browserClientId || "")
-    setShareByChat(loadShares())
+    setShareByChat({})
     setFollowUpAction(loadFollowUpAction())
     setMounted(true)
   }, [])
-
-  useEffect(() => {
-    if (!mounted) return
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(chats))
-    } catch {
-      // localStorage can be full or disabled.
-    }
-  }, [chats, mounted])
-
-  useEffect(() => {
-    if (!mounted || !activeChatId) return
-    try {
-      localStorage.setItem(ACTIVE_KEY, activeChatId)
-    } catch {
-      // localStorage can be disabled.
-    }
-  }, [activeChatId, mounted])
-
-  useEffect(() => {
-    if (!mounted) return
-    try {
-      localStorage.setItem(SHARES_KEY, JSON.stringify(shareByChat))
-    } catch {
-      // localStorage can be full or disabled.
-    }
-  }, [mounted, shareByChat])
 
   useEffect(() => {
     if (!mounted || !clientId || !activeChat || !hasUserMessages) return
@@ -965,11 +917,18 @@ export default function ExplorePage() {
     if (timerRef.current) clearInterval(timerRef.current)
   }
 
-  const acceptConsent = () => {
-    localStorage.setItem(CONSENT_KEY, "accepted")
-    setConsentAccepted(true)
-    setShowConsent(false)
-    setTimeout(() => inputRef.current?.focus(), 50)
+  const acceptConsent = async () => {
+    try {
+      const response = await fetch("/api/consent", { method: "POST", cache: "no-store" })
+      if (!response.ok) throw new Error()
+      localStorage.setItem(CONSENT_KEY, "accepted")
+      setConsentError("")
+      setConsentAccepted(true)
+      setShowConsent(false)
+      setTimeout(() => inputRef.current?.focus(), 50)
+    } catch {
+      setConsentError("We could not save your consent. Please try again.")
+    }
   }
 
   const createNewChat = () => {
@@ -1596,6 +1555,7 @@ export default function ExplorePage() {
                   </button>
                 ) : (
                   <div className="flex flex-col gap-3">
+                    {consentError && <p className="note-danger">{consentError}</p>}
                     <button type="button" onClick={acceptConsent} className="btn-primary h-12 w-full text-base">
                       I understand and agree
                       <CheckCircle2 size={17} />

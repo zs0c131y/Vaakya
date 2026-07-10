@@ -35,8 +35,8 @@ export default function ResetPasswordPage() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError("")
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.")
+    if (password.length < 8 || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      setError("Use at least 8 characters, including an uppercase letter, a number, and a special character.")
       return
     }
     if (password !== confirmPassword) {
@@ -108,6 +108,7 @@ export default function ResetPasswordPage() {
                   wrapperClassName="field"
                   inputClassName="field-input"
                 />
+                <span className="mt-1 block text-xs leading-5 text-taupe">Use at least 8 characters, including an uppercase letter, a number, and a special character.</span>
               </label>
               <label className="block">
                 <span className="field-label">Confirm password</span>

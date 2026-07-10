@@ -1,5 +1,4 @@
 import { createUserSession, usersCollection, verifyPassword } from "@/lib/auth"
-import { formatMongoError } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -28,7 +27,7 @@ export async function POST(req: Request) {
     const now = new Date()
     users
       .updateOne({ _id: user._id }, { $set: { lastLoginAt: now, updatedAt: now } })
-      .catch((error) => console.error("Last sign-in update failed:", formatMongoError(error)))
+      .catch((error) => console.error(JSON.stringify({ level: "error", event: "last_sign_in_update_failed", errorName: error instanceof Error ? error.name : "UnknownError" })))
     await createUserSession(user)
     return Response.json({
       ok: true,
@@ -36,7 +35,7 @@ export async function POST(req: Request) {
       passwordChangeRecommended: Boolean(user.passwordChangeRecommended),
     })
   } catch (error) {
-    console.error("Login error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "login_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Login is temporarily unavailable." }, { status: 500 })
   }
 }

@@ -1,5 +1,3 @@
-import { mkdir, appendFile } from "node:fs/promises"
-import path from "node:path"
 import {
   buildClassifierRecord,
   mergeScreeningExtractions,
@@ -8,6 +6,8 @@ import {
   type LlamaScreeningExtraction,
   type ScreeningAnalysis,
 } from "@/lib/screening"
+import { hasActiveChatConsent } from "@/lib/consent"
+import { logServerError } from "@/lib/logging"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -81,8 +81,6 @@ type AnalyzeRequest = {
   messageId?: string
 }
 
-const STORAGE_DIR = path.resolve(process.env.CLASSIFIER_STORAGE_DIR || path.join(process.cwd(), "log"))
-const CLASSIFIER_JSONL = "vaakya-classifier-records.jsonl"
 const MAX_HISTORY_MESSAGES = 40
 const MAX_MESSAGE_CHARS = 4000
 const MAX_CONVERSATION_CHARS = 28000
@@ -125,13 +123,6 @@ function safeJsonParse(text: string): Partial<LlamaScreeningExtraction> {
   }
 }
 
-async function appendClassifierRecord(record: unknown) {
-  await mkdir(STORAGE_DIR, { recursive: true })
-  const filePath = path.join(STORAGE_DIR, CLASSIFIER_JSONL)
-  await appendFile(filePath, `${JSON.stringify(record)}\n`, "utf8")
-  return filePath
-}
-
 function hasRegressionEvidence(text: string) {
   return /\b(lost|regress(?:ed|ion)?|stopped|no longer|used to|previously|before)\b/i.test(text)
 }
@@ -150,15 +141,15 @@ function sanitizeRegressionFlags(extraction: LlamaScreeningExtraction, conversat
 
 export async function POST(req: Request) {
   try {
+    if (!(await hasActiveChatConsent())) {
+      return Response.json({ error: "Consent is required before analysis can be saved." }, { status: 403 })
+    }
     const {
       history: rawHistory = [],
       latestUserMessage: rawLatestUserMessage = "",
       latestAssistantReply: rawLatestAssistantReply = "",
       source = "unknown",
       previousAnalysis = null,
-      chatId,
-      chatTitle,
-      messageId,
     } =
       (await req.json()) as AnalyzeRequest
 
@@ -240,26 +231,6 @@ export async function POST(req: Request) {
       latestUserMessage,
       latestAssistantReply,
     })
-    const storedClassifierRecord = {
-      chat_id: chatId || null,
-      chat_title: chatTitle || null,
-      message_id: messageId || null,
-      ...classifierRecord,
-    }
-    let storage: { saved: boolean; path: string | null; error?: string } = { saved: false, path: null }
-
-    try {
-      const storedPath = await appendClassifierRecord(storedClassifierRecord)
-      storage = { saved: true, path: storedPath }
-    } catch (storageError) {
-      console.error("Classifier storage error:", storageError)
-      storage = {
-        saved: false,
-        path: path.join(STORAGE_DIR, CLASSIFIER_JSONL),
-        error: storageError instanceof Error ? storageError.message : "Unknown storage error",
-      }
-    }
-
     return new Response(
       JSON.stringify({
         schema_version: "vaakya.analysis.v1",
@@ -267,12 +238,11 @@ export async function POST(req: Request) {
         latest_extraction: latestExtraction,
         score,
         classifier_record: classifierRecord,
-        storage,
       }),
       { headers: { "Content-Type": "application/json" } },
     )
   } catch (error) {
-    console.error("Screening analysis error:", error)
+    logServerError("screening_analysis_failed", error)
     return new Response(JSON.stringify({ error: "Structured screening analysis failed." }), {
       status: 500,
       headers: { "Content-Type": "application/json" },

@@ -1,17 +1,21 @@
-import { hashPassword, requireCurrentUser, verifyPassword, usersCollection } from "@/lib/auth"
-import { formatMongoError } from "@/lib/mongodb"
+import { hashPassword, requireCurrentUser, revokeUserSessions, verifyPassword, usersCollection } from "@/lib/auth"
+import { validatePassword } from "@/lib/password"
+import { logServerError } from "@/lib/logging"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 export async function POST(req: Request) {
-  const { user } = await requireCurrentUser()
+  const { user, session } = await requireCurrentUser({ allowPasswordChange: true })
 
   try {
     const { currentPassword = "", password = "" } = await req.json()
-    if (!currentPassword || String(password).length < 8) {
-      return Response.json({ error: "Current password and a new password with at least 8 characters are required." }, { status: 400 })
+    if (!currentPassword) {
+      return Response.json({ error: "Enter your current password and a new password." }, { status: 400 })
     }
+
+    const passwordCheck = await validatePassword(String(password))
+    if (!passwordCheck.ok) return Response.json({ error: passwordCheck.error }, { status: 400 })
 
     if (!verifyPassword(String(currentPassword), user.passwordHash)) {
       return Response.json({ error: "Current password is incorrect." }, { status: 401 })
@@ -29,32 +33,11 @@ export async function POST(req: Request) {
         $unset: { passwordChangeSkippedAt: "" },
       },
     )
+    await revokeUserSessions(user._id, session.tokenHash)
 
     return Response.json({ ok: true, redirectTo: "/dashboard" })
   } catch (error) {
-    console.error("Password change error:", formatMongoError(error))
+    logServerError("password_change_failed", error)
     return Response.json({ error: "Password could not be changed." }, { status: 500 })
-  }
-}
-
-export async function DELETE() {
-  const { user } = await requireCurrentUser()
-
-  try {
-    await (await usersCollection()).updateOne(
-      { _id: user._id },
-      {
-        $set: {
-          passwordChangeRecommended: false,
-          passwordChangeSkippedAt: new Date(),
-          updatedAt: new Date(),
-        },
-      },
-    )
-
-    return Response.json({ ok: true, redirectTo: "/dashboard" })
-  } catch (error) {
-    console.error("Password change skip error:", formatMongoError(error))
-    return Response.json({ error: "Password change prompt could not be dismissed." }, { status: 500 })
   }
 }

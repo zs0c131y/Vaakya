@@ -1,34 +1,28 @@
-import { formatMongoError, getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
+import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
+import { getAnonymousOwner } from "@/lib/anonymous-owner"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 type ChatDeletionDocument = {
-  ownerClientId: string
+  ownerSessionHash: string
+  ownerClientId?: string
+  legacyOwnerClientId?: string
   chatId: string
   deletedAt: Date
 }
 
-function cleanText(value: unknown, max = 160) {
-  return String(value || "").trim().slice(0, max)
-}
-
-export async function GET(req: Request) {
+export async function GET() {
   if (!isMongoConfigured()) {
     return Response.json({ chatIds: [] })
   }
 
   try {
-    const { searchParams } = new URL(req.url)
-    const clientId = cleanText(searchParams.get("clientId"), 160)
-    if (!clientId) {
-      return Response.json({ error: "Client identifier is required." }, { status: 400 })
-    }
-
+    const { ownerSessionHash } = await getAnonymousOwner()
     const db = await getVaakyaDb()
     const deletions = await db
       .collection<ChatDeletionDocument>("chat_deletions")
-      .find({ ownerClientId: clientId })
+      .find({ ownerSessionHash })
       .project<{ chatId: string; deletedAt?: Date }>({ _id: 0, chatId: 1, deletedAt: 1 })
       .toArray()
 
@@ -37,7 +31,7 @@ export async function GET(req: Request) {
       deletions,
     })
   } catch (error) {
-    console.error("Chat deletion lookup error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "chat_deletion_lookup_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "Saved chats could not be refreshed." }, { status: 500 })
   }
 }

@@ -99,17 +99,28 @@ export async function findPasswordResetToken(token: string) {
 }
 
 export async function consumePasswordResetToken(token: string, newPassword: string) {
-  const record = await findPasswordResetToken(token)
+  const now = new Date()
+  const record = await (await passwordResetTokensCollection()).findOneAndUpdate(
+    {
+      tokenHash: hashToken(token),
+      expiresAt: { $gt: now },
+      usedAt: { $exists: false },
+    },
+    { $set: { usedAt: now } },
+    { returnDocument: "after" },
+  )
   if (!record) return { ok: false as const }
 
-  await (await passwordResetTokensCollection()).updateOne({ _id: record._id }, { $set: { usedAt: new Date() } })
-  await (await usersCollection()).updateOne(
-    { _id: record.userId },
-    { $set: { passwordHash: hashPassword(newPassword), updatedAt: new Date() } },
-  )
-  await (await getVaakyaDb())
-    .collection("password_reset_requests")
-    .updateMany({ email: record.email, status: "open" }, { $set: { status: "resolved", updatedAt: new Date() } })
+  await Promise.all([
+    (await usersCollection()).updateOne(
+      { _id: record.userId },
+      { $set: { passwordHash: hashPassword(newPassword), updatedAt: now, passwordChangeRecommended: false } },
+    ),
+    (await sessionsCollection()).deleteMany({ userId: record.userId }),
+    (await getVaakyaDb())
+      .collection("password_reset_requests")
+      .updateMany({ email: record.email, status: "open" }, { $set: { status: "resolved", updatedAt: now } }),
+  ])
 
   return { ok: true as const, email: record.email }
 }
@@ -173,10 +184,17 @@ export async function getCurrentUser() {
   return user ? { user, session } : null
 }
 
-export async function requireCurrentUser() {
+export async function requireCurrentUser(options?: { allowPasswordChange?: boolean }) {
   const auth = await getCurrentUser()
   if (!auth) redirect("/login")
+  if (auth.user.passwordChangeRecommended && !options?.allowPasswordChange) redirect("/change-password")
   return auth
+}
+
+export async function revokeUserSessions(userId: ObjectId, exceptTokenHash?: string) {
+  const filter: { userId: ObjectId; tokenHash?: { $ne: string } } = { userId }
+  if (exceptTokenHash) filter.tokenHash = { $ne: exceptTokenHash }
+  await (await sessionsCollection()).deleteMany(filter)
 }
 
 export async function isSysaAuthenticated() {

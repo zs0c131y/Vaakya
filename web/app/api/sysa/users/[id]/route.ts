@@ -1,7 +1,8 @@
 import { ObjectId, type WithId } from "mongodb"
-import { hashPassword, isSysaAuthenticated, type ClinicianUser, type UserRole, usersCollection } from "@/lib/auth"
+import { hashPassword, isSysaAuthenticated, revokeUserSessions, type ClinicianUser, type UserRole, usersCollection } from "@/lib/auth"
 import { passwordResetEmail, sendMail } from "@/lib/mail"
-import { formatMongoError, getVaakyaDb } from "@/lib/mongodb"
+import { getVaakyaDb } from "@/lib/mongodb"
+import { validatePassword } from "@/lib/password"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -32,7 +33,12 @@ export async function PATCH(req: Request, context: RouteContext) {
     if (typeof body.active === "boolean") update.active = body.active
     if (roles.includes(body.role)) update.role = body.role
 
-    const isPasswordReset = typeof body.password === "string" && body.password.length >= 8
+    const hasPassword = typeof body.password === "string" && body.password.length > 0
+    if (hasPassword) {
+      const passwordCheck = await validatePassword(body.password)
+      if (!passwordCheck.ok) return Response.json({ error: passwordCheck.error }, { status: 400 })
+    }
+    const isPasswordReset = hasPassword
     if (isPasswordReset) {
       update.passwordHash = hashPassword(body.password)
       update.passwordChangeRecommended = true
@@ -52,6 +58,8 @@ export async function PATCH(req: Request, context: RouteContext) {
           .collection("password_reset_requests")
           .updateMany({ email: user.email, status: "open" }, { $set: { status: "resolved", updatedAt: new Date() } })
 
+        await revokeUserSessions(objectId)
+
         const { text, html } = passwordResetEmail({ name: user.name, password: body.password })
         await sendMail({ to: user.email, subject: "Vaakya: your password has been reset", text, html })
       }
@@ -59,7 +67,7 @@ export async function PATCH(req: Request, context: RouteContext) {
 
     return Response.json({ ok: true, user: serializeUser(user) })
   } catch (error) {
-    console.error("Sysa user update error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "system_admin_user_update_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "User could not be updated." }, { status: 500 })
   }
 }
@@ -70,10 +78,11 @@ export async function DELETE(_req: Request, context: RouteContext) {
   try {
     const { id } = await context.params
     if (!ObjectId.isValid(id)) return Response.json({ error: "Invalid user id." }, { status: 400 })
-    await (await usersCollection()).deleteOne({ _id: new ObjectId(id) })
+    const userId = new ObjectId(id)
+    await Promise.all([(await usersCollection()).deleteOne({ _id: userId }), revokeUserSessions(userId)])
     return Response.json({ ok: true })
   } catch (error) {
-    console.error("Sysa user delete error:", formatMongoError(error))
+    console.error(JSON.stringify({ level: "error", event: "system_admin_user_delete_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
     return Response.json({ error: "User could not be deleted." }, { status: 500 })
   }
 }

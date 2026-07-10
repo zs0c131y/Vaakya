@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next"
+import { headers } from "next/headers"
 import { IBM_Plex_Mono, Lora, Nunito } from "next/font/google"
 import "./globals.css"
 
@@ -202,16 +203,18 @@ const assetRecoveryScript = `
 })();
 `
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const nonce = (await headers()).get("x-csp-nonce") || undefined
   return (
     <html lang="en" className={`${lora.variable} ${nunito.variable} ${plexMono.variable}`}>
       <body className="antialiased">
-        <script dangerouslySetInnerHTML={{ __html: assetRecoveryScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: assetRecoveryScript }} />
         <script
+          nonce={nonce}
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />

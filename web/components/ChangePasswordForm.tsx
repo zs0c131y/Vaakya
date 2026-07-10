@@ -12,13 +12,12 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
   const [confirmPassword, setConfirmPassword] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
-  const [skipping, setSkipping] = useState(false)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError("")
-    if (password.length < 8) {
-      setError("Enter a new password with at least 8 characters.")
+    if (password.length < 8 || !/[A-Z]/.test(password) || !/[0-9]/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      setError("Use at least 8 characters, including an uppercase letter, a number, and a special character.")
       return
     }
     if (password !== confirmPassword) {
@@ -40,21 +39,6 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
       setError(err instanceof Error ? err.message : "Password could not be changed.")
     } finally {
       setLoading(false)
-    }
-  }
-
-  const skip = async () => {
-    setError("")
-    setSkipping(true)
-    try {
-      const res = await fetch("/api/auth/change-password", { method: "DELETE" })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || "Password change prompt could not be dismissed.")
-      router.replace(data.redirectTo || "/dashboard")
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Password change prompt could not be dismissed.")
-    } finally {
-      setSkipping(false)
     }
   }
 
@@ -93,6 +77,7 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
               wrapperClassName="field"
               inputClassName="field-input"
             />
+            <span className="mt-1 block text-xs leading-5 text-taupe">Use at least 8 characters, including an uppercase letter, a number, and a special character.</span>
           </label>
           <label className="block">
             <span className="field-label">Confirm password</span>
@@ -107,11 +92,6 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
             />
           </label>
 
-          <div className="note-warn">
-            <strong className="font-semibold">Skip notice:</strong> if this prompt is skipped, password changes
-            will only be available through the reset password flow.
-          </div>
-
           {error && (
             <p className="note-danger">
               <AlertCircle size={16} className="mt-0.5 shrink-0" />
@@ -119,11 +99,8 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
             </p>
           )}
 
-          <div className="flex flex-col-reverse gap-3 border-t border-line-faint pt-5 sm:flex-row sm:justify-end">
-            <button type="button" onClick={skip} disabled={loading || skipping} className="btn-secondary">
-              {skipping ? "Continuing..." : "Skip for now"}
-            </button>
-            <button type="submit" disabled={loading || skipping} className="btn-primary">
+          <div className="flex justify-end border-t border-line-faint pt-5">
+            <button type="submit" disabled={loading} className="btn-primary">
               {loading ? "Saving..." : "Change password"}
               <ArrowRight size={16} />
             </button>
