@@ -29,6 +29,9 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
   const [email, setEmail] = useState(initialEmail)
   const [savedName, setSavedName] = useState(initialName)
   const [savedEmail, setSavedEmail] = useState(initialEmail)
+  const [phoneNumber, setPhoneNumber] = useState(phone || "")
+  const [savedPhoneNumber, setSavedPhoneNumber] = useState(phone || "")
+  const canEditPhone = role === "admin"
   const [currentPassword, setCurrentPassword] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -48,7 +51,7 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
       const res = await fetch("/api/auth/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify({ name, email, ...(canEditPhone ? { phone: phoneNumber } : {}) }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Profile could not be updated.")
@@ -56,6 +59,10 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
       setEmail(data.email)
       setSavedName(data.name)
       setSavedEmail(data.email)
+      if (canEditPhone) {
+        setPhoneNumber(data.phone || "")
+        setSavedPhoneNumber(data.phone || "")
+      }
       setProfileSuccess("Profile updated.")
       router.refresh()
     } catch (error) {
@@ -140,11 +147,11 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
                 <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="field-input" autoComplete="email" required />
               </span>
             </label>
-            <label className="block"><span className="field-label">Phone number</span><span className="field bg-oat"><input value={phone || "Not provided"} className="field-input cursor-not-allowed text-taupe" readOnly aria-readonly="true" /></span><span className="mt-1.5 block text-xs leading-5 text-taupe">Your administrator manages this contact detail.</span></label>
+            <label className="block"><span className="field-label">Phone number</span>{canEditPhone ? <span className="field"><input type="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} className="field-input" autoComplete="tel" placeholder="Optional" /></span> : <><span className="field bg-oat"><input value={phone || "Not provided"} className="field-input cursor-not-allowed text-taupe" readOnly aria-readonly="true" /></span><span className="mt-1.5 block text-xs leading-5 text-taupe">Your administrator manages this contact detail.</span></>}</label>
             {profileError && <p className="note-danger"><AlertCircle size={16} className="mt-0.5 shrink-0" />{profileError}</p>}
             {profileSuccess && <p className="note-ok"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{profileSuccess}</p>}
             <div className="flex justify-end border-t border-line-faint pt-5">
-              <button type="submit" disabled={savingProfile || (name.trim() === savedName && email.trim().toLowerCase() === savedEmail)} className="btn-primary disabled:opacity-60">
+              <button type="submit" disabled={savingProfile || (name.trim() === savedName && email.trim().toLowerCase() === savedEmail && (!canEditPhone || phoneNumber === savedPhoneNumber))} className="btn-primary disabled:opacity-60">
                 <Save size={16} />
                 {savingProfile ? "Saving..." : "Save changes"}
               </button>
