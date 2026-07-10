@@ -43,6 +43,7 @@ type SysaUser = {
   _id: string
   email: string
   name: string
+  phone?: string
   role: "clinician" | "researcher" | "admin"
   active: boolean
   createdAt: string
@@ -149,8 +150,9 @@ export default function SysaPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [actionBusy, setActionBusy] = useState("")
   const [query, setQuery] = useState("")
-  const [newUser, setNewUser] = useState({ name: "", email: "", password: "", role: "clinician" })
+  const [newUser, setNewUser] = useState({ name: "", email: "", phone: "", password: "", role: "clinician" })
   const [detailTarget, setDetailTarget] = useState<SysaUser | null>(null)
+  const [profileDraft, setProfileDraft] = useState({ name: "", email: "", phone: "" })
   const [resetTarget, setResetTarget] = useState<SysaUser | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<SysaUser | null>(null)
   const [chatDeleteTarget, setChatDeleteTarget] = useState<SysaChat | null>(null)
@@ -270,7 +272,7 @@ export default function SysaPage() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Account could not be created.")
       if (data.user) setUsers((current) => [data.user as SysaUser, ...current])
-      setNewUser({ name: "", email: "", password: "", role: "clinician" })
+      setNewUser({ name: "", email: "", phone: "", password: "", role: "clinician" })
       setCreateOpen(false)
       setMessage(data.emailSent === false ? "Account created. Onboarding email could not be sent." : "Account created and onboarding email sent.")
     } catch (err) {
@@ -825,7 +827,10 @@ export default function SysaPage() {
                               <button
                                 type="button"
                                 title="View account details"
-                                onClick={() => setDetailTarget(user)}
+                                onClick={() => {
+                                  setDetailTarget(user)
+                                  setProfileDraft({ name: user.name, email: user.email, phone: user.phone || "" })
+                                }}
                                 className="grid h-9 w-9 place-items-center rounded-el border border-line bg-card text-taupe transition hover:border-terra/40 hover:text-terra"
                               >
                                 <Info size={15} />
@@ -1087,6 +1092,19 @@ export default function SysaPage() {
                 />
               </label>
               <label className="block">
+                <span className="field-label">Phone number</span>
+                <span className="field h-11">
+                  <input
+                    type="tel"
+                    value={newUser.phone}
+                    onChange={(event) => setNewUser((prev) => ({ ...prev, phone: event.target.value }))}
+                    className="field-input"
+                    autoComplete="tel"
+                    placeholder="Optional"
+                  />
+                </span>
+              </label>
+              <label className="block">
                 <span className="field-label">Role</span>
                 <Select
                   value={newUser.role}
@@ -1177,19 +1195,19 @@ export default function SysaPage() {
 
               <div className="mt-5 grid gap-4 lg:grid-cols-[1fr_1fr]">
                 <section className="rounded-card border border-line-faint bg-card p-4">
-                  <h3 className="font-sans text-sm font-extrabold text-espresso">Identity</h3>
-                  <dl className="mt-3 space-y-3">
-                    {[
-                      { label: "Full name", value: detailTarget.name },
-                      { label: "Email", value: detailTarget.email },
-                      { label: "Role", value: ROLE_OPTIONS.find((role) => role.value === detailTarget.role)?.label || detailTarget.role },
-                    ].map((item) => (
-                      <div key={item.label}>
-                        <dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">{item.label}</dt>
-                        <dd className="mt-0.5 break-words text-sm font-semibold text-espresso">{item.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                  <h3 className="font-sans text-sm font-extrabold text-espresso">Profile details</h3>
+                  <form
+                    className="mt-3 space-y-3"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      updateUser(detailTarget._id, profileDraft)
+                    }}
+                  >
+                    <label className="block"><span className="field-label">Full name</span><span className="field h-10"><input value={profileDraft.name} onChange={(event) => setProfileDraft((current) => ({ ...current, name: event.target.value }))} className="field-input" required /></span></label>
+                    <label className="block"><span className="field-label">Email</span><span className="field h-10"><input type="email" value={profileDraft.email} onChange={(event) => setProfileDraft((current) => ({ ...current, email: event.target.value }))} className="field-input" required /></span></label>
+                    <label className="block"><span className="field-label">Phone number</span><span className="field h-10"><input type="tel" value={profileDraft.phone} onChange={(event) => setProfileDraft((current) => ({ ...current, phone: event.target.value }))} className="field-input" autoComplete="tel" placeholder="Not provided" /></span></label>
+                    <button type="submit" disabled={actionBusy === detailTarget._id} className="btn-primary h-9 w-full text-xs disabled:opacity-60">Save profile</button>
+                  </form>
                 </section>
 
                 <section className="rounded-card border border-line-faint bg-card p-4">

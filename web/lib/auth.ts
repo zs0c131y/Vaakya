@@ -11,6 +11,7 @@ export type UserRole = "clinician" | "researcher" | "admin"
 export type ClinicianUser = {
   email: string
   name: string
+  phone?: string
   role: UserRole
   passwordHash: string
   passwordChangeRecommended?: boolean
@@ -98,7 +99,7 @@ export async function findPasswordResetToken(token: string) {
   })
 }
 
-export async function consumePasswordResetToken(token: string, newPassword: string) {
+export async function consumePasswordResetToken(token: string, newPassword: string, profile?: { name?: string; email?: string }) {
   const now = new Date()
   const record = await (await passwordResetTokensCollection()).findOneAndUpdate(
     {
@@ -111,11 +112,16 @@ export async function consumePasswordResetToken(token: string, newPassword: stri
   )
   if (!record) return { ok: false as const }
 
+  const profileUpdate: Record<string, unknown> = {
+    passwordHash: hashPassword(newPassword),
+    updatedAt: now,
+    passwordChangeRecommended: false,
+  }
+  if (profile?.name) profileUpdate.name = profile.name
+  if (profile?.email) profileUpdate.email = profile.email
+
   await Promise.all([
-    (await usersCollection()).updateOne(
-      { _id: record.userId },
-      { $set: { passwordHash: hashPassword(newPassword), updatedAt: now, passwordChangeRecommended: false } },
-    ),
+    (await usersCollection()).updateOne({ _id: record.userId }, { $set: profileUpdate }),
     (await sessionsCollection()).deleteMany({ userId: record.userId }),
     (await getVaakyaDb())
       .collection("password_reset_requests")

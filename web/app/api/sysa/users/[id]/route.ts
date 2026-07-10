@@ -29,7 +29,23 @@ export async function PATCH(req: Request, context: RouteContext) {
     const body = await req.json()
     const update: Record<string, unknown> = { updatedAt: new Date() }
 
-    if (typeof body.name === "string") update.name = body.name.trim()
+    if (typeof body.name === "string") {
+      const cleanName = body.name.trim().replace(/\s+/g, " ")
+      if (cleanName.length < 2 || cleanName.length > 100) return Response.json({ error: "Enter a name between 2 and 100 characters." }, { status: 400 })
+      update.name = cleanName
+    }
+    if (typeof body.email === "string") {
+      const email = body.email.trim().toLowerCase()
+      if (!/^\S+@\S+\.\S+$/.test(email)) return Response.json({ error: "Enter a valid email address." }, { status: 400 })
+      const existing = await (await usersCollection()).findOne({ email, _id: { $ne: new ObjectId(id) } }, { projection: { _id: 1 } })
+      if (existing) return Response.json({ error: "That email address is already associated with another account." }, { status: 409 })
+      update.email = email
+    }
+    if (typeof body.phone === "string") {
+      const phone = body.phone.trim()
+      if (phone.length > 40 || (phone && !/^[0-9+().\-\s]+$/.test(phone))) return Response.json({ error: "Enter a valid phone number." }, { status: 400 })
+      update.phone = phone
+    }
     if (typeof body.active === "boolean") update.active = body.active
     if (roles.includes(body.role)) update.role = body.role
 

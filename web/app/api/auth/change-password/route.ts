@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   const { user, session } = await requireCurrentUser({ allowPasswordChange: true })
 
   try {
-    const { currentPassword = "", password = "" } = await req.json()
+    const { currentPassword = "", password = "", name, email } = await req.json()
     if (!currentPassword) {
       return Response.json({ error: "Enter your current password and a new password." }, { status: 400 })
     }
@@ -21,6 +21,22 @@ export async function POST(req: Request) {
       return Response.json({ error: "Current password is incorrect." }, { status: 401 })
     }
 
+    const profileUpdate: Record<string, unknown> = {}
+    if (typeof name !== "undefined" || typeof email !== "undefined") {
+      const cleanName = String(name || "").trim().replace(/\s+/g, " ")
+      const normalizedEmail = String(email || "").trim().toLowerCase()
+      if (cleanName.length < 2 || cleanName.length > 100) {
+        return Response.json({ error: "Enter a name between 2 and 100 characters." }, { status: 400 })
+      }
+      if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+        return Response.json({ error: "Enter a valid email address." }, { status: 400 })
+      }
+      const emailOwner = await (await usersCollection()).findOne({ email: normalizedEmail, _id: { $ne: user._id } }, { projection: { _id: 1 } })
+      if (emailOwner) return Response.json({ error: "That email address is already associated with another account." }, { status: 409 })
+      profileUpdate.name = cleanName
+      profileUpdate.email = normalizedEmail
+    }
+
     await (await usersCollection()).updateOne(
       { _id: user._id },
       {
@@ -29,6 +45,7 @@ export async function POST(req: Request) {
           passwordChangeRecommended: false,
           passwordChangedAt: new Date(),
           updatedAt: new Date(),
+          ...profileUpdate,
         },
         $unset: { passwordChangeSkippedAt: "" },
       },

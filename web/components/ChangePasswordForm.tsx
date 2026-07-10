@@ -7,6 +7,8 @@ import PasswordInput from "@/components/PasswordInput"
 
 export default function ChangePasswordForm({ name, email }: { name: string; email: string }) {
   const router = useRouter()
+  const [profileName, setProfileName] = useState(name)
+  const [profileEmail, setProfileEmail] = useState(email)
   const [currentPassword, setCurrentPassword] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -30,7 +32,7 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
       const res = await fetch("/api/auth/change-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, password }),
+        body: JSON.stringify({ currentPassword, password, name: profileName, email: profileEmail }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Password could not be changed.")
@@ -47,14 +49,20 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
       <section className="panel w-full max-w-lg p-7 sm:p-9">
         <div className="mb-8">
           <p className="eyebrow">Account security</p>
-          <h1 className="mt-4 text-[1.85rem]">Change temporary password</h1>
+          <h1 className="mt-4 text-[1.85rem]">Set up your account</h1>
           <p className="mt-3 text-sm leading-6 text-ink-muted">
-            {name}, your account is signed in as <strong className="font-semibold text-ink-strong">{email}</strong>.
-            Choose a private password before continuing.
+            Confirm your profile details and choose a private password before continuing.
           </p>
         </div>
 
         <form onSubmit={submit} className="space-y-5">
+          <div className="rounded-el border border-line-faint bg-oat p-4">
+            <p className="text-sm font-extrabold text-espresso">Profile details</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="block"><span className="field-label">Name</span><span className="field"><input value={profileName} onChange={(event) => setProfileName(event.target.value)} className="field-input" autoComplete="name" minLength={2} maxLength={100} required /></span></label>
+              <label className="block"><span className="field-label">Email</span><span className="field"><input type="email" value={profileEmail} onChange={(event) => setProfileEmail(event.target.value)} className="field-input" autoComplete="email" required /></span></label>
+            </div>
+          </div>
           <label className="block">
             <span className="field-label">Current password</span>
             <PasswordInput

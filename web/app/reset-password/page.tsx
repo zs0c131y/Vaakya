@@ -13,6 +13,8 @@ export default function ResetPasswordPage() {
   const [valid, setValid] = useState(false)
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
   const [error, setError] = useState("")
   const [done, setDone] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -27,7 +29,11 @@ export default function ResetPasswordPage() {
     }
     fetch(`/api/auth/reset-password?token=${encodeURIComponent(urlToken)}`)
       .then((res) => res.json())
-      .then((data) => setValid(Boolean(data.valid)))
+      .then((data) => {
+        setValid(Boolean(data.valid))
+        setName(data.profile?.name || "")
+        setEmail(data.profile?.email || "")
+      })
       .catch(() => setValid(false))
       .finally(() => setChecking(false))
   }, [])
@@ -48,7 +54,7 @@ export default function ResetPasswordPage() {
       const res = await fetch("/api/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ token, password, name, email }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Could not reset password.")
@@ -72,9 +78,9 @@ export default function ResetPasswordPage() {
         <div className="panel p-7 sm:p-9">
           <div className="mb-8">
             <p className="eyebrow">Account recovery</p>
-            <h1 className="mt-4 text-[2rem]">Set a new password</h1>
+            <h1 className="mt-4 text-[2rem]">Restore your account</h1>
             {!checking && valid && !done && (
-              <p className="mt-2 text-sm leading-6 text-ink-muted">Choose a new password for your Vaakya account.</p>
+              <p className="mt-2 text-sm leading-6 text-ink-muted">Confirm your profile details and choose a new password.</p>
             )}
           </div>
 
@@ -97,6 +103,13 @@ export default function ResetPasswordPage() {
             </p>
           ) : (
             <form onSubmit={submit} className="space-y-5">
+              <div className="rounded-el border border-line-faint bg-oat p-4">
+                <p className="text-sm font-extrabold text-espresso">Profile details</p>
+                <div className="mt-4 space-y-4">
+                  <label className="block"><span className="field-label">Name</span><span className="field"><input value={name} onChange={(event) => setName(event.target.value)} className="field-input" autoComplete="name" minLength={2} maxLength={100} required /></span></label>
+                  <label className="block"><span className="field-label">Email</span><span className="field"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="field-input" autoComplete="email" required /></span></label>
+                </div>
+              </div>
               <label className="block">
                 <span className="field-label">New password</span>
                 <PasswordInput

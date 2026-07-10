@@ -28,13 +28,17 @@ export async function POST(req: Request) {
   if (!(await isSysaAuthenticated())) return Response.json({ error: "Unauthorized." }, { status: 401 })
 
   try {
-    const { email = "", name = "", password = "", role = "clinician" } = await req.json()
+    const { email = "", name = "", phone = "", password = "", role = "clinician" } = await req.json()
     const normalizedEmail = String(email).trim().toLowerCase()
     const cleanName = String(name).trim()
     const cleanRole = roles.includes(role) ? role : "clinician"
 
+    const cleanPhone = String(phone).trim()
     if (!normalizedEmail || !cleanName || !password) {
       return Response.json({ error: "Name, email, and a password are required." }, { status: 400 })
+    }
+    if (cleanPhone.length > 40 || (cleanPhone && !/^[0-9+().\-\s]+$/.test(cleanPhone))) {
+      return Response.json({ error: "Enter a valid phone number." }, { status: 400 })
     }
     const passwordCheck = await validatePassword(String(password))
     if (!passwordCheck.ok) return Response.json({ error: passwordCheck.error }, { status: 400 })
@@ -45,6 +49,7 @@ export async function POST(req: Request) {
     const insertResult = await users.insertOne({
       email: normalizedEmail,
       name: cleanName,
+      ...(cleanPhone ? { phone: cleanPhone } : {}),
       role: cleanRole,
       passwordHash: hashPassword(String(password)),
       passwordChangeRecommended: true,
@@ -76,6 +81,7 @@ export async function POST(req: Request) {
           _id: insertResult.insertedId.toString(),
           email: normalizedEmail,
           name: cleanName,
+          ...(cleanPhone ? { phone: cleanPhone } : {}),
           role: cleanRole,
           passwordChangeRecommended: true,
           active: true,

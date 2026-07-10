@@ -8,6 +8,7 @@ import PasswordInput from "@/components/PasswordInput"
 type AccountSettingsFormProps = {
   name: string
   email: string
+  phone?: string
   role: "clinician" | "researcher" | "admin"
   lastLoginAt?: string
   passwordChangedAt?: string
@@ -22,10 +23,12 @@ function roleLabel(role: AccountSettingsFormProps["role"]) {
   return role === "admin" ? "Administrator" : role === "researcher" ? "Researcher" : "Clinician"
 }
 
-export default function AccountSettingsForm({ name: initialName, email, role, lastLoginAt, passwordChangedAt }: AccountSettingsFormProps) {
+export default function AccountSettingsForm({ name: initialName, email: initialEmail, phone, role, lastLoginAt, passwordChangedAt }: AccountSettingsFormProps) {
   const router = useRouter()
   const [name, setName] = useState(initialName)
+  const [email, setEmail] = useState(initialEmail)
   const [savedName, setSavedName] = useState(initialName)
+  const [savedEmail, setSavedEmail] = useState(initialEmail)
   const [currentPassword, setCurrentPassword] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -45,12 +48,14 @@ export default function AccountSettingsForm({ name: initialName, email, role, la
       const res = await fetch("/api/auth/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, email }),
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Profile could not be updated.")
       setName(data.name)
+      setEmail(data.email)
       setSavedName(data.name)
+      setSavedEmail(data.email)
       setProfileSuccess("Profile updated.")
       router.refresh()
     } catch (error) {
@@ -131,15 +136,15 @@ export default function AccountSettingsForm({ name: initialName, email, role, la
             </label>
             <label className="block">
               <span className="field-label">Email</span>
-              <span className="field bg-oat">
-                <input value={email} className="field-input cursor-not-allowed text-taupe" readOnly aria-readonly="true" />
+              <span className="field">
+                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="field-input" autoComplete="email" required />
               </span>
-              <span className="mt-1.5 block text-xs leading-5 text-taupe">Your email is managed by your organization.</span>
             </label>
+            <label className="block"><span className="field-label">Phone number</span><span className="field bg-oat"><input value={phone || "Not provided"} className="field-input cursor-not-allowed text-taupe" readOnly aria-readonly="true" /></span><span className="mt-1.5 block text-xs leading-5 text-taupe">Your administrator manages this contact detail.</span></label>
             {profileError && <p className="note-danger"><AlertCircle size={16} className="mt-0.5 shrink-0" />{profileError}</p>}
             {profileSuccess && <p className="note-ok"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{profileSuccess}</p>}
             <div className="flex justify-end border-t border-line-faint pt-5">
-              <button type="submit" disabled={savingProfile || name.trim() === savedName} className="btn-primary disabled:opacity-60">
+              <button type="submit" disabled={savingProfile || (name.trim() === savedName && email.trim().toLowerCase() === savedEmail)} className="btn-primary disabled:opacity-60">
                 <Save size={16} />
                 {savingProfile ? "Saving..." : "Save changes"}
               </button>
