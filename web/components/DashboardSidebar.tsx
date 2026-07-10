@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { CheckCircle2, Home, Inbox, LogOut, MessageSquareText } from "lucide-react"
+import { CheckCircle2, Home, Inbox, LogOut, MessageSquareText, Settings } from "lucide-react"
 import BrandMark from "@/components/BrandMark"
 import { useLogout } from "@/components/LogoutButton"
 import {
@@ -20,6 +20,7 @@ const navItems = [
   { key: "queue", label: "Queue", href: "/dashboard", icon: Inbox },
   { key: "reviewed", label: "Reviewed", href: "/dashboard?view=reviewed", icon: CheckCircle2 },
   { key: "chat", label: "New screening chat", href: "/explore", icon: MessageSquareText },
+  { key: "settings", label: "Profile & settings", href: "/settings", icon: Settings },
   { key: "home", label: "Public site", href: "/", icon: Home },
 ]
 

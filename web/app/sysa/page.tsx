@@ -17,6 +17,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Settings,
   ShieldCheck,
   Trash2,
   UserRoundCheck,
@@ -59,7 +60,7 @@ type ResetRequest = {
   createdAt: string
 }
 
-type AdminView = "accounts" | "requests" | "chats"
+type AdminView = "accounts" | "requests" | "chats" | "settings"
 
 type SysaChat = {
   _id: string
@@ -88,6 +89,7 @@ const CONSOLE_NAV_ITEMS = [
   { key: "accounts", label: "Accounts", icon: Users },
   { key: "requests", label: "Requests", icon: Inbox },
   { key: "chats", label: "Chats", icon: MessageSquareText },
+  { key: "settings", label: "Profile & settings", icon: Settings },
 ]
 
 function initials(name: string) {
@@ -448,6 +450,11 @@ export default function SysaPage() {
       title: "Saved chats",
       lead: "Review saved screening chats and permanently remove records when required.",
     },
+    settings: {
+      eyebrow: "Account",
+      title: "Profile & settings",
+      lead: "Review your system-administration account and manage this signed-in session.",
+    },
   }
 
   if (authenticated === null) return <Skeleton />
@@ -707,7 +714,26 @@ export default function SysaPage() {
             </div>
           )}
 
-          {activeView === "accounts" ? (
+          {activeView === "settings" ? (
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+              <section className="panel overflow-hidden">
+                <div className="bg-espresso px-5 py-6 text-[#FFF8F2] sm:px-6">
+                  <div className="flex items-center gap-4">
+                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-peach text-lg font-extrabold text-terra-deep">
+                      {initials(account?.email || "?")}
+                    </span>
+                    <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">Your account</p><h2 className="mt-1 font-display text-[1.8rem] leading-tight">System administrator</h2><p className="mt-1 truncate text-sm font-semibold text-[#D8CCC5]">{account?.email || "Account email unavailable"}</p></div>
+                  </div>
+                </div>
+                <div className="space-y-5 p-5 sm:p-6">
+                  <div><p className="flex items-center gap-2 text-sm font-extrabold text-espresso"><ShieldCheck size={17} className="text-terra" />Secure system access</p><p className="mt-2 max-w-xl text-sm leading-6 text-taupe">This account has access to organization-wide account and record administration.</p></div>
+                  <div className="rounded-el border border-line-faint bg-oat px-4 py-3"><p className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Signed in as</p><p className="mt-1 break-all text-sm font-bold text-espresso">{account?.email || "Account email unavailable"}</p></div>
+                  <div className="flex border-t border-line-faint pt-5"><button type="button" onClick={signOut} className="btn-secondary"><LogOut size={16} />Sign out</button></div>
+                </div>
+              </section>
+              <aside className="rounded-card border border-terra/15 bg-peach-light p-5 xl:self-start"><p className="text-sm font-extrabold text-terra-deep">Account support</p><p className="mt-2 text-sm leading-6 text-taupe-dark">Contact your organization’s platform owner if you need help with system-administration access.</p></aside>
+            </div>
+          ) : activeView === "accounts" ? (
             <>
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {metricCards.map((metric) => {
