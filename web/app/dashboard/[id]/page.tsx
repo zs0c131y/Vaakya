@@ -6,7 +6,6 @@ import DashboardSidebar from "@/components/DashboardSidebar"
 import DownloadTranscriptButton from "@/components/DownloadTranscriptButton"
 import TranscriptLabelForm, { type ClinicianLabels } from "@/components/TranscriptLabelForm"
 import { requireCurrentUser } from "@/lib/auth"
-import { deidentifiedSessionTitle, deidentifyText } from "@/lib/deidentify"
 import { getVaakyaDb } from "@/lib/mongodb"
 import { quoteSupportsDomainEvidence, type ScreeningAnalysis, type ScreeningDomain } from "@/lib/screening"
 import { recommendationLabel, scoreBreakdown } from "@/lib/transcript"
@@ -28,6 +27,7 @@ type TranscriptDoc = {
   createdAt?: Date
   deletedAt?: Date
   clinicianLabels?: ClinicianLabels
+  researchView?: { title?: string; messages?: TranscriptMessage[] }
 }
 
 const DOMAIN_LABELS: Record<ScreeningDomain, string> = {
@@ -68,11 +68,18 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   const { id: rawId } = await params
   const id = decodeURIComponent(rawId)
   const db = await getVaakyaDb()
-  const transcript = await db.collection<TranscriptDoc>("chat_transcripts").findOne({ _id: id, deletedAt: { $exists: false } })
+  const isResearcher = user.role === "researcher"
+  const transcript = await db.collection<TranscriptDoc>("chat_transcripts").findOne(
+    { _id: id, deletedAt: { $exists: false } },
+    isResearcher
+      ? { projection: { _id: 1, researchView: 1, updatedAt: 1, createdAt: 1, "clinicianLabels.labeledAt": 1 } }
+      : undefined,
+  )
 
   if (!transcript) notFound()
 
-  const messages = transcript.messages || []
+  const researchView = isResearcher ? transcript.researchView : null
+  const messages = isResearcher ? researchView?.messages || [] : transcript.messages || []
   const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening || null
   const score = latestScreening?.score || null
   const extraction = latestScreening?.extraction || null
@@ -80,7 +87,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
     ? Object.entries(extraction.red_flags).filter(([, value]) => value)
     : []
   const downloadableTranscript = {
-    title: transcript.title,
+    title: isResearcher ? researchView?.title : transcript.title,
     createdAt: transcript.createdAt?.getTime(),
     messages: messages.map((message) => ({
       role: message.role,
@@ -90,12 +97,9 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   }
   const caregiverTurns = messages.filter((message) => message.role === "user").length
   const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
-  const isResearcher = user.role === "researcher"
   const canLabel = user.role === "clinician" || user.role === "admin"
-  const visibleTitle = isResearcher ? deidentifiedSessionTitle() : transcript.title || "Untitled screening"
-  const visibleMessages = isResearcher
-    ? messages.map((message) => ({ ...message, content: deidentifyText(message.content) }))
-    : messages
+  const visibleTitle = isResearcher ? researchView?.title || "Research record" : transcript.title || "Untitled screening"
+  const visibleMessages = messages
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
@@ -248,7 +252,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                   </div>
                   {score.recommendation_reason && (
                     <p className="mt-3 text-sm leading-6 text-taupe-dark">
-                      {isResearcher ? deidentifyText(score.recommendation_reason) : score.recommendation_reason}
+                      {score.recommendation_reason}
                     </p>
                   )}
                   {latestScreening && (
@@ -256,7 +260,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                       <p className="text-xs font-extrabold text-espresso">Why this status</p>
                       <ul className="mt-2 space-y-1 text-xs leading-5 text-taupe-dark">
                         {scoreBreakdown(latestScreening).map((item) => (
-                          <li key={item}>{isResearcher ? deidentifyText(item) : item}</li>
+                          <li key={item}>{item}</li>
                         ))}
                       </ul>
                     </div>
@@ -325,19 +329,19 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                             <ul className="mt-2 space-y-1 text-[13px] leading-5 text-taupe-dark">
                               {indicators.map((indicator) => (
                                 <li key={indicator} className="ml-4 list-disc">
-                              {isResearcher ? deidentifyText(indicator) : indicator}
+                              {indicator}
                                 </li>
                               ))}
                             </ul>
                           )}
                           {quotes.length > 0 && (
                             <blockquote className="mt-2 border-l-2 border-peach pl-3 text-[13px] italic leading-5 text-taupe">
-                              &ldquo;{isResearcher ? deidentifyText(quotes[0]) : quotes[0]}&rdquo;
+                              &ldquo;{quotes[0]}&rdquo;
                             </blockquote>
                           )}
                           {notes && (
                             <p className="mt-2 text-xs leading-5 text-taupe-light">
-                              {isResearcher ? deidentifyText(notes) : notes}
+                              {notes}
                             </p>
                           )}
                         </div>

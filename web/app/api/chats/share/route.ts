@@ -3,6 +3,7 @@ import { getAnonymousOwner } from "@/lib/anonymous-owner"
 import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
 import { appOrigin } from "@/lib/url"
 import { hasActiveChatConsent } from "@/lib/consent"
+import { createResearchView } from "@/lib/deidentify"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -27,6 +28,7 @@ type ChatTranscriptDocument = {
   chatId: string
   title: string
   messages: unknown[]
+  researchView: ReturnType<typeof createResearchView>
   createdAt: Date
   updatedAt: Date
   insertedAt: Date
@@ -92,7 +94,7 @@ function cleanSharedMessages(messages: unknown[]) {
         status: item.status === "error" ? "error" : "done",
       }
     })
-    .filter(Boolean)
+    .filter((message): message is NonNullable<typeof message> => Boolean(message))
 }
 
 async function upsertTranscript(ownerSessionHash: string, legacyOwnerClientId: string, chat: NonNullable<ShareRequest["chat"]>) {
@@ -107,6 +109,7 @@ async function upsertTranscript(ownerSessionHash: string, legacyOwnerClientId: s
     return false
   }
 
+  const messages = Array.isArray(chat.messages) ? cleanSharedMessages(chat.messages) : []
   await db.collection<ChatTranscriptDocument>("chat_transcripts").updateOne(
     { _id: `${ownerSessionHash}:${chatId}` },
     {
@@ -116,7 +119,8 @@ async function upsertTranscript(ownerSessionHash: string, legacyOwnerClientId: s
         legacyOwnerClientId,
         chatId,
         title: cleanText(chat.title || "New screening", 160),
-        messages: Array.isArray(chat.messages) ? cleanSharedMessages(chat.messages) : [],
+        messages,
+        researchView: createResearchView({ messages }),
         createdAt: new Date(Number(chat.createdAt || Date.now())),
         updatedAt: now,
       },

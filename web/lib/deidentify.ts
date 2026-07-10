@@ -23,3 +23,25 @@ export function deidentifyText(value: unknown) {
 export function deidentifiedSessionTitle(index?: number) {
   return `Research record${typeof index === "number" ? ` ${index + 1}` : ""}`
 }
+
+export function deidentifyValue<T>(value: T): T {
+  if (typeof value === "string") return deidentifyText(value) as T
+  if (Array.isArray(value)) return value.map((item) => deidentifyValue(item)) as T
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, item]) => [key, deidentifyValue(item)])) as T
+  }
+  return value
+}
+
+type ResearchMessage = { id?: string; role: string; content: string; screening?: unknown; status?: string; type?: string }
+
+export function createResearchView(input: { messages: ResearchMessage[] }) {
+  return {
+    title: deidentifiedSessionTitle(),
+    messages: input.messages.map((message) => ({
+      ...message,
+      content: deidentifyText(message.content),
+      screening: deidentifyValue(message.screening),
+    })),
+  }
+}

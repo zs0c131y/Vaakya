@@ -1,6 +1,7 @@
 import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
 import { getAnonymousOwner } from "@/lib/anonymous-owner"
 import { hasActiveChatConsent } from "@/lib/consent"
+import { createResearchView } from "@/lib/deidentify"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -34,6 +35,7 @@ type ChatTranscriptDocument = {
   chatId: string
   title: string
   messages: ReturnType<typeof cleanChat>["messages"]
+  researchView: ReturnType<typeof createResearchView>
   createdAt: Date
   updatedAt: Date
   insertedAt: Date
@@ -130,6 +132,7 @@ export async function POST(req: Request) {
           chatId: transcript.id,
           title: transcript.title,
           messages: transcript.messages,
+          researchView: createResearchView(transcript),
           createdAt: new Date(transcript.createdAt),
           updatedAt: now,
         },

@@ -1,7 +1,33 @@
 # Rules
 
-1. All visible product copy must be user-facing, production-ready, and professional. Do not expose implementation details, internal route names, database names, framework names, environment variable names, local development hosts, loopback addresses, or deployment mechanics in the app interface.
-2. Write production-level code. Avoid placeholder implementations, native browser dialogs for important product workflows, brittle UI behavior, and intern-level shortcuts that would not pass a serious code review.
-3. Always read and follow this file before making changes.
-4. Use clear action labels such as "Sign in", "Continue", "Create account", "Reset password", and "Manage users".
-5. Keep technical setup details in documentation, comments, or final implementation notes, not in the product interface.
+1. **Review this file before making any changes** and follow all requirements defined here.
+
+2. **Use production-ready, user-facing copy throughout the application.**
+   - Write in the voice of the product for end users, clinicians, researchers, or administrators.
+   - Keep all visible text clear, professional, and appropriate for the intended audience.
+   - Use clear action labels such as **"Sign in," "Continue," "Create account," "Reset password,"** and **"Manage users."**
+
+3. **Do not expose implementation details in the product interface.**
+   User-facing content must not include:
+   - Internal route or endpoint names
+   - Database names
+   - Framework or library names
+   - Environment variable names
+   - Local development hosts or loopback addresses
+   - Deployment, hosting, or infrastructure details
+
+4. **Keep technical information outside the user interface.**
+   Place setup instructions, architecture details, environment configuration, and deployment notes in:
+   - Documentation
+   - Code comments
+   - Developer-facing configuration files
+   - Final implementation notes
+
+5. **Write production-level code.**
+   - Avoid placeholder implementations.
+   - Do not use native browser dialogs for important product workflows.
+   - Avoid brittle UI behavior, hard-coded shortcuts, and temporary fixes.
+   - Implement proper validation, error handling, loading states, and empty states.
+   - Ensure all work is suitable for serious code review and production use.
+
+6. **Do not include local development URLs in user-facing content, documentation links, or final responses.**

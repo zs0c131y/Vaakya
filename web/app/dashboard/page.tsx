@@ -2,7 +2,6 @@ import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 import DashboardSidebar from "@/components/DashboardSidebar"
 import { requireCurrentUser } from "@/lib/auth"
-import { deidentifiedSessionTitle, deidentifyText } from "@/lib/deidentify"
 import { getVaakyaDb } from "@/lib/mongodb"
 
 export const dynamic = "force-dynamic"
@@ -21,6 +20,7 @@ type TranscriptDoc = {
       }
     } | null
   }[]
+  researchView?: { title?: string; messages?: TranscriptDoc["messages"] }
   clinicianLabels?: { labeledAt?: Date }
   updatedAt?: Date
   createdAt?: Date
@@ -71,7 +71,16 @@ export default async function DashboardPage({
     activeShares,
     openResetRequests,
   ] = await Promise.all([
-    transcriptsCollection.find(viewFilter).sort({ updatedAt: -1 }).limit(20).toArray(),
+    transcriptsCollection
+      .find(
+        viewFilter,
+        isResearcher
+          ? { projection: { _id: 1, researchView: 1, updatedAt: 1, createdAt: 1, "clinicianLabels.labeledAt": 1 } }
+          : undefined,
+      )
+      .sort({ updatedAt: -1 })
+      .limit(20)
+      .toArray(),
     transcriptsCollection.countDocuments(notDeleted),
     transcriptsCollection.countDocuments({ ...notDeleted, "clinicianLabels.labeledAt": { $exists: true } }),
     db.collection("chat_shares").countDocuments({ revokedAt: null }),
@@ -149,14 +158,15 @@ export default async function DashboardPage({
                 </div>
               ) : (
                 transcripts.map((transcript, index) => {
-                  const score = latestScore(transcript)
-                  const userMessages = (transcript.messages || []).filter((message) => message.role === "user").length
+                  const presentation = isResearcher ? transcript.researchView : transcript
+                  const messages = presentation?.messages || []
+                  const score = latestScore({ ...transcript, messages })
+                  const userMessages = messages.filter((message) => message.role === "user").length
                   const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
                   const firstCaregiverMessage =
-                    (transcript.messages || []).find((message) => message.role === "user")?.content ||
-                    "No caregiver message available."
-                  const visibleTitle = isResearcher ? deidentifiedSessionTitle(index) : transcript.title || "Untitled screening"
-                  const visibleExcerpt = isResearcher ? deidentifyText(firstCaregiverMessage) : firstCaregiverMessage
+                    messages.find((message) => message.role === "user")?.content || "No caregiver message available."
+                  const visibleTitle = presentation?.title || (isResearcher ? `Research record ${index + 1}` : "Untitled screening")
+                  const visibleExcerpt = firstCaregiverMessage
                   return (
                     <Link
                       key={transcript._id}
