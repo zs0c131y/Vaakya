@@ -224,7 +224,7 @@ function QuestionnaireSkeleton() {
 
 function StageList({ currentStage }: { currentStage: number }) {
   return (
-    <ol className="mt-10 hidden space-y-7 lg:block" aria-label="Questionnaire stages">
+    <ol className="mt-10 hidden space-y-8 lg:block" aria-label="Questionnaire stages">
       {questionnaireStages.map((item, index) => {
         const stage = index + 1
         const complete = stage < currentStage
@@ -251,7 +251,7 @@ function StageList({ currentStage }: { currentStage: number }) {
               <span className={`block text-sm font-extrabold ${active || complete ? "text-white" : "text-white/50"}`}>
                 {item.title}
               </span>
-              <span className={`mt-1 block text-xs leading-5 ${active ? "text-white/70" : "text-white/50"}`}>
+              <span className={`mt-1.5 block text-xs leading-5 ${active ? "text-white/70" : "text-white/50"}`}>
                 {item.description}
               </span>
             </span>
@@ -566,7 +566,7 @@ export default function PrototypePage() {
 
               <StageList currentStage={currentStage} />
 
-              <div className="mt-6 rounded-el border border-white/10 bg-white/[0.05] p-4 lg:mt-auto">
+              <div className="mt-8 rounded-el border border-white/10 bg-white/[0.05] p-4">
                 <p className="flex items-center gap-2 text-xs font-extrabold text-white">
                   <ShieldCheck size={15} className="text-peach" />
                   Your information is handled carefully

@@ -31,3 +31,7 @@
    - Ensure all work is suitable for serious code review and production use.
 
 6. **Do not include local development URLs in user-facing content, documentation links, or final responses.**
+
+7. **Keep browser autofill styling invisible.**
+   - Autofilled fields must retain the application’s intended background, text color, borders, and focus treatment.
+   - Do not allow browser-supplied autofill lines, highlights, or other visual indicators to appear in the interface.
