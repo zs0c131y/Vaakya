@@ -117,14 +117,14 @@ export default function LoginPage() {
           <form onSubmit={submit} className="space-y-5">
             <label className="block">
               <span className="field-label">Email</span>
-              <span className="field">
-                <Mail size={16} className="shrink-0 text-taupe-light" />
+              <span className="field relative px-0">
+                <Mail size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-taupe-light" aria-hidden="true" />
                 <input
                   type="email"
                   autoComplete="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="field-input"
+                  className="h-full w-full rounded-[10px] bg-transparent px-12 text-sm text-espresso outline-none"
                   required
                 />
               </span>
@@ -143,8 +143,9 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 required
                 icon={<LockKeyhole size={16} className="shrink-0 text-taupe-light" />}
-                wrapperClassName="field"
-                inputClassName="field-input"
+                wrapperClassName="field relative px-0"
+                inputClassName="h-full w-full rounded-[10px] bg-transparent py-0 pl-12 pr-12 text-sm text-espresso outline-none"
+                toggleClassName="absolute right-4 top-1/2 -translate-y-1/2 text-taupe-light transition hover:text-terra-deep"
               />
             </label>
 

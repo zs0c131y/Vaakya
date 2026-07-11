@@ -32,7 +32,7 @@ export default function PasswordInput({
 
   return (
     <span className={wrapperClassName}>
-      {icon}
+      {icon && <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true">{icon}</span>}
       <input
         type={visible ? "text" : "password"}
         value={value}

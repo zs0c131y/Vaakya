@@ -109,44 +109,52 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.75fr)]">
       <div className="space-y-5">
         <section className="panel overflow-hidden">
-          <div className="border-b border-line-faint bg-espresso px-5 py-6 text-[#FFF8F2] sm:px-6">
-            <div className="flex items-center gap-4">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-peach text-lg font-extrabold text-terra-deep">
+          <div className="border-b border-line-faint bg-card px-5 py-6 sm:px-7 sm:py-7">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+                <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-4 border-peach-light bg-peach text-xl font-extrabold text-terra-deep">
                 {savedName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">Your account</p>
-                <h1 className="mt-1 truncate font-display text-[1.8rem] leading-tight">{savedName}</h1>
-                <p className="mt-1 truncate text-sm font-semibold text-[#D8CCC5]">{email}</p>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-terra-deep">Account profile</p>
+                  <h1 className="mt-1 truncate font-display text-[1.8rem] leading-tight text-espresso sm:text-[2rem]">{savedName}</h1>
+                  <p className="mt-1.5 truncate text-sm text-taupe-dark">{email}</p>
+                </div>
               </div>
+              <span className="stamp stamp-terra w-fit">{roleLabel(role)}</span>
             </div>
           </div>
 
-          <form onSubmit={saveProfile} className="space-y-5 p-5 sm:p-6">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-espresso">
-              <UserRound size={17} className="text-terra" />
-              Profile details
+          <form onSubmit={saveProfile} className="space-y-6 p-5 sm:p-7">
+            <div className="border-b border-line-faint pb-5">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-espresso">
+                <UserRound size={17} className="text-terra" />
+                Personal details
+              </div>
+              <p className="mt-1.5 text-sm text-taupe">Keep your identity and contact information up to date.</p>
             </div>
-            <label className="block">
-              <span className="field-label">Name</span>
-              <span className="field">
-                <input
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  className="field-input"
-                  autoComplete="name"
-                  minLength={2}
-                  maxLength={100}
-                  required
-                />
-              </span>
-            </label>
-            <label className="block">
-              <span className="field-label">Email</span>
-              <span className="field">
-                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="field-input" autoComplete="email" required />
-              </span>
-            </label>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <label className="block">
+                <span className="field-label">Full name</span>
+                <span className="field">
+                  <input
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    className="field-input"
+                    autoComplete="name"
+                    minLength={2}
+                    maxLength={100}
+                    required
+                  />
+                </span>
+              </label>
+              <label className="block">
+                <span className="field-label">Email address</span>
+                <span className="field">
+                  <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="field-input" autoComplete="email" required />
+                </span>
+              </label>
+            </div>
             <label className="block"><span className="field-label">Phone number</span>{canEditPhone ? <span className="field"><input type="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} className="field-input" autoComplete="tel" placeholder="Optional" /></span> : <><span className="field bg-oat"><input value={phone || "Not provided"} className="field-input cursor-not-allowed text-taupe" readOnly aria-readonly="true" /></span><span className="mt-1.5 block text-xs leading-5 text-taupe">Your administrator manages this contact detail.</span></>}</label>
             {profileError && <p className="note-danger"><AlertCircle size={16} className="mt-0.5 shrink-0" />{profileError}</p>}
             {profileSuccess && <p className="note-ok"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{profileSuccess}</p>}
@@ -159,12 +167,14 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
           </form>
         </section>
 
-        <section className="panel p-5 sm:p-6">
-          <div className="flex items-center gap-2 text-sm font-extrabold text-espresso">
-            <KeyRound size={17} className="text-terra" />
-            Password and security
+        <section className="panel p-5 sm:p-7">
+          <div className="border-b border-line-faint pb-5">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-espresso">
+              <KeyRound size={17} className="text-terra" />
+              Password and security
+            </div>
+            <p className="mt-1.5 text-sm leading-6 text-taupe">Use a unique password to protect your account. Changing it signs out your other active sessions.</p>
           </div>
-          <p className="mt-2 text-sm leading-6 text-taupe">Use a unique password to protect your account. Changing it signs out your other active sessions.</p>
           <form onSubmit={changePassword} className="mt-5 space-y-4">
             <label className="block"><span className="field-label">Current password</span><PasswordInput value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" required wrapperClassName="field" inputClassName="field-input" /></label>
             <label className="block"><span className="field-label">New password</span><PasswordInput value={password} onChange={setPassword} autoComplete="new-password" minLength={8} required wrapperClassName="field" inputClassName="field-input" /><span className="mt-1 block text-xs leading-5 text-taupe">At least 8 characters, with an uppercase letter, number, and special character.</span></label>
@@ -177,12 +187,12 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
       </div>
 
       <aside className="space-y-5 xl:sticky xl:top-6 xl:self-start">
-        <section className="panel p-5">
-          <div className="flex items-center gap-2 text-sm font-extrabold text-espresso"><ShieldCheck size={17} className="text-terra" />Account access</div>
-          <dl className="mt-4 space-y-4">
-            <div><dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Role</dt><dd className="mt-1 text-sm font-bold text-espresso">{roleLabel(role)}</dd></div>
-            <div><dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Last sign-in</dt><dd className="mt-1 text-sm font-bold text-espresso">{formatDate(lastLoginAt)}</dd></div>
-            <div><dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Password last changed</dt><dd className="mt-1 text-sm font-bold text-espresso">{formatDate(passwordChangedAt)}</dd></div>
+        <section className="panel overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-line-faint px-5 py-4 text-sm font-extrabold text-espresso"><ShieldCheck size={17} className="text-terra" />Account access</div>
+          <dl className="divide-y divide-line-faint px-5">
+            <div className="py-4"><dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Role</dt><dd className="mt-1 text-sm font-bold text-espresso">{roleLabel(role)}</dd></div>
+            <div className="py-4"><dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Last sign-in</dt><dd className="mt-1 text-sm font-bold text-espresso">{formatDate(lastLoginAt)}</dd></div>
+            <div className="py-4"><dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Password last changed</dt><dd className="mt-1 text-sm font-bold text-espresso">{formatDate(passwordChangedAt)}</dd></div>
           </dl>
         </section>
         <section className="rounded-card border border-terra/15 bg-peach-light p-5"><p className="text-sm font-extrabold text-terra-deep">Need help?</p><p className="mt-1 text-sm leading-6 text-taupe-dark">Contact your organization’s administrator if you need to update your email address or role.</p></section>
