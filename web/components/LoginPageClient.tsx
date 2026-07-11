@@ -1,8 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { FormEvent, useEffect, useState } from "react"
+import { FormEvent, useState } from "react"
 import { ArrowRight, LockKeyhole, Mail } from "lucide-react"
 import BrandMark from "@/components/BrandMark"
 import PasswordInput from "@/components/PasswordInput"
@@ -35,16 +34,10 @@ function ConnectionGraphic() {
 }
 
 export default function LoginPage() {
-  const router = useRouter()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    router.prefetch("/dashboard")
-    router.prefetch("/change-password")
-  }, [router])
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -58,7 +51,9 @@ export default function LoginPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Unable to sign in.")
-      router.replace(data.redirectTo || "/dashboard")
+      // Start a fresh document navigation after the server has issued the session
+      // cookie. This prevents the app router from reusing an anonymous prefetch.
+      window.location.replace(data.redirectTo || "/dashboard")
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to sign in.")
     } finally {
