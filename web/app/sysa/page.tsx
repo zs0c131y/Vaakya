@@ -1,13 +1,11 @@
 "use client"
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
-import Link from "next/link"
 import {
   Activity,
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
-  Home,
   Inbox,
   Info,
   Key,
@@ -93,7 +91,6 @@ const CONSOLE_NAV_ITEMS = [
   { key: "accounts", label: "Accounts", icon: Users },
   { key: "requests", label: "Requests", icon: Inbox },
   { key: "chats", label: "Chats", icon: MessageSquareText },
-  { key: "settings", label: "Profile & settings", icon: Settings },
 ]
 
 function initials(name: string) {
@@ -556,7 +553,6 @@ export default function SysaPage() {
               onClick={() => setActiveView(item.key as AdminView)}
             />
           ))}
-          <SidebarItem icon={Home} label="Public site" href="/" />
         </SidebarNav>
 
         <nav className="order-3 flex w-full items-center gap-1 overflow-x-auto pt-1 lg:hidden" aria-label="Admin">
@@ -578,16 +574,16 @@ export default function SysaPage() {
               )}
             </button>
           ))}
-          <Link href="/" className="grid h-10 w-10 shrink-0 place-items-center rounded-el text-[#CFC2BA] transition hover:bg-[rgba(255,248,242,0.07)]" aria-label="Public site">
-            <Home size={16} />
-          </Link>
+          <button type="button" onClick={() => setActiveView("settings")} className={`grid h-10 w-10 shrink-0 place-items-center rounded-el transition ${activeView === "settings" ? "bg-terra text-[#FFF8F2]" : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.07)]"}`} aria-label="Profile and settings">
+            <Settings size={16} />
+          </button>
         </nav>
 
         <div className="hidden lg:mt-auto lg:block">
           <SidebarFooter>
             {sidebarCollapsed ? (
               <>
-                <div className="flex h-11 w-full items-center">
+                <button type="button" onClick={() => setActiveView("settings")} className="flex h-11 w-full items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]" aria-label="Profile and settings">
                   <span className="sb-cell">
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
                       {initials(account?.name || "?")}
@@ -595,13 +591,13 @@ export default function SysaPage() {
                   </span>
                   <span className="sb-fade min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold text-[#FFF8F2]">{account?.name || "System administrator"}</span>
-                    <span className="block text-[11px] text-[#A99B92]">System administrator</span>
+                    <span className="block text-[11px] text-[#A99B92]">Account settings</span>
                   </span>
-                </div>
+                </button>
               </>
             ) : (
               <div className="flex w-full flex-wrap items-center gap-2">
-                <div className="flex min-w-[104px] flex-1 items-center">
+                <button type="button" onClick={() => setActiveView("settings")} className="flex min-w-[104px] flex-1 items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]" aria-label="Profile and settings">
                   <span className="sb-cell">
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
                       {initials(account?.name || "?")}
@@ -609,9 +605,9 @@ export default function SysaPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold text-[#FFF8F2]">{account?.name || "System administrator"}</span>
-                    <span className="block text-[11px] text-[#A99B92]">System administrator</span>
+                    <span className="block text-[11px] text-[#A99B92]">Account settings</span>
                   </div>
-                </div>
+                </button>
                 <button
                   type="button"
                   onClick={signOut}

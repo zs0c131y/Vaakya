@@ -265,7 +265,7 @@ export function SidebarItem({
     tone === "accent"
       ? "bg-terra shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)] group-hover:bg-terra-deep"
       : active
-        ? "bg-terra shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)]"
+        ? "bg-[rgba(250,220,191,0.14)] shadow-[inset_3px_0_0_#FADCBF]"
         : outlined
           ? outlineTone
           : tone === "danger"
@@ -273,8 +273,10 @@ export function SidebarItem({
             : "group-hover:bg-[rgba(255,248,242,0.07)]"
 
   const textTone =
-    tone === "accent" || active
+    tone === "accent"
       ? "text-[#FFF8F2]"
+      : active
+        ? "text-peach"
       : tone === "danger"
         ? "text-[#CFC2BA] hover:text-[#FFB4A6]"
         : "text-[#CFC2BA] hover:text-[#FFF8F2]"

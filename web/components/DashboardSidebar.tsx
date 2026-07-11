@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { CheckCircle2, Home, Inbox, LogOut, MessageSquareText, Settings } from "lucide-react"
+import { Inbox, LogOut, Plus, Settings } from "lucide-react"
 import BrandMark from "@/components/BrandMark"
 import { useLogout } from "@/components/LogoutButton"
 import {
@@ -17,11 +17,7 @@ import {
 } from "@/components/sidebar"
 
 const navItems = [
-  { key: "queue", label: "Queue", href: "/dashboard", icon: Inbox },
-  { key: "reviewed", label: "Reviewed", href: "/dashboard?view=reviewed", icon: CheckCircle2 },
-  { key: "chat", label: "New screening chat", href: "/explore", icon: MessageSquareText },
-  { key: "settings", label: "Profile & settings", href: "/settings", icon: Settings },
-  { key: "home", label: "Public site", href: "/", icon: Home },
+  { key: "queue", label: "Screening queue", href: "/dashboard", icon: Inbox },
 ]
 
 function initials(name: string) {
@@ -54,7 +50,9 @@ export default function DashboardSidebar({ active, userName }: { active: string;
       <SidebarToggle />
       <SidebarDivider />
 
-      <SidebarNav label="Dashboard">
+      <SidebarItem icon={Plus} label="New screening" href="/explore" tone="accent" />
+
+      <SidebarNav label="Workspace">
         {navItems.map((item) => (
           <SidebarItem
             key={item.key}
@@ -68,7 +66,7 @@ export default function DashboardSidebar({ active, userName }: { active: string;
 
       {/* Mobile: compact icon nav */}
       <nav className="flex shrink-0 items-center gap-1 lg:hidden" aria-label="Dashboard">
-        {navItems.slice(0, 3).map((item) => {
+        {[...navItems, { key: "chat", label: "New screening", href: "/explore", icon: Plus }].map((item) => {
           const isActive = item.key === active
           return (
             <Link
@@ -89,7 +87,7 @@ export default function DashboardSidebar({ active, userName }: { active: string;
         <SidebarFooter>
           {collapsed ? (
             <>
-              <div className="flex h-11 w-full items-center">
+              <Link href="/settings" aria-label="Open profile and settings" className="flex h-11 w-full items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]">
                 <span className="sb-cell">
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
                     {initials(userName)}
@@ -97,14 +95,14 @@ export default function DashboardSidebar({ active, userName }: { active: string;
                 </span>
                 <SidebarFade className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-[#FFF8F2]">{userName}</span>
-                  <span className="block text-[11px] text-[#A99B92]">Reviewer</span>
+                  <span className="block text-[11px] text-[#A99B92]">Account settings</span>
                 </SidebarFade>
-              </div>
+              </Link>
               <SidebarItem outlined icon={LogOut} label="Sign out" tone="danger" onClick={logout} />
             </>
           ) : (
-            <div className="flex w-full flex-wrap items-center gap-2">
-              <div className="flex min-w-[104px] flex-1 items-center">
+            <div className="flex w-full items-center gap-2">
+              <Link href="/settings" aria-label="Open profile and settings" className="flex h-11 min-w-0 flex-1 items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]">
                 <span className="sb-cell">
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
                     {initials(userName)}
@@ -112,9 +110,9 @@ export default function DashboardSidebar({ active, userName }: { active: string;
                 </span>
                 <div className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-bold text-[#FFF8F2]">{userName}</span>
-                  <span className="block text-[11px] text-[#A99B92]">Reviewer</span>
+                  <span className="block truncate text-[11px] text-[#A99B92]">Account settings</span>
                 </div>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={logout}
@@ -128,15 +126,15 @@ export default function DashboardSidebar({ active, userName }: { active: string;
         </SidebarFooter>
       </div>
 
-      <button
-        type="button"
-        onClick={logout}
-        aria-label="Sign out"
-        className="flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2] lg:hidden"
-      >
-        <LogOut size={15} />
-        <span className="hidden sm:inline">Sign out</span>
-      </button>
+      <div className="flex shrink-0 items-center gap-2 lg:hidden">
+        <Link href="/settings" aria-label="Profile and settings" className="grid h-10 w-10 place-items-center rounded-el border border-[rgba(255,248,242,0.2)] text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2]">
+          <Settings size={16} />
+        </Link>
+        <button type="button" onClick={logout} aria-label="Sign out" className="flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-[rgba(255,248,242,0.45)] hover:text-[#FFF8F2]">
+          <LogOut size={15} />
+          <span className="hidden sm:inline">Sign out</span>
+        </button>
+      </div>
     </Sidebar>
   )
 }

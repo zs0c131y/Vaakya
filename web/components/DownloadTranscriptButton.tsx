@@ -1,6 +1,7 @@
 "use client"
 
 import { Download } from "lucide-react"
+import { useState } from "react"
 import { formatTranscript, safeTranscriptFileName } from "@/lib/transcript"
 import type { ScreeningAnalysis } from "@/lib/screening"
 
@@ -17,13 +18,24 @@ type Transcript = {
 }
 
 export default function DownloadTranscriptButton({
+  transcriptId,
   transcript,
   deidentified = false,
 }: {
+  transcriptId: string
   transcript: Transcript
   deidentified?: boolean
 }) {
-  const download = () => {
+  const [error, setError] = useState("")
+  const [downloading, setDownloading] = useState(false)
+
+  const download = async () => {
+    setError("")
+    setDownloading(true)
+    try {
+      const response = await fetch(`/api/dashboard/transcripts/${encodeURIComponent(transcriptId)}/audit`, { method: "POST" })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error || "The export could not be recorded.")
     const html = formatTranscript(transcript, { deidentified })
     const blob = new Blob([html], { type: "text/html;charset=utf-8" })
     const url = URL.createObjectURL(blob)
@@ -34,12 +46,15 @@ export default function DownloadTranscriptButton({
     link.click()
     link.remove()
     URL.revokeObjectURL(url)
+    } catch (downloadError) {
+      setError(downloadError instanceof Error ? downloadError.message : "The export could not be recorded.")
+    } finally {
+      setDownloading(false)
+    }
   }
 
-  return (
-    <button type="button" onClick={download} className="btn-secondary">
-      {deidentified ? "Download research transcript" : "Download transcript"}
-      <Download size={16} />
-    </button>
-  )
+  return <div className="flex flex-col items-end gap-1.5"><button type="button" onClick={download} disabled={downloading} className="btn-secondary disabled:opacity-60">
+    {downloading ? "Preparing export..." : deidentified ? "Download research transcript" : "Download transcript"}
+    <Download size={16} />
+  </button>{error && <p role="alert" className="max-w-xs text-right text-xs text-crimson">{error}</p>}</div>
 }

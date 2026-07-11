@@ -2,10 +2,13 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { AlertTriangle, ArrowLeft, Bot, CalendarClock, ClipboardCheck, HelpCircle, MessageSquareText, User } from "lucide-react"
 import BalancedReviewColumns from "@/components/BalancedReviewColumns"
+import CaseAuditTrail from "@/components/CaseAuditTrail"
 import DashboardSidebar from "@/components/DashboardSidebar"
 import DownloadTranscriptButton from "@/components/DownloadTranscriptButton"
 import TranscriptLabelForm, { type ClinicianLabels } from "@/components/TranscriptLabelForm"
 import { requireCurrentUser } from "@/lib/auth"
+import { getCaseAuditEvents, recordCaseAudit, reviewerAuditActor } from "@/lib/case-audit"
+import { logServerError } from "@/lib/logging"
 import { getVaakyaDb } from "@/lib/mongodb"
 import { quoteSupportsDomainEvidence, type ScreeningAnalysis, type ScreeningDomain } from "@/lib/screening"
 import { recommendationLabel, scoreBreakdown } from "@/lib/transcript"
@@ -78,6 +81,20 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
 
   if (!transcript) notFound()
 
+  const canLabel = user.role === "clinician" || user.role === "admin"
+  try {
+    await recordCaseAudit(db, {
+      caseId: transcript._id,
+      action: "viewed",
+      actor: reviewerAuditActor(user),
+      reason: "Opened the case review record.",
+      metadata: { deidentifiedView: isResearcher },
+    })
+  } catch (error) {
+    logServerError("case_audit_view_record_failed", error)
+  }
+  const auditEvents = canLabel ? await getCaseAuditEvents(db, transcript._id) : []
+
   const researchView = isResearcher ? transcript.researchView : null
   const messages = isResearcher ? researchView?.messages || [] : transcript.messages || []
   const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening || null
@@ -97,7 +114,6 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   }
   const caregiverTurns = messages.filter((message) => message.role === "user").length
   const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
-  const canLabel = user.role === "clinician" || user.role === "admin"
   const visibleTitle = isResearcher ? researchView?.title || "Research record" : transcript.title || "Untitled screening"
   const visibleMessages = messages
 
@@ -113,6 +129,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
               Back to queue
             </Link>
             <DownloadTranscriptButton
+              transcriptId={transcript._id}
               deidentified={isResearcher}
               transcript={{
                 ...downloadableTranscript,
@@ -296,6 +313,8 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                   </p>
                 </div>
               )}
+
+              {canLabel && <CaseAuditTrail events={auditEvents} />}
 
               {extraction && (
                 <div className="panel overflow-hidden">

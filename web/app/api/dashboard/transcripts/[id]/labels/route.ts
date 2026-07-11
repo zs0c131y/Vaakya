@@ -1,4 +1,5 @@
 import { requireCurrentUser } from "@/lib/auth"
+import { recordCaseAudit, reviewerAuditActor } from "@/lib/case-audit"
 import { getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
@@ -14,7 +15,7 @@ type RouteContext = {
 type ChatTranscriptDocument = {
   _id: string
   deletedAt?: Date
-  clinicianLabels?: unknown
+  clinicianLabels?: ({ labeledAt?: Date } & Record<string, unknown>) | null
 }
 
 export async function PATCH(req: Request, context: RouteContext) {
@@ -35,6 +36,11 @@ export async function PATCH(req: Request, context: RouteContext) {
     const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 2000) : ""
 
     const db = await getVaakyaDb()
+    const existing = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne(
+      { _id: id, deletedAt: { $exists: false } },
+      { projection: { _id: 1, clinicianLabels: 1 } },
+    )
+    if (!existing) return Response.json({ error: "Transcript not found." }, { status: 404 })
     const result = await db.collection<ChatTranscriptDocument>("chat_transcripts").updateOne(
       { _id: id, deletedAt: { $exists: false } },
       {
@@ -52,9 +58,15 @@ export async function PATCH(req: Request, context: RouteContext) {
       },
     )
 
-    if (result.matchedCount === 0) {
-      return Response.json({ error: "Transcript not found." }, { status: 404 })
-    }
+    if (result.matchedCount === 0) return Response.json({ error: "Transcript not found." }, { status: 404 })
+
+    await recordCaseAudit(db, {
+      caseId: id,
+      action: existing.clinicianLabels?.labeledAt ? "edited" : "labeled",
+      actor: reviewerAuditActor(user),
+      reason: existing.clinicianLabels?.labeledAt ? "Updated the clinical label." : "Added a clinical label.",
+      metadata: { fields: 5 },
+    })
 
     return Response.json({ ok: true })
   } catch (error) {

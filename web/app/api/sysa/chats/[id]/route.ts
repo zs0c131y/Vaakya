@@ -1,4 +1,5 @@
-import { isSysaAuthenticated } from "@/lib/auth"
+import { getSysaAccount, getSysaSession } from "@/lib/auth"
+import { recordCaseAudit, reviewerAuditActor } from "@/lib/case-audit"
 import { getVaakyaDb } from "@/lib/mongodb"
 
 export const runtime = "nodejs"
@@ -26,7 +27,8 @@ type ChatDeletionDocument = {
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isSysaAuthenticated())) return Response.json({ error: "Unauthorized." }, { status: 401 })
+  const session = await getSysaSession()
+  if (!session) return Response.json({ error: "Unauthorized." }, { status: 401 })
 
   try {
     const { id } = await params
@@ -35,6 +37,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const transcript = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne({ _id: transcriptId })
 
     if (!transcript) return Response.json({ error: "Chat not found." }, { status: 404 })
+    const account = await getSysaAccount(session)
+    await recordCaseAudit(db, {
+      caseId: transcriptId,
+      action: "viewed",
+      actor: reviewerAuditActor({ _id: session._id, name: account.name, role: "admin" }),
+      reason: "Opened the case from administration.",
+    })
 
     return Response.json({
       chat: {
@@ -50,7 +59,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await isSysaAuthenticated())) return Response.json({ error: "Unauthorized." }, { status: 401 })
+  const session = await getSysaSession()
+  if (!session) return Response.json({ error: "Unauthorized." }, { status: 401 })
 
   try {
     const { id } = await params
@@ -77,6 +87,13 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
           )
         : Promise.resolve({ upsertedCount: 0 }),
     ])
+    const account = await getSysaAccount(session)
+    await recordCaseAudit(db, {
+      caseId: transcriptId,
+      action: "deleted",
+      actor: reviewerAuditActor({ _id: session._id, name: account.name, role: "admin" }),
+      reason: "Deleted the case from administration.",
+    })
 
     return Response.json({ deleted: true })
   } catch (error) {

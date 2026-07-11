@@ -2,6 +2,7 @@ import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
 import { getAnonymousOwner } from "@/lib/anonymous-owner"
 import { hasActiveChatConsent } from "@/lib/consent"
 import { createResearchView } from "@/lib/deidentify"
+import { caregiverAuditActor, recordCaseAudit } from "@/lib/case-audit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -121,6 +122,10 @@ export async function POST(req: Request) {
         headers: { "Content-Type": "application/json" },
       })
     }
+    const existing = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne(
+      { _id: `${ownerSessionHash}:${transcript.id}` },
+      { projection: { title: 1 } },
+    )
 
     await db.collection<ChatTranscriptDocument>("chat_transcripts").updateOne(
       { _id: `${ownerSessionHash}:${transcript.id}` },
@@ -140,6 +145,14 @@ export async function POST(req: Request) {
       },
       { upsert: true },
     )
+    if (existing && existing.title !== transcript.title) {
+      await recordCaseAudit(db, {
+        caseId: `${ownerSessionHash}:${transcript.id}`,
+        action: "edited",
+        actor: caregiverAuditActor(),
+        reason: "Updated the screening session title.",
+      })
+    }
 
     return new Response(JSON.stringify({ saved: true }), {
       headers: { "Content-Type": "application/json" },
@@ -191,6 +204,12 @@ export async function DELETE(req: Request) {
         { upsert: true },
       ),
     ])
+    await recordCaseAudit(db, {
+      caseId: `${ownerSessionHash}:${cleanChatId}`,
+      action: "deleted",
+      actor: caregiverAuditActor(),
+      reason: "Deleted the screening session.",
+    })
 
     return new Response(JSON.stringify({ deleted: true }), {
       headers: { "Content-Type": "application/json" },

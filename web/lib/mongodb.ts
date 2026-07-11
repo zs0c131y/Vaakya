@@ -90,6 +90,7 @@ export async function getVaakyaDb(): Promise<Db> {
       db.collection("chat_consents").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       db.collection("chat_deletions").createIndex({ deletedAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 180 }),
       db.collection("chat_transcripts").createIndex({ updatedAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 365 }),
+      db.collection("case_audit_events").createIndex({ caseId: 1, createdAt: -1 }),
       db.collection("chat_shares").createIndex({ tokenHash: 1 }, { unique: true, sparse: true }),
       db.collection("chat_consents").createIndex({ ownerSessionHash: 1 }, { unique: true }),
       db.collection("chat_shares").updateMany(

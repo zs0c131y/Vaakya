@@ -4,6 +4,7 @@ import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
 import { appOrigin } from "@/lib/url"
 import { hasActiveChatConsent } from "@/lib/consent"
 import { createResearchView } from "@/lib/deidentify"
+import { caregiverAuditActor, recordCaseAudit } from "@/lib/case-audit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -184,6 +185,13 @@ export async function POST(req: Request) {
       expiresAt,
       revokedAt: null,
     })
+    await recordCaseAudit(db, {
+      caseId: `${ownerSessionHash}:${chatId}`,
+      action: "shared",
+      actor: caregiverAuditActor(),
+      reason: "Created a time-limited share link.",
+      metadata: { expiresInDays: SHARE_DAYS },
+    })
 
     const shareUrl = `${appOrigin(req)}/share/${shareToken}`
     return new Response(JSON.stringify({ token: shareToken, shareUrl }), {
@@ -221,6 +229,12 @@ export async function DELETE(req: Request) {
       { ownerSessionHash, chatId: cleanText(chatId, 120), revokedAt: null },
       { $set: { revokedAt: new Date(), revokedReason: reason } },
     )
+    await recordCaseAudit(db, {
+      caseId: `${ownerSessionHash}:${cleanText(chatId, 120)}`,
+      action: "share_revoked",
+      actor: caregiverAuditActor(),
+      reason: "Revoked an active share link.",
+    })
 
     return new Response(JSON.stringify({ revoked: true, reason }), {
       headers: { "Content-Type": "application/json" },
