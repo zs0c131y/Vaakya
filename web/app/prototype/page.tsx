@@ -1,45 +1,892 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ClipboardList, ShieldCheck } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  LoaderCircle,
+  ShieldCheck,
+} from "lucide-react"
 import BrandMark from "@/components/BrandMark"
-import { ISAA_ANSWER_OPTIONS, ISAA_DOMAINS, ISAA_QUESTIONS, createIsaaOutcome, isaaMessages, isValidEmail, nextIsaaQuestionId, normalizePhoneNumber, type IsaaAnswer, type IsaaIntake } from "@/lib/isaa"
+import Dialog from "@/components/Dialog"
+import {
+  ISAA_ANSWER_OPTIONS,
+  ISAA_DOMAINS,
+  ISAA_QUESTIONS,
+  createIsaaOutcome,
+  isValidEmail,
+  isaaMessages,
+  nextIsaaQuestionId,
+  normalizePhoneNumber,
+  type IsaaAnswer,
+  type IsaaIntake,
+} from "@/lib/isaa"
 
 const KEY = "vaakya-isaa-prototype-v2"
-type Saved = { id: string; answers: Record<number, IsaaAnswer>; intake: IsaaIntake; consented: boolean; createdAt: number }
-const createId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`
-const empty = (): Saved => ({ id: createId(), answers: {}, intake: {}, consented: false, createdAt: Date.now() })
 
-const intakeSteps: { key: keyof IsaaIntake; title: string; helper: string; kind: "choice" | "text" | "number"; options?: { value: string; label: string }[] }[] = [
-  { key: "relationship", title: "Are you the child’s parent or caregiver?", helper: "This helps clinicians understand who shared the observations.", kind: "choice", options: [{ value: "parent", label: "Parent" }, { value: "caregiver", label: "Caregiver" }] },
-  { key: "name", title: "What is your name?", helper: "We will use this only if a member of the care team needs to contact you.", kind: "text" },
-  { key: "email", title: "What is your email address?", helper: "We will use this only if we need to contact you about your child’s care.", kind: "text" },
-  { key: "phone", title: "What is your phone number?", helper: "Include the country code if needed.", kind: "text" },
-  { key: "ageYears", title: "How old is your child?", helper: "Enter their age in completed years.", kind: "number" },
-  { key: "gender", title: "What is your child’s gender?", helper: "You may choose the option that feels most appropriate.", kind: "choice", options: [{ value: "girl", label: "Girl" }, { value: "boy", label: "Boy" }, { value: "another", label: "Another identity" }, { value: "prefer_not_to_say", label: "Prefer not to say" }] },
+type Saved = {
+  id: string
+  answers: Record<number, IsaaAnswer>
+  intake: IsaaIntake
+  consented: boolean
+  createdAt: number
+}
+
+type IntakeStep = {
+  key: keyof IsaaIntake
+  title: string
+  label: string
+  helper: string
+  kind: "choice" | "text" | "number"
+  placeholder?: string
+  options?: { value: string; label: string }[]
+}
+
+const intakeSteps: IntakeStep[] = [
+  {
+    key: "relationship",
+    title: "Are you the child’s parent or caregiver?",
+    label: "Your relationship to the child",
+    helper: "This helps the care team understand who shared these observations.",
+    kind: "choice",
+    options: [
+      { value: "parent", label: "Parent" },
+      { value: "caregiver", label: "Caregiver" },
+    ],
+  },
+  {
+    key: "name",
+    title: "What is your name?",
+    label: "Your full name",
+    helper: "We will use this only if a member of the care team needs to contact you.",
+    kind: "text",
+    placeholder: "Enter your full name",
+  },
+  {
+    key: "email",
+    title: "What is your email address?",
+    label: "Email address",
+    helper: "We will use this only if we need to contact you about your child’s care.",
+    kind: "text",
+    placeholder: "name@example.com",
+  },
+  {
+    key: "phone",
+    title: "What is your phone number?",
+    label: "Phone number",
+    helper: "Include the country code if needed.",
+    kind: "text",
+    placeholder: "Enter a phone number",
+  },
+  {
+    key: "ageYears",
+    title: "How old is your child?",
+    label: "Child’s age in completed years",
+    helper: "Enter an age from 0 to 18 years.",
+    kind: "number",
+    placeholder: "Age in years",
+  },
+  {
+    key: "gender",
+    title: "What is your child’s gender?",
+    label: "Child’s gender",
+    helper: "Choose the option that feels most appropriate.",
+    kind: "choice",
+    options: [
+      { value: "girl", label: "Girl" },
+      { value: "boy", label: "Boy" },
+      { value: "another", label: "Another identity" },
+      { value: "prefer_not_to_say", label: "Prefer not to say" },
+    ],
+  },
 ]
 
-function missingIntakeStep(intake: IsaaIntake) { return intakeSteps.find((step) => !intake[step.key]) || null }
-function valid(step: typeof intakeSteps[number], value: string) { if (!value.trim()) return "Please provide an answer to continue."; if (step.key === "email" && !isValidEmail(value)) return "Enter a valid email address."; if (step.key === "phone" && !normalizePhoneNumber(value)) return "Enter a valid phone number, including the country code if needed."; if (step.key === "ageYears" && (!Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > 18)) return "Enter an age from 0 to 18 years."; return "" }
+const questionnaireStages = [
+  { title: "Basic details", description: "A little context about you and your child" },
+  { title: "Your observations", description: "Questions that adapt to what you share" },
+  { title: "Next-step guidance", description: "A clear summary to discuss with a clinician" },
+]
+
+const createId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+
+const empty = (): Saved => ({
+  id: createId(),
+  answers: {},
+  intake: {},
+  consented: false,
+  createdAt: Date.now(),
+})
+
+function missingIntakeStep(intake: IsaaIntake) {
+  return intakeSteps.find((step) => !intake[step.key]) || null
+}
+
+function validateIntake(step: IntakeStep, value: string) {
+  if (!value.trim()) return "Please provide an answer to continue."
+  if (step.key === "email" && !isValidEmail(value)) return "Enter a valid email address."
+  if (step.key === "phone" && !normalizePhoneNumber(value)) {
+    return "Enter a valid phone number, including the country code if needed."
+  }
+  if (
+    step.key === "ageYears" &&
+    (!Number.isInteger(Number(value)) || Number(value) < 0 || Number(value) > 18)
+  ) {
+    return "Enter an age from 0 to 18 years."
+  }
+  return ""
+}
+
+function BrandHeader() {
+  return (
+    <header className="flex items-center justify-between gap-4">
+      <Link href="/" aria-label="Vaakya home" className="inline-flex items-center gap-3">
+        <BrandMark className="h-10 w-10" />
+        <span className="font-display text-2xl leading-none text-espresso">Vaakya</span>
+      </Link>
+      <Link href="/" className="link-quiet inline-flex items-center gap-2 no-underline">
+        <ArrowLeft size={15} />
+        <span className="hidden sm:inline">Back to home</span>
+        <span className="sm:hidden">Home</span>
+      </Link>
+    </header>
+  )
+}
+
+function QuestionnaireSkeleton() {
+  return (
+    <main className="min-h-[100dvh] bg-oat px-4 py-5 sm:px-6 sm:py-8" aria-busy="true">
+      <div className="mx-auto w-full max-w-5xl">
+        <BrandHeader />
+        <h1 className="sr-only">Caregiver questionnaire</h1>
+        <p className="sr-only" role="status">Loading your questionnaire…</p>
+
+        <div className="panel mt-6 overflow-hidden" aria-hidden="true">
+          <div className="grid min-h-[620px] lg:grid-cols-[300px_minmax(0,1fr)]">
+            <div className="bg-espresso p-6 sm:p-8">
+              <div className="animate-pulse">
+                <div className="h-3 w-32 rounded-full bg-white/[0.15]" />
+                <div className="mt-7 h-9 w-4/5 rounded-xl bg-white/[0.15]" />
+                <div className="mt-3 h-9 w-3/5 rounded-xl bg-white/[0.15]" />
+                <div className="mt-6 h-3 w-full rounded-full bg-white/10" />
+                <div className="mt-2 h-3 w-4/5 rounded-full bg-white/10" />
+                <div className="mt-12 hidden space-y-6 lg:block">
+                  {[0, 1, 2].map((item) => (
+                    <div key={item} className="flex items-center gap-3">
+                      <div className="h-8 w-8 rounded-full bg-white/10" />
+                      <div className="min-w-0 flex-1">
+                        <div className="h-3 w-28 rounded-full bg-white/[0.15]" />
+                        <div className="mt-2 h-2.5 w-full rounded-full bg-white/10" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex min-w-0 flex-col">
+              <div className="border-b border-line-faint bg-oat/70 px-5 py-5 sm:px-8">
+                <div className="animate-pulse">
+                  <div className="h-3 w-24 rounded-full bg-oat-dark" />
+                  <div className="mt-3 h-1.5 w-full rounded-full bg-oat-deep" />
+                </div>
+              </div>
+              <div className="flex-1 p-5 sm:p-8 lg:p-10">
+                <div className="animate-pulse">
+                  <div className="h-6 w-28 rounded-full bg-peach-light" />
+                  <div className="mt-8 h-9 w-5/6 rounded-xl bg-oat-deep" />
+                  <div className="mt-3 h-9 w-3/5 rounded-xl bg-oat-deep" />
+                  <div className="mt-5 h-3 w-full rounded-full bg-oat-deep" />
+                  <div className="mt-2 h-3 w-4/5 rounded-full bg-oat-deep" />
+                  <div className="mt-10 h-12 w-full rounded-el bg-oat-deep" />
+                  <div className="mt-3 h-12 w-full rounded-el bg-oat-deep" />
+                </div>
+              </div>
+              <div className="border-t border-line-faint bg-oat/60 px-5 py-4 sm:px-8">
+                <div className="h-3 w-44 animate-pulse rounded-full bg-oat-dark" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  )
+}
+
+function StageList({ currentStage }: { currentStage: number }) {
+  return (
+    <ol className="mt-10 hidden space-y-7 lg:block" aria-label="Questionnaire stages">
+      {questionnaireStages.map((item, index) => {
+        const stage = index + 1
+        const complete = stage < currentStage
+        const active = stage === currentStage
+
+        return (
+          <li
+            key={item.title}
+            className="flex items-start gap-3"
+            aria-current={active ? "step" : undefined}
+          >
+            <span
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border text-xs font-extrabold transition ${
+                complete
+                  ? "border-sage bg-sage text-white"
+                  : active
+                    ? "border-peach bg-peach text-terra-deep"
+                    : "border-white/[0.15] bg-white/[0.05] text-white/50"
+              }`}
+            >
+              {complete ? <Check size={14} strokeWidth={3} /> : stage}
+            </span>
+            <span className="pt-0.5">
+              <span className={`block text-sm font-extrabold ${active || complete ? "text-white" : "text-white/50"}`}>
+                {item.title}
+              </span>
+              <span className={`mt-1 block text-xs leading-5 ${active ? "text-white/70" : "text-white/50"}`}>
+                {item.description}
+              </span>
+            </span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function ProgressHeader({
+  stage,
+  context,
+}: {
+  stage: number
+  context: string
+}) {
+  return (
+    <div className="border-b border-line-faint bg-oat/70 px-5 py-4 sm:px-8 sm:py-5">
+      <div className="flex items-center justify-between gap-3 text-xs font-extrabold">
+        <p className="text-espresso">Step {stage} of 3</p>
+        <p className="text-taupe">{context}</p>
+      </div>
+      <div
+        className="mt-3 h-1.5 overflow-hidden rounded-full bg-oat-dark"
+        role="progressbar"
+        aria-label="Questionnaire progress"
+        aria-valuemin={1}
+        aria-valuemax={3}
+        aria-valuenow={stage}
+        aria-valuetext={`Step ${stage} of 3: ${questionnaireStages[stage - 1].title}`}
+      >
+        <div
+          className="h-full rounded-full bg-terra transition-[width] duration-300"
+          style={{ width: `${(stage / 3) * 100}%` }}
+        />
+      </div>
+    </div>
+  )
+}
+
+function SaveStatus({
+  saving,
+  saved,
+  error,
+}: {
+  saving: boolean
+  saved: boolean
+  error: string
+}) {
+  const message = saving
+    ? "Saving your progress…"
+    : saved
+      ? "Your progress is saved."
+      : "Your answers save automatically as you go."
+
+  return (
+    <div className="border-t border-line-faint bg-oat/60 px-5 py-3.5 sm:px-8">
+      <div className="flex items-center gap-2 text-xs font-semibold text-taupe" role="status" aria-live="polite" aria-atomic="true">
+        {saving ? (
+          <LoaderCircle size={14} className="shrink-0 animate-spin text-terra" />
+        ) : saved ? (
+          <CheckCircle2 size={14} className="shrink-0 text-sage" />
+        ) : (
+          <ShieldCheck size={14} className="shrink-0 text-sage" />
+        )}
+        {message}
+      </div>
+      {error && (
+        <p className="note-danger mt-3" role="alert">
+          <AlertCircle size={16} className="mt-1 shrink-0" />
+          <span>{error}</span>
+        </p>
+      )}
+    </div>
+  )
+}
 
 export default function PrototypePage() {
-  const [session, setSession] = useState<Saved>(empty), [ready, setReady] = useState(false), [saving, setSaving] = useState(false), [error, setError] = useState(""), [consent, setConsent] = useState(true), [field, setField] = useState("")
+  const [session, setSession] = useState<Saved>(empty)
+  const [ready, setReady] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState("")
+  const [fieldError, setFieldError] = useState("")
+  const [consent, setConsent] = useState(true)
+  const [field, setField] = useState("")
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
   const outcome = useMemo(() => createIsaaOutcome(session.answers), [session.answers])
   const intakeStep = missingIntakeStep(session.intake)
-  const question = intakeStep ? null : ISAA_QUESTIONS.find((item) => item.id === nextIsaaQuestionId(session.answers))
-  useEffect(() => { try { const stored = localStorage.getItem(KEY); const saved = stored ? JSON.parse(stored) as Saved : null; const next = saved?.id ? saved : empty(); setSession(next); setConsent(!next.consented) } catch { setSession(empty()) }; setReady(true) }, [])
-  useEffect(() => { if (ready) localStorage.setItem(KEY, JSON.stringify(session)) }, [ready, session])
-  useEffect(() => { setField("") }, [intakeStep?.key])
-  async function save(next: Saved) { if (!next.consented) return; setSaving(true); setError(""); try { const response = await fetch("/api/chats/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat: { id: next.id, title: "ISAA Q&A screening", createdAt: next.createdAt, sessionType: "isaa_questionnaire", messages: isaaMessages(next.answers, next.intake), isaa: { schemaVersion: "vaakya.isaa.v2", intake: next.intake, answers: next.answers, outcome: createIsaaOutcome(next.answers), completedAt: createIsaaOutcome(next.answers).completed ? new Date().toISOString() : null } } }) }); if (!response.ok) throw new Error() } catch { setError("We could not save your answers just now. Please try again shortly.") } finally { setSaving(false) } }
-  async function accept() { const response = await fetch("/api/consent", { method: "POST" }); if (!response.ok) { setError("Consent could not be recorded. Please try again."); return }; const next = { ...session, consented: true }; setSession(next); setConsent(false); await save(next) }
-  function updateIntake(value: string) { if (!intakeStep) return; const problem = valid(intakeStep, value); if (problem) { setError(problem); return }; const typed = intakeStep.key === "ageYears" ? Number(value) : intakeStep.key === "email" ? value.trim().toLowerCase() : intakeStep.key === "phone" ? normalizePhoneNumber(value) || "" : value.trim(); const next = { ...session, intake: { ...session.intake, [intakeStep.key]: typed } }; setSession(next); void save(next) }
-  function answer(value: IsaaAnswer) { if (!question) return; const next = { ...session, answers: { ...session.answers, [question.id]: value } }; setSession(next); void save(next) }
-  function back() { if (!intakeStep) { const last = ISAA_QUESTIONS.filter((q) => session.answers[q.id]).at(-1); if (last) { const answers = { ...session.answers }; delete answers[last.id]; const next = { ...session, answers }; setSession(next); void save(next); return } }; const lastIntake = intakeSteps.filter((step) => session.intake[step.key]).at(-1); if (lastIntake) { const intake = { ...session.intake }; delete intake[lastIntake.key]; const next = { ...session, intake }; setSession(next); void save(next) } }
-  function restart() { const next = { ...empty(), consented: session.consented }; setSession(next); void save(next) }
-  if (!ready) return null
-  const resultTitle = outcome.recommendation === "prompt_attention" ? "Please arrange prompt clinical support" : outcome.recommendation === "clinical_discussion" ? "A developmental discussion would be helpful" : "Continue observing development"
-  const resultCopy = outcome.recommendation === "prompt_attention" ? "One or more answers describe a change in previously acquired speech or a safety concern. Please contact a qualified clinician promptly. For immediate danger, seek emergency care now." : outcome.recommendation === "clinical_discussion" ? "The combination of patterns you reported would be appropriate to discuss with a developmental paediatrician or another qualified clinician. This result does not identify a diagnosis." : "Based on the information shared today, there is not a clear pattern requiring an immediate autism-focused assessment. Please check development again in three months, or sooner if you notice significant changes."
-  return <main className="min-h-[100dvh] bg-oat px-4 py-6 sm:px-6 sm:py-10"><div className="mx-auto w-full max-w-3xl"><Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-taupe hover:text-espresso"><BrandMark className="h-8 w-8" /> Vaakya</Link><section className="mt-7 overflow-hidden rounded-card border border-line-faint bg-card shadow-card"><div className="border-b border-line-faint bg-peach-light px-5 py-5 sm:px-7"><p className="eyebrow"><ClipboardList size={13} className="mr-1 inline" /> Caregiver questionnaire</p><h1 className="mt-2 font-display text-3xl leading-tight text-espresso sm:text-4xl">Tell us about your child</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-taupe">We will begin with a few details and then ask about the things you have noticed. This is not a diagnosis.</p></div>
-  {intakeStep ? <div className="p-5 sm:p-7"><span className="stamp">Getting started</span><h2 className="mt-6 font-display text-2xl leading-snug text-espresso sm:text-3xl">{intakeStep.title}</h2><p className="mt-3 text-sm leading-6 text-taupe">{intakeStep.helper}</p>{intakeStep.kind === "choice" ? <div className="mt-7 grid gap-3">{intakeStep.options?.map((option) => <button key={option.value} onClick={() => updateIntake(option.value)} disabled={saving} className="rounded-el border border-line bg-card px-4 py-3 text-left font-bold text-espresso transition hover:border-terra hover:bg-peach-light disabled:opacity-60">{option.label}</button>)}</div> : <form className="mt-7" onSubmit={(event) => { event.preventDefault(); updateIntake(field) }}><label className="field h-12"><input autoFocus type={intakeStep.kind === "number" ? "number" : intakeStep.key === "email" ? "email" : "text"} inputMode={intakeStep.key === "phone" ? "tel" : undefined} autoComplete={intakeStep.key === "name" ? "name" : intakeStep.key === "email" ? "email" : intakeStep.key === "phone" ? "tel" : undefined} min={intakeStep.kind === "number" ? 0 : undefined} max={intakeStep.kind === "number" ? 18 : undefined} value={field} onChange={(event) => setField(event.target.value)} className="field-input" placeholder={intakeStep.key === "name" ? "Your full name" : intakeStep.key === "email" ? "name@example.com" : intakeStep.key === "phone" ? "Phone number" : "Age in years"} /></label><button className="btn-primary mt-3 h-11" disabled={saving}>Continue</button></form>}<button type="button" onClick={back} className="btn-secondary mt-6 h-10" disabled={saving}><ChevronLeft size={15} /> Previous</button></div> : question ? <div className="p-5 sm:p-7"><div className="flex items-center justify-between gap-3"><span className="stamp">A little more about your child</span><span className="text-xs font-bold text-taupe">{ISAA_DOMAINS[question.domain]}</span></div><h2 className="mt-8 font-display text-2xl leading-snug text-espresso sm:text-3xl">{question.prompt}</h2><p className="mt-3 text-sm leading-6 text-taupe">{question.helper}</p><fieldset className="mt-7 grid gap-3" aria-label="Choose how often this is observed">{ISAA_ANSWER_OPTIONS.map((option) => <button key={option.value} type="button" onClick={() => answer(option.value)} disabled={saving} className="flex items-center justify-between rounded-el border border-line bg-card px-4 py-3 text-left transition hover:border-terra hover:bg-peach-light disabled:opacity-60"><span className="font-bold text-espresso">{option.label}</span><span className="text-xs font-semibold text-taupe">{option.detail}</span></button>)}</fieldset><div className="mt-7 flex items-center justify-between gap-3"><button type="button" onClick={back} disabled={saving} className="btn-secondary h-10"><ChevronLeft size={15} /> Previous</button><p className="text-xs text-taupe">{saving ? "Saving your answer…" : "We will ask only what helps us understand more."}</p></div></div> : <div className="p-5 sm:p-7"><div className={`rounded-el border p-4 ${outcome.recommendation === "prompt_attention" ? "border-crimson/30 bg-crimson-wash" : "border-terra/20 bg-peach-light"}`}><p className="flex items-center gap-2 text-sm font-extrabold text-espresso">{outcome.recommendation === "prompt_attention" ? <AlertTriangle size={17} className="text-crimson" /> : <CheckCircle2 size={17} className="text-terra" />} Your next step</p><h2 className="mt-2 font-display text-2xl text-espresso">{resultTitle}</h2><p className="mt-3 text-sm leading-6 text-taupe-dark">{resultCopy}</p></div><section className="mt-6"><h3 className="font-sans text-base font-extrabold text-espresso">What we heard</h3><p className="mt-2 text-sm leading-6 text-taupe">{outcome.reason} These answers helped us suggest the next step. They are not a diagnosis.</p>{outcome.evidence.length ? <div className="mt-4 grid gap-3">{outcome.evidence.map((entry) => <div key={entry.domain} className="rounded-el border border-line-faint bg-oat p-4"><p className="font-bold text-espresso">{entry.label}</p><ul className="mt-2 space-y-1 text-sm leading-5 text-taupe-dark">{entry.items.slice(0,3).map((item) => <li key={item} className="ml-4 list-disc">{item}</li>)}</ul></div>)}</div> : null}</section><div className="mt-7 flex flex-wrap gap-3"><button type="button" onClick={restart} className="btn-primary h-11">Start again</button><Link href="/" className="btn-secondary h-11"><ArrowLeft size={15} /> Return home</Link></div></div>}{error && <p role="alert" className="border-t border-crimson/20 bg-crimson-wash px-5 py-3 text-sm text-crimson">{error}</p>}</section><p className="mt-5 flex items-start gap-2 px-1 text-xs leading-5 text-taupe"><ShieldCheck size={15} className="mt-0.5 shrink-0" /> We keep your information private. Direct contact details are not included in research records.</p></div>{consent && <div className="fixed inset-0 z-30 grid place-items-center bg-espresso/45 p-4 backdrop-blur-sm"><section role="dialog" aria-modal="true" aria-labelledby="consent-title" className="w-full max-w-lg rounded-card bg-card p-6 shadow-lift"><p className="eyebrow">Before you begin</p><h2 id="consent-title" className="mt-2 font-display text-2xl text-espresso">Save your answers securely</h2><p className="mt-3 text-sm leading-6 text-taupe">With your permission, we will keep your contact details and answers so a qualified care professional can review them if needed. We remove direct contact details before information is used for research. This is not an emergency service.</p><div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><Link href="/" className="btn-secondary h-11">Return home</Link><button type="button" onClick={accept} className="btn-primary h-11">Continue</button></div>{error && <p role="alert" className="mt-3 text-sm text-crimson">{error}</p>}</section></div>}</main>
+  const question = intakeStep
+    ? null
+    : ISAA_QUESTIONS.find((item) => item.id === nextIsaaQuestionId(session.answers)) || null
+  const intakeStepIndex = intakeStep ? intakeSteps.findIndex((step) => step.key === intakeStep.key) : intakeSteps.length
+  const intakeCompletedCount = intakeSteps.filter((step) => session.intake[step.key]).length
+  const answeredCount = Object.keys(session.answers).length
+  const currentStage = intakeStep ? 1 : question ? 2 : 3
+  const screenKey = intakeStep ? `intake-${intakeStep.key}` : question ? `question-${question.id}` : "result"
+  const canGoBack = intakeCompletedCount > 0 || answeredCount > 0
+  const progressContext = intakeStep
+    ? `Detail ${intakeStepIndex + 1} of ${intakeSteps.length}`
+    : question
+      ? `Question ${answeredCount + 1}`
+      : "Complete"
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(KEY)
+      const savedSession = stored ? (JSON.parse(stored) as Saved) : null
+      const next = savedSession?.id ? savedSession : empty()
+      setSession(next)
+      setConsent(!next.consented)
+    } catch {
+      setSession(empty())
+    }
+    setReady(true)
+  }, [])
+
+  useEffect(() => {
+    if (ready) localStorage.setItem(KEY, JSON.stringify(session))
+  }, [ready, session])
+
+  useEffect(() => {
+    setField("")
+    setFieldError("")
+  }, [intakeStep?.key])
+
+  useEffect(() => {
+    if (!ready || consent) return
+
+    const frame = requestAnimationFrame(() => {
+      if (intakeStep && intakeStep.kind !== "choice") {
+        inputRef.current?.focus()
+      } else {
+        headingRef.current?.focus()
+      }
+    })
+
+    return () => cancelAnimationFrame(frame)
+  }, [consent, intakeStep, ready, screenKey])
+
+  async function save(next: Saved) {
+    if (!next.consented) return
+
+    setSaving(true)
+    setSaved(false)
+    setError("")
+
+    try {
+      const nextOutcome = createIsaaOutcome(next.answers)
+      const response = await fetch("/api/chats/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat: {
+            id: next.id,
+            title: "ISAA Q&A screening",
+            createdAt: next.createdAt,
+            sessionType: "isaa_questionnaire",
+            messages: isaaMessages(next.answers, next.intake),
+            isaa: {
+              schemaVersion: "vaakya.isaa.v2",
+              intake: next.intake,
+              answers: next.answers,
+              outcome: nextOutcome,
+              completedAt: nextOutcome.completed ? new Date().toISOString() : null,
+            },
+          },
+        }),
+      })
+
+      if (!response.ok) throw new Error()
+      setSaved(true)
+    } catch {
+      setError("We could not save your answers just now. Please try again shortly.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function accept() {
+    if (saving) return
+
+    setSaving(true)
+    setSaved(false)
+    setError("")
+
+    try {
+      const response = await fetch("/api/consent", { method: "POST" })
+      if (!response.ok) throw new Error()
+    } catch {
+      setError("Consent could not be recorded. Please try again.")
+      setSaving(false)
+      return
+    }
+
+    const next = { ...session, consented: true }
+    setSession(next)
+    setConsent(false)
+    await save(next)
+  }
+
+  function updateIntake(value: string) {
+    if (!intakeStep) return
+
+    const problem = validateIntake(intakeStep, value)
+    setFieldError(problem)
+    if (problem) return
+
+    const typed =
+      intakeStep.key === "ageYears"
+        ? Number(value)
+        : intakeStep.key === "email"
+          ? value.trim().toLowerCase()
+          : intakeStep.key === "phone"
+            ? normalizePhoneNumber(value) || ""
+            : value.trim()
+    const next = {
+      ...session,
+      intake: { ...session.intake, [intakeStep.key]: typed },
+    }
+    setSession(next)
+    void save(next)
+  }
+
+  function answer(value: IsaaAnswer) {
+    if (!question) return
+
+    const next = {
+      ...session,
+      answers: { ...session.answers, [question.id]: value },
+    }
+    setSession(next)
+    void save(next)
+  }
+
+  function back() {
+    if (!intakeStep) {
+      const last = ISAA_QUESTIONS.filter((item) => session.answers[item.id]).at(-1)
+      if (last) {
+        const answers = { ...session.answers }
+        delete answers[last.id]
+        const next = { ...session, answers }
+        setSession(next)
+        void save(next)
+        return
+      }
+    }
+
+    const lastIntake = intakeSteps.filter((step) => session.intake[step.key]).at(-1)
+    if (lastIntake) {
+      const intake = { ...session.intake }
+      delete intake[lastIntake.key]
+      const next = { ...session, intake }
+      setSession(next)
+      void save(next)
+    }
+  }
+
+  function restart() {
+    const next = { ...empty(), consented: session.consented }
+    setSession(next)
+    void save(next)
+  }
+
+  if (!ready) return <QuestionnaireSkeleton />
+
+  const resultTitle =
+    outcome.recommendation === "prompt_attention"
+      ? "Please arrange prompt clinical support"
+      : outcome.recommendation === "clinical_discussion"
+        ? "A developmental discussion would be helpful"
+        : "Continue observing development"
+  const resultCopy =
+    outcome.recommendation === "prompt_attention"
+      ? "One or more answers describe a change in previously acquired speech or a safety concern. Please contact a qualified clinician promptly. For immediate danger, seek emergency care now."
+      : outcome.recommendation === "clinical_discussion"
+        ? "The combination of patterns you reported would be appropriate to discuss with a developmental paediatrician or another qualified clinician. This result does not identify a diagnosis."
+        : "Based on the information shared today, there is not a clear pattern requiring an immediate autism-focused assessment. Please check development again in three months, or sooner if you notice significant changes."
+  const resultTone =
+    outcome.recommendation === "prompt_attention"
+      ? "border-crimson/25 bg-crimson-wash"
+      : outcome.recommendation === "clinical_discussion"
+        ? "border-terra/20 bg-peach-light"
+        : "border-sage/25 bg-sage-wash"
+
+  return (
+    <main className="min-h-[100dvh] bg-oat px-4 py-5 text-ink-body sm:px-6 sm:py-8">
+      <div className="mx-auto w-full max-w-5xl">
+        <BrandHeader />
+
+        <section className="panel mt-6 overflow-hidden" aria-busy={saving}>
+          <div className="grid lg:min-h-[680px] lg:grid-cols-[300px_minmax(0,1fr)]">
+            <aside className="flex flex-col bg-espresso px-5 py-6 sm:px-8 sm:py-8 lg:p-8">
+              <div>
+                <p className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.16em] text-peach">
+                  <ClipboardList size={14} />
+                  Caregiver questionnaire
+                </p>
+                <h1 className="mt-5 font-display text-3xl leading-tight text-white sm:text-[2.15rem]">
+                  Tell us about your child
+                </h1>
+                <p className="mt-4 max-w-md text-sm leading-6 text-white/70">
+                  Share what you have noticed in everyday life. Your answers help organize concerns for a care professional.
+                </p>
+                <p className="mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-white/80">
+                  Screening support, not a diagnosis
+                </p>
+              </div>
+
+              <StageList currentStage={currentStage} />
+
+              <div className="mt-6 rounded-el border border-white/10 bg-white/[0.05] p-4 lg:mt-auto">
+                <p className="flex items-center gap-2 text-xs font-extrabold text-white">
+                  <ShieldCheck size={15} className="text-peach" />
+                  Your information is handled carefully
+                </p>
+                <p className="mt-2 text-xs leading-5 text-white/60">
+                  Direct contact details are removed before information is used for research.
+                </p>
+              </div>
+            </aside>
+
+            <div className="flex min-w-0 flex-col bg-card">
+              <ProgressHeader stage={currentStage} context={progressContext} />
+
+              <div className="flex-1 p-5 sm:p-8 lg:p-10">
+                {intakeStep ? (
+                  <section key={screenKey} className="fade-up mx-auto max-w-2xl" aria-labelledby="current-step-heading">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="stamp stamp-terra">Getting started</span>
+                      <span className="text-xs font-bold text-taupe">
+                        {intakeStepIndex + 1} of {intakeSteps.length} details
+                      </span>
+                    </div>
+                    <h2
+                      ref={headingRef}
+                      id="current-step-heading"
+                      tabIndex={-1}
+                      className="mt-7 font-display text-2xl leading-snug text-espresso outline-none sm:text-3xl"
+                    >
+                      {intakeStep.title}
+                    </h2>
+                    <p id="current-step-helper" className="mt-3 text-sm leading-6 text-taupe">
+                      {intakeStep.helper}
+                    </p>
+
+                    {intakeStep.kind === "choice" ? (
+                      <fieldset className="mt-8" aria-describedby="current-step-helper">
+                        <legend className="field-label">{intakeStep.label}</legend>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                          {intakeStep.options?.map((option) => (
+                            <button
+                              key={option.value}
+                              type="button"
+                              onClick={() => updateIntake(option.value)}
+                              disabled={saving}
+                              className="group flex min-h-12 items-center justify-between gap-4 rounded-el border border-line bg-card px-4 py-3 text-left transition hover:border-terra/50 hover:bg-peach-light disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              <span className="font-extrabold text-espresso">{option.label}</span>
+                              <ChevronRight size={16} className="shrink-0 text-taupe-light transition group-hover:translate-x-0.5 group-hover:text-terra" />
+                            </button>
+                          ))}
+                        </div>
+                      </fieldset>
+                    ) : (
+                      <form
+                        className="mt-8"
+                        noValidate
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          updateIntake(field)
+                        }}
+                      >
+                        <label htmlFor={`intake-${intakeStep.key}`} className="field-label">
+                          {intakeStep.label}
+                        </label>
+                        <span className={`field ${fieldError ? "!border-crimson" : ""}`}>
+                          <input
+                            ref={inputRef}
+                            id={`intake-${intakeStep.key}`}
+                            type={
+                              intakeStep.kind === "number"
+                                ? "number"
+                                : intakeStep.key === "email"
+                                  ? "email"
+                                  : intakeStep.key === "phone"
+                                    ? "tel"
+                                    : "text"
+                            }
+                            inputMode={intakeStep.key === "phone" ? "tel" : undefined}
+                            autoComplete={
+                              intakeStep.key === "name"
+                                ? "name"
+                                : intakeStep.key === "email"
+                                  ? "email"
+                                  : intakeStep.key === "phone"
+                                    ? "tel"
+                                    : undefined
+                            }
+                            min={intakeStep.kind === "number" ? 0 : undefined}
+                            max={intakeStep.kind === "number" ? 18 : undefined}
+                            step={intakeStep.kind === "number" ? 1 : undefined}
+                            value={field}
+                            onChange={(event) => {
+                              setField(event.target.value)
+                              if (fieldError) setFieldError("")
+                            }}
+                            aria-invalid={Boolean(fieldError)}
+                            aria-describedby={fieldError ? "current-step-helper intake-field-error" : "current-step-helper"}
+                            className="field-input"
+                            placeholder={intakeStep.placeholder}
+                          />
+                        </span>
+                        {fieldError && (
+                          <p id="intake-field-error" className="note-danger mt-3" role="alert">
+                            <AlertCircle size={16} className="mt-1 shrink-0" />
+                            <span>{fieldError}</span>
+                          </p>
+                        )}
+                        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <button
+                            type="button"
+                            onClick={back}
+                            className="btn-secondary w-full sm:w-auto"
+                            disabled={saving || !canGoBack}
+                          >
+                            <ChevronLeft size={15} />
+                            Previous
+                          </button>
+                          <button type="submit" className="btn-primary w-full sm:w-auto" disabled={saving}>
+                            Continue
+                            <ChevronRight size={15} />
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {intakeStep.kind === "choice" && (
+                      <button
+                        type="button"
+                        onClick={back}
+                        className="btn-secondary mt-7 w-full sm:w-auto"
+                        disabled={saving || !canGoBack}
+                      >
+                        <ChevronLeft size={15} />
+                        Previous
+                      </button>
+                    )}
+                  </section>
+                ) : question ? (
+                  <section key={screenKey} className="fade-up mx-auto max-w-2xl" aria-labelledby="current-step-heading">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="stamp stamp-terra">{ISAA_DOMAINS[question.domain]}</span>
+                      <span className="text-xs font-bold text-taupe">
+                        {answeredCount === 0 ? "First observation" : `${answeredCount} answered`}
+                      </span>
+                    </div>
+                    <h2
+                      ref={headingRef}
+                      id="current-step-heading"
+                      tabIndex={-1}
+                      className="mt-7 font-display text-2xl leading-snug text-espresso outline-none sm:text-3xl"
+                    >
+                      {question.prompt}
+                    </h2>
+                    <p id="question-helper" className="mt-3 text-sm leading-6 text-taupe">
+                      {question.helper}
+                    </p>
+
+                    <fieldset className="mt-8" aria-labelledby="current-step-heading" aria-describedby="question-helper">
+                      <legend className="field-label">How often do you notice this?</legend>
+                      <div className="mt-3 grid gap-3">
+                        {ISAA_ANSWER_OPTIONS.map((option) => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => answer(option.value)}
+                            disabled={saving}
+                            className="group flex min-h-14 flex-col items-start gap-1 rounded-el border border-line bg-card px-4 py-3 text-left transition hover:border-terra/50 hover:bg-peach-light disabled:cursor-not-allowed disabled:opacity-60 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+                          >
+                            <span className="font-extrabold text-espresso">{option.label}</span>
+                            <span className="flex items-center gap-2 text-xs font-semibold text-taupe">
+                              {option.detail}
+                              <ChevronRight size={15} className="hidden shrink-0 transition group-hover:translate-x-0.5 group-hover:text-terra sm:block" />
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+
+                    <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <button type="button" onClick={back} disabled={saving} className="btn-secondary w-full sm:w-auto">
+                        <ChevronLeft size={15} />
+                        Previous
+                      </button>
+                      <p className="max-w-xs text-center text-xs leading-5 text-taupe sm:text-right">
+                        The questions adapt to your answers, so we ask only what helps us understand more.
+                      </p>
+                    </div>
+                  </section>
+                ) : (
+                  <section key={screenKey} className="fade-up mx-auto max-w-2xl" aria-labelledby="current-step-heading">
+                    <span className="stamp stamp-ok">Screening complete</span>
+                    <div className={`mt-5 rounded-card border p-5 sm:p-6 ${resultTone}`}>
+                      <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.1em] text-espresso">
+                        {outcome.recommendation === "prompt_attention" ? (
+                          <AlertTriangle size={17} className="shrink-0 text-crimson" />
+                        ) : (
+                          <CheckCircle2 size={17} className="shrink-0 text-sage" />
+                        )}
+                        Your next step
+                      </p>
+                      <h2
+                        ref={headingRef}
+                        id="current-step-heading"
+                        tabIndex={-1}
+                        className="mt-3 font-display text-2xl leading-snug text-espresso outline-none sm:text-3xl"
+                      >
+                        {resultTitle}
+                      </h2>
+                      <p className="mt-3 text-sm leading-6 text-taupe-dark">{resultCopy}</p>
+                    </div>
+
+                    <div className="mt-7 border-t border-line-faint pt-7">
+                      <h3 className="font-sans text-base font-extrabold text-espresso">What we heard</h3>
+                      <p className="mt-2 text-sm leading-6 text-taupe">
+                        {outcome.reason} These answers helped us suggest the next step. This screening result is not a diagnosis and does not replace a clinical evaluation.
+                      </p>
+
+                      {outcome.evidence.length ? (
+                        <div className="mt-5 grid gap-3">
+                          {outcome.evidence.map((entry) => (
+                            <div key={entry.domain} className="rounded-el border border-line-faint bg-oat p-4">
+                              <p className="text-sm font-extrabold text-espresso">{entry.label}</p>
+                              <ul className="mt-2 space-y-1.5 text-sm leading-5 text-taupe-dark">
+                                {entry.items.slice(0, 3).map((item) => (
+                                  <li key={item} className="ml-4 list-disc pl-1">{item}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-4 rounded-el border border-line-faint bg-oat px-4 py-3 text-sm leading-6 text-taupe">
+                          No frequently reported patterns need to be highlighted in this summary.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                      <button type="button" onClick={restart} className="btn-primary w-full sm:w-auto" disabled={saving}>
+                        Start a new questionnaire
+                      </button>
+                      <Link href="/" className="btn-secondary w-full sm:w-auto">
+                        <ArrowLeft size={15} />
+                        Back to home
+                      </Link>
+                    </div>
+                  </section>
+                )}
+              </div>
+
+              <SaveStatus saving={saving} saved={saved} error={consent ? "" : error} />
+            </div>
+          </div>
+        </section>
+
+        <p className="mx-auto mt-5 flex max-w-2xl items-start justify-center gap-2 text-center text-xs leading-5 text-taupe">
+          <ShieldCheck size={15} className="mt-0.5 shrink-0 text-sage" />
+          Your responses support a clinical conversation. They do not confirm or rule out any diagnosis.
+        </p>
+      </div>
+
+      <Dialog
+        open={consent}
+        onClose={() => undefined}
+        labelledBy="consent-title"
+        describedBy="consent-description"
+        panelClassName="max-w-lg overflow-hidden"
+        closeOnBackdrop={false}
+      >
+        <div className="p-6 sm:p-7">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-peach-light text-terra-deep">
+            <ShieldCheck size={19} />
+          </span>
+          <p className="eyebrow mt-5">Before you begin</p>
+          <h2 id="consent-title" className="mt-3 font-display text-2xl text-espresso sm:text-[1.75rem]">
+            Review how your information is used
+          </h2>
+          <p id="consent-description" className="mt-3 text-sm leading-6 text-taupe-dark">
+            With your permission, we will securely save the contact details and responses you share so a qualified care professional can review them if needed. Direct contact details are removed before information is used for research.
+          </p>
+          <div className="mt-5 rounded-el border border-sage/20 bg-sage-wash px-4 py-3 text-sm leading-6 text-ink-body">
+            This questionnaire provides screening guidance, not a diagnosis, and does not replace a clinical evaluation.
+          </div>
+          <div className="note-warn mt-3 flex items-start gap-2.5">
+            <AlertTriangle size={16} className="mt-1 shrink-0 text-terra-deep" />
+            <span>This is not an emergency service. If a child may be in immediate danger, seek emergency care now.</span>
+          </div>
+          {error && (
+            <p className="note-danger mt-3" role="alert">
+              <AlertCircle size={16} className="mt-1 shrink-0" />
+              <span>{error}</span>
+            </p>
+          )}
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Link href="/" className="btn-secondary w-full sm:w-auto">
+              <ArrowLeft size={15} />
+              Back to home
+            </Link>
+            <button
+              type="button"
+              data-autofocus
+              onClick={accept}
+              className="btn-primary w-full sm:w-auto"
+              disabled={saving}
+            >
+              {saving ? (
+                <>
+                  <LoaderCircle size={15} className="animate-spin" />
+                  Recording permission…
+                </>
+              ) : (
+                <>
+                  Agree and continue
+                  <ChevronRight size={15} />
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </Dialog>
+    </main>
+  )
 }

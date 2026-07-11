@@ -11,6 +11,8 @@ export default function PasswordInput({
   required,
   minLength,
   autoFocus,
+  ariaInvalid,
+  ariaDescribedBy,
   icon,
   wrapperClassName,
   inputClassName = "min-w-0 flex-1 bg-transparent text-sm outline-none",
@@ -23,6 +25,8 @@ export default function PasswordInput({
   required?: boolean
   minLength?: number
   autoFocus?: boolean
+  ariaInvalid?: boolean
+  ariaDescribedBy?: string
   icon?: ReactNode
   wrapperClassName: string
   inputClassName?: string
@@ -42,14 +46,16 @@ export default function PasswordInput({
         required={required}
         minLength={minLength}
         autoFocus={autoFocus}
+        aria-invalid={ariaInvalid || undefined}
+        aria-describedby={ariaDescribedBy}
         className={inputClassName}
       />
       <button
         type="button"
         onClick={() => setVisible((prev) => !prev)}
-        tabIndex={-1}
         aria-label={visible ? "Hide password" : "Show password"}
-        className={toggleClassName}
+        aria-pressed={visible}
+        className={`inline-grid h-10 w-10 place-items-center rounded-lg ${toggleClassName}`}
       >
         {visible ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>

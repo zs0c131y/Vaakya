@@ -38,9 +38,9 @@ const principles = [
 
 export default function Differentiators() {
   return (
-    <section id="differentiators" className="py-14 sm:py-20">
+    <section id="differentiators" className="section-pad pt-4 sm:pt-8">
       <div className="shell">
-        <div className="panel-night overflow-hidden rounded-card">
+        <div className="panel-night overflow-hidden">
           <div className="grid gap-0 lg:grid-cols-[0.9fr_1.1fr]">
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -50,10 +50,10 @@ export default function Differentiators() {
               className="p-8 text-peach-light sm:p-10 lg:p-12"
             >
               <p className="eyebrow text-peach">Our product stance</p>
-              <h2 className="mt-5 max-w-xl text-[2rem] leading-[1.12] text-[#FFF8F2] sm:text-[2.5rem]">
+              <h2 className="mt-5 max-w-xl text-[2rem] leading-[1.12] text-[#F8FAFB] sm:text-[2.65rem]">
                 Trust comes from <em className="text-peach">showing the boundary</em>, not hiding it.
               </h2>
-              <p className="mt-5 max-w-lg text-[15px] leading-7 text-[#CFC2BA]">
+              <p className="mt-5 max-w-lg text-[15px] leading-7 text-[#C7D0D7]">
                 Vaakya should feel modern, but never overconfident. It helps you understand what has been shared,
                 what remains unclear, and when a clinician’s guidance is important.
               </p>
@@ -61,7 +61,7 @@ export default function Differentiators() {
                 href="/explore"
                 className="mt-8 inline-flex h-12 items-center gap-2 rounded-el bg-peach px-6 text-sm font-bold text-espresso transition hover:bg-peach-light"
               >
-                Try the assistant
+                Begin screening
                 <ArrowRight size={15} />
               </a>
             </motion.div>
@@ -77,10 +77,10 @@ export default function Differentiators() {
                   className="bg-espresso p-6 sm:p-7"
                 >
                   <item.icon size={20} className="text-peach" />
-                  <h3 className="mt-4 text-lg font-semibold text-[#FFF8F2]" style={{ fontFamily: "var(--font-sans)" }}>
+                  <h3 className="mt-4 font-sans text-lg font-extrabold text-[#F8FAFB]">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-[#B4A79F]">{item.copy}</p>
+                  <p className="mt-2 text-sm leading-6 text-[#A9B5BE]">{item.copy}</p>
                 </motion.article>
               ))}
             </div>

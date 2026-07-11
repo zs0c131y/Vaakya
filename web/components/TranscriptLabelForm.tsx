@@ -48,9 +48,14 @@ export default function TranscriptLabelForm({ transcriptId, initialLabels }: { t
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSaving(true)
     setMessage("")
     setError("")
+    if (!confirmedAsd && !referralNeeded && !severityLevel) {
+      setError("Add at least one clinical label before completing the review.")
+      setExpanded(true)
+      return
+    }
+    setSaving(true)
     try {
       const res = await fetch(`/api/dashboard/transcripts/${encodeURIComponent(transcriptId)}/labels`, {
         method: "PATCH",
@@ -65,7 +70,7 @@ export default function TranscriptLabelForm({ transcriptId, initialLabels }: { t
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Labels could not be saved.")
-      setMessage("Saved.")
+      setMessage("Review saved.")
       setSavedMeta({ name: "You", at: new Date().toISOString() })
     } catch (err) {
       setError(err instanceof Error ? err.message : "Labels could not be saved.")
@@ -142,9 +147,11 @@ export default function TranscriptLabelForm({ transcriptId, initialLabels }: { t
                 onChange={(event) => setNotes(event.target.value)}
                 rows={3}
                 placeholder="Optional context for this assessment."
-                className="mt-2 w-full resize-none rounded-el border-[1.5px] border-line bg-card px-4 py-3 text-sm text-espresso outline-none transition focus:border-terra"
+                className="mt-2 w-full resize-none rounded-el border-[1.5px] border-line bg-card px-4 py-3 text-sm text-espresso outline-none transition focus:border-sage focus:ring-4 focus:ring-sage/10"
               />
             </label>
+            {error && <p className="note-danger sm:col-span-2 xl:col-span-1" role="alert">{error}</p>}
+            {message && <p className="note-ok sm:col-span-2 xl:col-span-1" role="status">{message}</p>}
           </div>
 
           <div className="flex items-center justify-end gap-3 border-t border-line-faint bg-oat px-4 py-3">
@@ -152,7 +159,7 @@ export default function TranscriptLabelForm({ transcriptId, initialLabels }: { t
               Close
             </button>
             <button type="submit" disabled={saving} className="btn-primary h-10 px-6">
-              {saving ? "Saving..." : "Save label"}
+              {saving ? "Saving review…" : "Complete review"}
             </button>
           </div>
         </>

@@ -154,9 +154,9 @@ export function SidebarHeader({
       >
         <span className="sb-cell">{mark}</span>
         <span className="sb-fade min-w-0 flex-1 leading-tight">
-          <span className="block truncate font-display text-lg leading-none text-[#FFF8F2] lg:text-xl">{title}</span>
+          <span className="block truncate font-display text-lg leading-none text-white lg:text-xl">{title}</span>
           {subtitle && (
-            <span className="mt-1 hidden truncate text-[10px] font-bold uppercase tracking-[0.14em] text-[#A99B92] lg:block">
+            <span className="mt-1 hidden truncate text-[10px] font-bold uppercase tracking-[0.14em] text-[#A9B5BE] lg:block">
               {subtitle}
             </span>
           )}
@@ -183,9 +183,9 @@ export function SidebarToggle({ label = "Collapse" }: { label?: string }) {
       title={action}
       aria-label={action}
       aria-expanded={!collapsed}
-      className="group relative hidden h-11 w-full items-center rounded-el text-sm font-bold text-[#A99B92] transition-colors hover:text-[#FFF8F2] focus-visible:outline-none lg:flex"
+      className="group relative hidden h-11 w-full items-center rounded-el text-sm font-bold text-[#A9B5BE] transition-colors hover:text-white focus-visible:outline-none lg:flex"
     >
-      <span className="sb-pill group-hover:bg-[rgba(255,248,242,0.07)] group-focus-visible:ring-2 group-focus-visible:ring-peach/60" />
+      <span className="sb-pill group-hover:bg-white/[0.07] group-focus-visible:ring-2 group-focus-visible:ring-peach" />
       <span className="sb-cell">
         <ChevronsLeft size={17} className={`sb-chevron ${collapsed ? "rotate-180" : ""}`} />
       </span>
@@ -206,7 +206,7 @@ export function SidebarNav({ children, label, className = "" }: { children: Reac
 
 /** Full-bleed hairline. Clipped to the rail when collapsed, which reads correctly. */
 export function SidebarDivider() {
-  return <div className="my-3 hidden h-px shrink-0 bg-[rgba(255,248,242,0.1)] lg:block" aria-hidden />
+  return <div className="my-3 hidden h-px shrink-0 bg-white/10 lg:block" aria-hidden />
 }
 
 /** Anything that cannot survive in a 76px rail: wrap it and it fades out. */
@@ -216,7 +216,7 @@ export function SidebarFade({ className = "", children }: { className?: string; 
 
 export function SidebarFooter({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-center gap-2 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-2 lg:border-t lg:border-[rgba(255,248,242,0.12)] lg:pt-4">
+    <div className="flex items-center gap-2 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-2 lg:border-t lg:border-white/10 lg:pt-4">
       {children}
     </div>
   )
@@ -258,28 +258,28 @@ export function SidebarItem({
 
   const outlineTone =
     tone === "danger"
-      ? "border border-[rgba(255,248,242,0.2)] group-hover:border-crimson group-hover:bg-crimson/20"
-      : "border border-[rgba(255,248,242,0.2)] group-hover:border-[rgba(255,248,242,0.45)] group-hover:bg-[rgba(255,248,242,0.06)]"
+      ? "border border-white/20 group-hover:border-crimson group-hover:bg-crimson/20"
+      : "border border-white/20 group-hover:border-white/45 group-hover:bg-white/[0.06]"
 
   const pillTone =
     tone === "accent"
-      ? "bg-terra shadow-[0_10px_24px_-14px_rgba(181,80,45,0.9)] group-hover:bg-terra-deep"
+      ? "bg-terra shadow-[0_10px_24px_-14px_rgba(148,63,38,0.9)] group-hover:bg-terra-deep"
       : active
-        ? "bg-[rgba(250,220,191,0.14)] shadow-[inset_3px_0_0_#FADCBF]"
+        ? "bg-peach/[0.12] shadow-[inset_3px_0_0_#F4D3C2]"
         : outlined
           ? outlineTone
           : tone === "danger"
             ? "group-hover:bg-crimson/25"
-            : "group-hover:bg-[rgba(255,248,242,0.07)]"
+            : "group-hover:bg-white/[0.07]"
 
   const textTone =
     tone === "accent"
-      ? "text-[#FFF8F2]"
+      ? "text-white"
       : active
         ? "text-peach"
       : tone === "danger"
-        ? "text-[#CFC2BA] hover:text-[#FFB4A6]"
-        : "text-[#CFC2BA] hover:text-[#FFF8F2]"
+        ? "text-[#C7D0D7] hover:text-[#F3B1B8]"
+        : "text-[#C7D0D7] hover:text-white"
 
   const rowClass = `group relative flex h-11 w-full shrink-0 items-center rounded-el text-sm font-bold transition-colors focus-visible:outline-none disabled:opacity-50 ${textTone}`
 
@@ -289,7 +289,7 @@ export function SidebarItem({
 
   const body = (
     <>
-      <span className={`sb-pill group-focus-visible:ring-2 group-focus-visible:ring-peach/60 ${pillTone}`} />
+      <span className={`sb-pill group-focus-visible:ring-2 group-focus-visible:ring-peach ${pillTone}`} />
       <span className="sb-cell">{iconNode ?? <Icon size={17} />}</span>
       {badge ? (
         <span
@@ -301,7 +301,7 @@ export function SidebarItem({
         {label}
       </span>
       {badge ? (
-        <span aria-hidden className="sb-fade mr-3 rounded-full bg-crimson px-2 py-0.5 text-[10px] font-extrabold text-[#FFF8F2]">
+        <span aria-hidden className="sb-fade mr-3 rounded-full bg-crimson px-2 py-0.5 text-[10px] font-extrabold text-white">
           {badge}
         </span>
       ) : null}

@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next"
 import { headers } from "next/headers"
-import { IBM_Plex_Mono, Lora, Nunito } from "next/font/google"
+import { IBM_Plex_Mono, Lora, Manrope } from "next/font/google"
 import { appOrigin } from "@/lib/url"
 import "./globals.css"
 
 const siteUrl = appOrigin()
 const siteName = "Vaakya"
 const siteDescription =
-  "Voice-first screening support that helps caregivers turn developmental concerns into structured, explainable observations for clinician review and research validation."
+  "Voice-first screening support that helps caregivers turn developmental concerns into structured observations for clinician review and research validation."
 const ogImage = {
   url: "/og-image.jpg",
   width: 1200,
@@ -24,7 +24,7 @@ const lora = Lora({
   weight: ["400", "500", "600", "700"],
 })
 
-const nunito = Nunito({
+const manrope = Manrope({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
@@ -55,7 +55,6 @@ export const metadata: Metadata = {
     "clinician handoff",
     "screening support",
     "voice-first intake",
-    "explainable AI",
     "clinical validation",
     "India",
     "early intervention",
@@ -105,7 +104,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#d26941",
+  themeColor: "#B65335",
   colorScheme: "light",
 }
 
@@ -172,8 +171,8 @@ const assetRecoveryScript = `
     const root = document.createElement("div");
     root.id = "vaakya-load-fallback";
     root.setAttribute("role", "alert");
-    root.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#FBF9F6;color:#4A403C;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;";
-    root.innerHTML = '<div style="max-width:420px;width:100%;background:#ffffff;border:1px solid rgba(45,36,34,.1);border-radius:16px;box-shadow:0 18px 44px -24px rgba(45,36,34,.2);padding:28px;text-align:center;"><img src="/logo.png" alt="" aria-hidden="true" style="margin:0 auto 16px;width:44px;height:44px;display:block;" /><h1 style="margin:0;color:#2D2422;font-size:22px;line-height:1.25;font-weight:700;">Vaakya could not finish loading</h1><p style="margin:12px 0 20px;font-size:14px;line-height:1.6;color:#7A6F6C;">Refresh the page to continue.</p><button type="button" style="height:44px;border:0;border-radius:12px;background:#D26941;color:#FFF8F2;font-weight:700;padding:0 20px;cursor:pointer;">Refresh page</button></div>';
+    root.style.cssText = "position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#F6F7F8;color:#3B4854;font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:24px;";
+    root.innerHTML = '<div style="max-width:420px;width:100%;background:#ffffff;border:1px solid rgba(23,33,43,.1);border-radius:20px;box-shadow:0 18px 46px -28px rgba(23,33,43,.3);padding:28px;text-align:center;"><img src="/logo.png" alt="" aria-hidden="true" style="margin:0 auto 16px;width:44px;height:44px;display:block;" /><h1 style="margin:0;color:#17212B;font-size:22px;line-height:1.25;font-weight:700;">Vaakya could not finish loading</h1><p style="margin:12px 0 20px;font-size:14px;line-height:1.6;color:#65727E;">Refresh the page to continue.</p><button type="button" style="height:44px;border:0;border-radius:12px;background:#B65335;color:#FFFFFF;font-weight:700;padding:0 20px;cursor:pointer;">Refresh page</button></div>';
     root.querySelector("button")?.addEventListener("click", () => window.location.reload());
     document.body.appendChild(root);
   };
@@ -211,7 +210,7 @@ export default async function RootLayout({
 }) {
   const nonce = (await headers()).get("x-csp-nonce") || undefined
   return (
-    <html lang="en" className={`${lora.variable} ${nunito.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${lora.variable} ${manrope.variable} ${plexMono.variable}`}>
       <body className="antialiased">
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: assetRecoveryScript }} />
         <script

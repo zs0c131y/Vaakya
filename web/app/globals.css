@@ -3,40 +3,42 @@
 @tailwind utilities;
 
 :root {
-  --canvas: #fbf9f6;
+  --canvas: #f6f7f8;
   --card: #ffffff;
-  --oat-deep: #f3ede5;
-  --espresso: #2d2422;
-  --ink-body: #4a403c;
-  --taupe: #7a6f6c;
-  --taupe-light: #a69b96;
-  --line: rgba(45, 36, 34, 0.12);
-  --line-faint: rgba(45, 36, 34, 0.07);
-  --terra: #d26941;
-  --terra-deep: #b5502d;
-  --peach: #fadcbf;
-  --peach-light: #fceddd;
-  --crimson: #a73c3c;
-  --crimson-wash: #f6e5e2;
-  --sage: #5f7f62;
-  --sage-wash: #e9efe7;
-  --warn: #9a6a1f;
+  --oat-deep: #edf0f2;
+  --espresso: #17212b;
+  --ink-body: #3b4854;
+  --taupe: #5b6975;
+  --taupe-light: #65727e;
+  --line: rgba(23, 33, 43, 0.13);
+  --line-faint: rgba(23, 33, 43, 0.075);
+  --terra: #b65335;
+  --terra-deep: #943f26;
+  --peach: #f4d3c2;
+  --peach-light: #fff0e8;
+  --crimson: #b13e4a;
+  --crimson-wash: #fae8ea;
+  --sage: #2f766d;
+  --sage-wash: #e6f2ef;
+  --warn: #98651d;
+  --ink-raised: #23313e;
+  --sky-wash: #eaf1f7;
 
   /* Legacy token aliases — keep old class references on-palette. */
-  --paper: #fbf9f6;
+  --paper: #f6f7f8;
   --paper-raised: #ffffff;
-  --paper-deep: #f3ede5;
-  --ink-strong: #2d2422;
-  --ink-muted: #7a6f6c;
-  --pine: #d26941;
-  --pine-deep: #b5502d;
-  --pine-wash: #fceddd;
-  --clay: #b5502d;
-  --clay-wash: #fadcbf;
-  --night: #2d2422;
-  --night-raised: #3b302b;
-  --ok: #5f7f62;
-  --danger: #a73c3c;
+  --paper-deep: #edf0f2;
+  --ink-strong: #17212b;
+  --ink-muted: #5b6975;
+  --pine: #b65335;
+  --pine-deep: #943f26;
+  --pine-wash: #fff0e8;
+  --clay: #943f26;
+  --clay-wash: #f4d3c2;
+  --night: #17212b;
+  --night-raised: #23313e;
+  --ok: #2f766d;
+  --danger: #b13e4a;
 }
 
 * { box-sizing: border-box; }
@@ -53,6 +55,9 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
   color: var(--ink-body);
   background-color: var(--canvas);
+  background-image:
+    radial-gradient(circle at 8% 0%, rgba(200, 98, 66, 0.065), transparent 28rem),
+    radial-gradient(circle at 92% 18%, rgba(47, 118, 109, 0.05), transparent 30rem);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -61,7 +66,20 @@ body {
 }
 
 a { color: inherit; text-decoration: none; }
-button, textarea, input { font: inherit; }
+button, textarea, input, select { font: inherit; }
+
+button,
+a,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--terra-deep);
+  outline-offset: 3px;
+}
 
 h1,
 h2,
@@ -105,26 +123,26 @@ p { text-wrap: pretty; }
 ::-webkit-scrollbar { width: 9px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(45, 36, 34, 0.18);
+  background: rgba(23, 33, 43, 0.18);
   border-radius: 999px;
   border: 2px solid var(--canvas);
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(45, 36, 34, 0.3); }
+::-webkit-scrollbar-thumb:hover { background: rgba(23, 33, 43, 0.3); }
 
 @layer components {
   .shell {
-    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10;
   }
 
   .eyebrow {
-    @apply inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em];
-    color: var(--terra);
+    @apply inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.16em];
+    color: var(--terra-deep);
   }
 
   .eyebrow::before {
     content: "";
-    width: 22px;
-    height: 3px;
+    width: 20px;
+    height: 2px;
     border-radius: 999px;
     background: var(--peach);
   }
@@ -132,70 +150,93 @@ p { text-wrap: pretty; }
   .eyebrow-bare::before { display: none; }
 
   .section-title {
-    @apply mt-5 text-[2rem] leading-[1.12] sm:text-[2.5rem] lg:text-[2.9rem];
+    @apply mt-5 text-[2.15rem] leading-[1.08] sm:text-[2.65rem] lg:text-[3.2rem];
   }
 
   .section-lead {
-    @apply mt-5 max-w-2xl text-[15px] leading-7;
+    @apply mt-5 max-w-2xl text-[15px] leading-7 sm:text-base;
     color: var(--ink-body);
   }
 
   .panel {
     background: var(--card);
     border: 1px solid var(--line-faint);
-    border-radius: 16px;
-    box-shadow: 0 2px 6px rgba(45, 36, 34, 0.04), 0 18px 44px -24px rgba(45, 36, 34, 0.16);
+    border-radius: 20px;
+    box-shadow: 0 1px 2px rgba(23, 33, 43, 0.035), 0 18px 46px -28px rgba(23, 33, 43, 0.26);
   }
 
   .panel-peach {
-    background: var(--peach-light);
-    border: 1px solid rgba(210, 105, 65, 0.14);
-    border-radius: 16px;
+    background: linear-gradient(145deg, #fff5ef 0%, var(--peach-light) 100%);
+    border: 1px solid var(--line-faint);
+    border-radius: 20px;
   }
 
   .panel-night {
     background: var(--espresso);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 16px;
+    border-radius: 24px;
+    box-shadow: 0 30px 70px -36px rgba(23, 33, 43, 0.7);
+  }
+
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 20px;
+    box-shadow: 0 24px 65px -34px rgba(23, 33, 43, 0.34);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .icon-tile {
+    @apply grid h-11 w-11 shrink-0 place-items-center;
+    border-radius: 13px;
+    background: var(--peach-light);
+    color: var(--terra-deep);
+    border: 1px solid rgba(200, 98, 66, 0.1);
   }
 
   .btn-primary {
-    @apply inline-flex h-11 items-center justify-center gap-2 px-5 text-sm font-bold;
+    @apply inline-flex h-11 items-center justify-center gap-2 px-5 text-sm font-extrabold;
     background: var(--terra);
     border: 1px solid transparent;
     border-radius: 12px;
-    color: #fff8f2;
-    box-shadow: 0 10px 24px -14px rgba(181, 80, 45, 0.7);
-    transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+    color: #fffaf7;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 12px 26px -15px rgba(168, 71, 43, 0.76);
+    transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
   }
 
   .btn-primary:hover {
     background: var(--terra-deep);
     transform: translateY(-1px);
-    box-shadow: 0 14px 28px -14px rgba(181, 80, 45, 0.75);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 16px 30px -16px rgba(168, 71, 43, 0.82);
   }
+
+  .btn-primary:active { transform: translateY(0) scale(0.985); }
 
   .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
 
   .btn-secondary {
-    @apply inline-flex h-11 items-center justify-center gap-2 px-5 text-sm font-bold;
+    @apply inline-flex h-11 items-center justify-center gap-2 px-5 text-sm font-extrabold;
     background: var(--card);
     border: 1.5px solid var(--line);
     border-radius: 12px;
     color: var(--espresso);
-    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 160ms ease;
   }
 
   .btn-secondary:hover {
     border-color: var(--terra);
     color: var(--terra-deep);
+    background: var(--peach-light);
   }
+
+  .btn-secondary:active { transform: scale(0.985); }
 
   .btn-secondary:disabled { opacity: 0.55; cursor: not-allowed; }
 
   /* Soft pill badge. */
   .stamp {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold;
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold;
     background: var(--oat-deep);
     color: var(--taupe);
     border: 1px solid transparent;
@@ -208,8 +249,8 @@ p { text-wrap: pretty; }
   .stamp-danger { background: var(--crimson-wash); color: var(--crimson); }
 
   .field-label {
-    @apply block text-xs font-bold;
-    color: var(--taupe);
+    @apply block text-xs font-extrabold;
+    color: var(--ink-body);
   }
 
   .field {
@@ -217,20 +258,45 @@ p { text-wrap: pretty; }
     background: var(--card);
     border: 1.5px solid var(--line);
     border-radius: 12px;
-    transition: border-color 160ms ease, box-shadow 160ms ease;
+    box-shadow: inset 0 1px 0 rgba(23, 33, 43, 0.015);
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
   }
 
   .field:focus-within {
-    border-color: var(--terra);
-    box-shadow: 0 0 0 3px rgba(210, 105, 65, 0.12);
+    border-color: var(--sage);
+    box-shadow: 0 0 0 4px rgba(47, 118, 109, 0.12);
+  }
+
+  .field-admin-login {
+    box-shadow: none;
+  }
+
+  .field-admin-login:focus-within {
+    box-shadow: 0 0 0 4px rgba(47, 118, 109, 0.12);
   }
 
   .field-input {
     @apply min-w-0 flex-1 bg-transparent text-sm outline-none;
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    box-shadow: none;
+    background-clip: padding-box;
     color: var(--espresso);
   }
 
   .field-input::placeholder { color: var(--taupe-light); }
+
+  .field-input:-webkit-autofill,
+  .field-input:-webkit-autofill:hover,
+  .field-input:-webkit-autofill:focus,
+  .field-input:-webkit-autofill:active {
+    -webkit-text-fill-color: var(--espresso);
+    -webkit-box-shadow: 0 0 0 1000px var(--card) inset;
+    box-shadow: 0 0 0 1000px var(--card) inset;
+    caret-color: var(--espresso);
+    transition: background-color 9999s ease-out 0s;
+  }
 
   .note-ok {
     @apply flex items-start gap-2.5 rounded-el px-4 py-3 text-sm leading-6;
@@ -285,6 +351,16 @@ p { text-wrap: pretty; }
   .link-terra:hover { text-decoration-color: var(--terra-deep); }
 
   .fade-up { animation: fade-up 480ms ease both; }
+
+  .section-pad { @apply py-16 sm:py-24 lg:py-28; }
+
+  .surface-grid {
+    background-image:
+      linear-gradient(rgba(23, 33, 43, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(23, 33, 43, 0.035) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,.75), transparent);
+  }
 }
 
 /* Legacy hook — corner marks retired in the warm theme. */

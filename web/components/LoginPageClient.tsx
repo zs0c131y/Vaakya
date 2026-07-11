@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { FormEvent, useState } from "react"
-import { ArrowRight, LockKeyhole, Mail } from "lucide-react"
+import { ArrowRight, CheckCircle2, LockKeyhole, Mail } from "lucide-react"
 import BrandMark from "@/components/BrandMark"
 import PasswordInput from "@/components/PasswordInput"
 
@@ -62,38 +62,42 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-[100dvh] bg-card text-ink-body lg:grid-cols-[minmax(0,1fr)_minmax(460px,0.78fr)]">
+    <main className="grid min-h-[100dvh] bg-oat text-ink-body lg:grid-cols-[minmax(0,1.04fr)_minmax(480px,0.96fr)]">
       <section
-        className="relative hidden flex-col justify-between overflow-hidden p-10 text-[#FFF8F2] lg:flex"
-        style={{ background: "linear-gradient(160deg, #F5B98C 0%, #E08B5C 40%, #D26941 75%, #B5502D 100%)" }}
+        className="relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex xl:p-16"
+        style={{ background: "linear-gradient(145deg, #17212B 0%, #23313E 64%, #293A46 100%)" }}
       >
+        <div aria-hidden className="surface-grid absolute inset-0 opacity-20" />
+        <div aria-hidden className="absolute -right-44 top-1/4 h-[430px] w-[430px] rounded-full bg-terra/30 blur-3xl" />
         <Link href="/" className="flex items-center gap-2.5">
           <BrandMark className="h-10 w-10" />
-          <span className="font-display text-2xl">Vaakya</span>
+          <span className="font-display text-2xl text-white">Vaakya</span>
         </Link>
 
-        <div className="max-w-lg">
+        <div className="relative max-w-xl">
           <ConnectionGraphic />
-          <h1 className="mt-8 text-4xl leading-[1.12] text-[#FFF8F2] sm:text-[2.7rem]">
-            Where a caregiver&apos;s story becomes structured evidence.
+          <p className="mt-7 text-[11px] font-extrabold uppercase tracking-[0.16em] text-peach">Reviewer workspace</p>
+          <h1 className="mt-4 text-4xl leading-[1.08] text-white xl:text-[3.25rem]">
+            Review with context. Decide with <em className="text-peach">care.</em>
           </h1>
-          <p className="mt-5 max-w-md text-[15px] leading-7 text-[#FFF8F2]/85">
-            Triage indicators, screening scores, and shared records — organized for clinician-led review,
-            never automated diagnosis.
+          <p className="mt-5 max-w-lg text-[15px] leading-7 text-[#C7D0D7]">
+            Caregiver narratives, screening guidance, and review history stay together in one focused clinical workspace.
           </p>
+          <ul className="mt-9 grid gap-4 text-sm font-semibold text-[#D7DEE4] sm:grid-cols-2">
+            <li className="flex items-center gap-2"><CheckCircle2 size={15} className="text-peach" />Explainable observations</li>
+            <li className="flex items-center gap-2"><CheckCircle2 size={15} className="text-peach" />Role-based access</li>
+            <li className="flex items-center gap-2"><CheckCircle2 size={15} className="text-peach" />Human review history</li>
+            <li className="flex items-center gap-2"><CheckCircle2 size={15} className="text-peach" />Clinical review only</li>
+          </ul>
         </div>
 
-        <blockquote className="max-w-md border-l-2 border-[#FFF8F2]/40 pl-4">
-          <p className="text-sm italic leading-6 text-[#FFF8F2]/90">
-            &ldquo;Our mission is simple: make the first conversation count, so no early signal sits
-            undocumented.&rdquo;
-          </p>
-          <cite className="mt-2 block text-xs font-bold not-italic text-[#FFF8F2]/70">— The Vaakya research team</cite>
-        </blockquote>
+        <p className="relative mt-10 max-w-lg text-xs leading-5 text-[#A9B5BE]">
+          Access is limited to authorized clinicians, researchers, and administrators.
+        </p>
       </section>
 
-      <section className="flex min-h-[100dvh] items-center justify-center bg-card px-5 py-10 sm:px-10">
-        <div className="w-full max-w-md">
+      <section className="flex min-h-[100dvh] items-center justify-center bg-oat px-5 py-8 sm:px-10 sm:py-10">
+        <div className="panel w-full max-w-[480px] p-6 sm:p-9">
           <div className="mb-10 lg:hidden">
             <Link href="/" className="flex items-center gap-2.5">
               <BrandMark className="h-10 w-10" />
@@ -101,11 +105,11 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <div className="mb-9">
-            <p className="eyebrow">Clinician & partner portal</p>
+          <div className="mb-8">
+            <p className="eyebrow">Reviewer workspace</p>
             <h2 className="mt-4 font-display text-[2.1rem] text-espresso">Welcome back</h2>
             <p className="mt-2 text-sm leading-6 text-taupe">
-              For clinicians and research reviewers with a Vaakya account.
+              Sign in with your authorized clinician, researcher, or administrator account.
             </p>
           </div>
 
@@ -120,6 +124,8 @@ export default function LoginPage() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   className="h-full w-full rounded-[10px] bg-transparent px-12 text-sm text-espresso outline-none"
+                  aria-invalid={Boolean(error) || undefined}
+                  aria-describedby={error ? "login-error" : undefined}
                   required
                 />
               </span>
@@ -137,14 +143,16 @@ export default function LoginPage() {
                 onChange={setPassword}
                 autoComplete="current-password"
                 required
+                ariaInvalid={Boolean(error)}
+                ariaDescribedBy={error ? "login-error" : undefined}
                 icon={<LockKeyhole size={16} className="shrink-0 text-taupe-light" />}
                 wrapperClassName="field relative px-0"
                 inputClassName="h-full w-full rounded-[10px] bg-transparent py-0 pl-12 pr-12 text-sm text-espresso outline-none"
-                toggleClassName="absolute right-4 top-1/2 -translate-y-1/2 text-taupe-light transition hover:text-terra-deep"
+                toggleClassName="absolute right-1.5 top-1/2 -translate-y-1/2 text-taupe transition hover:text-terra-deep"
               />
             </label>
 
-            {error && <p className="note-danger">{error}</p>}
+            {error && <p id="login-error" className="note-danger" role="alert">{error}</p>}
 
             <button type="submit" disabled={loading} className="btn-primary h-[52px] w-full text-base">
               {loading ? "Opening workspace..." : "Sign in"}

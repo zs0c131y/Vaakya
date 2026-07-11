@@ -35,6 +35,10 @@ export async function PATCH(req: Request, context: RouteContext) {
     const validatedInstrument = typeof body.validated_instrument === "string" ? body.validated_instrument.trim().slice(0, 200) : ""
     const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 2000) : ""
 
+    if (!confirmedAsd && !referralNeeded && !severityLevel) {
+      return Response.json({ error: "Add at least one clinical label before completing the review." }, { status: 400 })
+    }
+
     const db = await getVaakyaDb()
     const existing = await db.collection<ChatTranscriptDocument>("chat_transcripts").findOne(
       { _id: id, deletedAt: { $exists: false } },

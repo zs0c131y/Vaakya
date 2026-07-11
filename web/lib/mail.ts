@@ -48,7 +48,7 @@ function emailShell({ preheader, heading, bodyHtml }: { preheader: string; headi
             </tr>
             <tr>
               <td style="padding:16px 32px 26px 32px;border-top:1px solid rgba(17,24,39,0.08);font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#667085;">
-                This is an automated message from Vaakya administration. If you weren't expecting it, contact your system administrator.
+                This message was sent by Vaakya administration. If you weren't expecting it, contact your system administrator.
               </td>
             </tr>
           </table>

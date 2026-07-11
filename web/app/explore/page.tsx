@@ -38,6 +38,7 @@ import {
 import type { ScreeningAnalysis } from "@/lib/screening"
 import { formatTranscript, recommendationLabel, safeTranscriptFileName, scoreBreakdown } from "@/lib/transcript"
 import BrandMark from "@/components/BrandMark"
+import Dialog from "@/components/Dialog"
 
 type Message = {
   id: string
@@ -189,6 +190,9 @@ export default function ExplorePage() {
   const [consentAccepted, setConsentAccepted] = useState(false)
   const [showConsent, setShowConsent] = useState(false)
   const [consentError, setConsentError] = useState("")
+  const [consentSaving, setConsentSaving] = useState(false)
+  const [chatToDelete, setChatToDelete] = useState<string | null>(null)
+  const [showShareConfirmation, setShowShareConfirmation] = useState(false)
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar, ready: sidebarReady } = useSidebarCollapse("explore:sidebar")
   const [clientId, setClientId] = useState("")
   const [shareByChat, setShareByChat] = useState<Record<string, ShareInfo>>({})
@@ -780,6 +784,13 @@ export default function ExplorePage() {
     runFollowUpAction(question, action)
   }
 
+  const resetFollowUpPreference = () => {
+    localStorage.removeItem(FOLLOW_UP_ACTION_KEY)
+    setFollowUpAction(null)
+    setPendingFollowUp("")
+    setShareMessage("Suggestion preference reset. You can choose again next time.")
+  }
+
   const handleFollowUpClick = (question: string) => {
     if (!consentAccepted) {
       setShowConsent(true)
@@ -907,7 +918,7 @@ export default function ExplorePage() {
       if (timerRef.current) clearInterval(timerRef.current)
       timerRef.current = setInterval(() => setRecordingDuration((value) => value + 1), 1000)
     } catch {
-      alert("Could not access your microphone.")
+      setShareMessage("Microphone access is unavailable. Check your browser permission or type your message instead.")
     }
   }
 
@@ -918,6 +929,8 @@ export default function ExplorePage() {
   }
 
   const acceptConsent = async () => {
+    if (consentSaving) return
+    setConsentSaving(true)
     try {
       const response = await fetch("/api/consent", { method: "POST", cache: "no-store" })
       if (!response.ok) throw new Error()
@@ -928,6 +941,8 @@ export default function ExplorePage() {
       setTimeout(() => inputRef.current?.focus(), 50)
     } catch {
       setConsentError("We could not save your consent. Please try again.")
+    } finally {
+      setConsentSaving(false)
     }
   }
 
@@ -983,6 +998,8 @@ export default function ExplorePage() {
       delete next[chatId]
       return next
     })
+    setChatToDelete(null)
+    setShareMessage("Screening session deleted.")
     setChats((prev) => {
       const next = prev.filter((chat) => chat.id !== chatId)
       if (next.length === 0) {
@@ -1015,7 +1032,7 @@ export default function ExplorePage() {
       await navigator.clipboard.writeText(url)
       setShareMessage("Share link copied.")
     } catch {
-      setShareMessage(url)
+      setShareMessage("The share link is ready, but it could not be copied. Try again from a secure browser window.")
     }
   }
 
@@ -1040,11 +1057,20 @@ export default function ExplorePage() {
       const share = { token: data.token as string, shareUrl: data.shareUrl as string }
       setShareByChat((prev) => ({ ...prev, [activeChat.id]: share }))
       await copyShareUrl(share.shareUrl)
+      setShowShareConfirmation(false)
     } catch (error) {
       setShareMessage(error instanceof Error ? error.message : "Share link could not be created.")
     } finally {
       setShareBusy(false)
     }
+  }
+
+  const handleShareAction = async () => {
+    if (activeShare) {
+      await copyShareUrl(activeShare.shareUrl)
+      return
+    }
+    if (activeChat && hasUserMessages) setShowShareConfirmation(true)
   }
 
   const revokeShare = async () => {
@@ -1105,29 +1131,30 @@ export default function ExplorePage() {
         <button
           type="button"
           onClick={() => setShowConsent(true)}
-          className="mb-3 flex w-full items-center justify-center gap-2 rounded-el border border-terra/30 bg-peach-light px-4 py-3 text-sm font-bold text-terra-deep"
+          className="mb-3 flex w-full items-center justify-center gap-2 rounded-el border border-line-faint bg-card px-4 py-3 text-sm font-bold text-terra-deep"
         >
           <ShieldCheck size={16} />
-          Review consent before starting
+          Review the data notice to continue
         </button>
       )}
-      <div className="flex items-center gap-2.5 rounded-[18px] border border-line-faint bg-card px-3 py-1.5 shadow-sm transition focus-within:border-terra/40">
+      <div className="flex min-w-0 items-center gap-2.5 rounded-[18px] border border-line bg-card px-2.5 py-2 shadow-[0_18px_50px_-34px_rgba(23,33,43,.45)] transition focus-within:border-terra focus-within:ring-4 focus-within:ring-terra/10">
         <button
           type="button"
           aria-label={isRecording ? "Stop recording" : "Start voice input"}
+          aria-pressed={isRecording}
           onClick={isRecording ? stopRecording : startRecording}
           disabled={isLoading && !isRecording}
-          className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#FFF8F2] transition ${
+          className={`grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-white transition ${
             isRecording
               ? "animate-mic-pulse bg-crimson hover:bg-[#8f3232]"
-              : "bg-terra shadow-[0_10px_24px_-12px_rgba(181,80,45,0.8)] hover:bg-terra-deep"
+              : "bg-terra shadow-[0_10px_24px_-12px_rgba(148,63,38,0.8)] hover:bg-terra-deep"
           } disabled:opacity-45`}
         >
           {isRecording ? <Square size={14} fill="currentColor" /> : <Mic size={18} />}
         </button>
         <div className="min-w-0 flex-1">
           {isRecording ? (
-            <div className="flex h-8 items-center gap-2.5 px-1 text-crimson">
+            <div className="flex h-8 items-center gap-2.5 px-1 text-crimson" role="status" aria-live="polite">
               <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-crimson" />
               <span className="text-sm font-extrabold">Listening... {formatTime(recordingDuration)}</span>
               <span className="hidden text-xs font-semibold text-taupe sm:inline">tap the button again to finish</span>
@@ -1139,9 +1166,10 @@ export default function ExplorePage() {
               onChange={(event) => setInputText(event.target.value)}
               onKeyDown={handleKeyDown}
               disabled={!consentAccepted}
-              placeholder={consentAccepted ? "Or type what you have noticed..." : "Consent is required before chat starts"}
+              aria-label="Describe what you have noticed"
+              placeholder={consentAccepted ? "Type what you have noticed…" : "Review the privacy notice to begin"}
               rows={1}
-              className="block max-h-24 min-h-[22px] w-full resize-none bg-transparent px-1 py-0 text-[15px] leading-[22px] text-espresso outline-none placeholder:text-taupe-light focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed"
+              className="block max-h-24 min-h-[24px] w-full resize-none bg-transparent px-1 py-0 text-[15px] leading-6 text-espresso outline-none placeholder:text-taupe focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed"
             />
           )}
         </div>
@@ -1150,15 +1178,15 @@ export default function ExplorePage() {
           aria-label="Send message"
           onClick={() => handleSend()}
           disabled={!canSend}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-el bg-espresso text-[#FFF8F2] transition hover:bg-espresso-raised disabled:bg-oat-dark disabled:text-taupe-light"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-espresso text-white transition hover:bg-espresso-raised disabled:bg-oat-dark disabled:text-taupe"
         >
           <Send size={16} />
         </button>
       </div>
-      <p className="mt-1.5 text-center text-[11px] font-semibold leading-5 text-taupe-light">
+      <p className="mt-2 text-center text-xs font-semibold leading-5 text-taupe">
         {latestScreening
           ? `Latest saved status: ${recommendationText[latestScreening.score.recommendation]} (${latestScreening.score.total_score}/${latestScreening.score.max_score})`
-          : "Not a diagnosis. With consent, records are saved privately for screening improvement."}
+          : "Screening support, not a diagnosis. Review the data notice before sharing personal information."}
       </p>
     </div>
   )
@@ -1217,54 +1245,59 @@ export default function ExplorePage() {
         <SidebarItem icon={Plus} label="New screening" tone="accent" onClick={createNewChat} />
 
         <SidebarFade className="mt-3 min-h-0 flex-1 overflow-y-auto">
-          <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#8D7F77]">Recent sessions</p>
+          <p className="px-3 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#A9B5BE]">Recent sessions</p>
           <div className="space-y-0.5">
             {chats.map((chat) => {
               const isActive = chat.id === activeChatId
               return (
                 <div
                   key={chat.id}
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => {
-                    if (renamingChatId !== chat.id) {
-                      setActiveChatId(chat.id)
-                      setSidebarOpen(false)
-                    }
-                  }}
-                  className={`group flex cursor-pointer items-center gap-2.5 rounded-el px-3 py-2.5 transition ${
+                  className={`group flex items-center gap-1 rounded-el p-1 transition ${
                     isActive
-                      ? "bg-[rgba(255,248,242,0.1)] text-[#FFF8F2]"
-                      : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.06)]"
+                      ? "bg-[rgba(255,255,255,0.1)] text-white"
+                      : "text-[#D7DEE4] hover:bg-[rgba(255,255,255,0.06)]"
                   }`}
                 >
-                  <FileText size={14} className={isActive ? "text-peach" : "text-[#8D7F77]"} />
                   {renamingChatId === chat.id ? (
-                    <input
-                      value={renameValue}
-                      onChange={(event) => setRenameValue(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") confirmRename()
-                        if (event.key === "Escape") {
-                          setRenamingChatId(null)
-                          setRenameValue("")
-                        }
-                      }}
-                      onBlur={confirmRename}
-                      autoFocus
-                      onClick={(event) => event.stopPropagation()}
-                      className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-                    />
+                    <div className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5">
+                      <FileText size={14} className="shrink-0 text-peach" />
+                      <input
+                        value={renameValue}
+                        onChange={(event) => setRenameValue(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter") confirmRename()
+                          if (event.key === "Escape") {
+                            setRenamingChatId(null)
+                            setRenameValue("")
+                          }
+                        }}
+                        onBlur={confirmRename}
+                        autoFocus
+                        aria-label="Screening session name"
+                        className="min-w-0 flex-1 rounded-lg bg-white/10 px-2 py-1 text-sm text-white outline-none ring-1 ring-white/20 focus:ring-peach"
+                      />
+                    </div>
                   ) : (
-                    <span className="min-w-0 flex-1 truncate text-sm">{chat.title}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveChatId(chat.id)
+                        setSidebarOpen(false)
+                      }}
+                      className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 text-left"
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      <FileText size={14} className={`shrink-0 ${isActive ? "text-peach" : "text-[#9EABB5]"}`} />
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{chat.title}</span>
+                    </button>
                   )}
                   {renamingChatId !== chat.id && (
-                    <div className="flex opacity-0 transition group-hover:opacity-100">
-                      <button type="button" aria-label="Rename session" onClick={(event) => { event.stopPropagation(); startRename(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg transition hover:bg-[rgba(255,248,242,0.12)]">
-                        <Pencil size={12} />
+                    <div className="flex shrink-0 opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100">
+                      <button type="button" aria-label={`Rename ${chat.title}`} onClick={() => startRename(chat.id)} className="grid h-9 w-9 place-items-center rounded-lg transition hover:bg-white/10 focus-visible:bg-white/10">
+                        <Pencil size={13} />
                       </button>
-                      <button type="button" aria-label="Delete session" onClick={(event) => { event.stopPropagation(); deleteChat(chat.id) }} className="grid h-7 w-7 place-items-center rounded-lg transition hover:bg-crimson/40">
-                        <Trash2 size={12} />
+                      <button type="button" aria-label={`Delete ${chat.title}`} onClick={() => setChatToDelete(chat.id)} className="grid h-9 w-9 place-items-center rounded-lg text-[#F3B1B8] transition hover:bg-crimson/35 focus-visible:bg-crimson/35">
+                        <Trash2 size={13} />
                       </button>
                     </div>
                   )}
@@ -1276,25 +1309,26 @@ export default function ExplorePage() {
       </Sidebar>
 
       <main className="relative flex min-w-0 flex-1 flex-col">
-        <header className="relative z-10 flex h-14 shrink-0 items-center justify-between px-4 sm:px-6">
-          <button type="button" onClick={() => setSidebarOpen(true)} className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur lg:hidden">
+        <header className="relative z-10 flex h-16 shrink-0 items-center gap-3 border-b border-line-faint bg-oat/80 px-4 backdrop-blur sm:px-6">
+          <button type="button" onClick={() => setSidebarOpen(true)} className="grid h-10 w-10 shrink-0 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur lg:hidden" aria-label="Open session navigation">
             <Menu size={17} />
           </button>
-          <div className={`${hasUserMessages ? "hidden" : "hidden lg:block"} min-w-0`}>
-            <p className="truncate text-xs font-bold uppercase tracking-[0.14em] text-taupe-light">Vaakya screening chat</p>
+          <div className="hidden min-w-0 md:block">
+            <p className="truncate text-sm font-extrabold text-espresso">{activeChat?.title || "New screening"}</p>
+            <p className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-[0.13em] text-taupe">Private screening session</p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             {activeShare && (
-              <button type="button" onClick={revokeShare} disabled={shareBusy} className="grid h-9 w-9 place-items-center rounded-el border border-crimson/30 bg-card/90 text-xs font-bold text-crimson shadow-sm backdrop-blur transition hover:bg-crimson-wash disabled:opacity-50 sm:inline-flex sm:w-auto sm:gap-1.5 sm:px-3" aria-label="Revoke share link">
+              <button type="button" onClick={revokeShare} disabled={shareBusy} className="grid h-10 w-10 place-items-center rounded-el border border-crimson/30 bg-card/90 text-xs font-bold text-crimson shadow-sm backdrop-blur transition hover:bg-crimson-wash disabled:opacity-50 sm:inline-flex sm:w-auto sm:gap-1.5 sm:px-3" aria-label="Revoke share link">
                 <X size={13} />
                 <span className="hidden sm:inline">Revoke</span>
               </button>
             )}
             <button
               type="button"
-              onClick={shareChat}
+              onClick={handleShareAction}
               disabled={!hasUserMessages || shareBusy}
-              className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
+              className="grid h-10 w-10 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:border-terra/30 hover:text-terra disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
               aria-label={activeShare ? "Copy share link" : "Share chat"}
             >
               <span className="hidden items-center gap-2 text-xs font-bold sm:flex">
@@ -1307,7 +1341,7 @@ export default function ExplorePage() {
               type="button"
               onClick={downloadTranscript}
               disabled={!hasUserMessages}
-              className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
+              className="grid h-10 w-10 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:border-terra/30 hover:text-terra disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto sm:px-3"
               aria-label="Download report"
             >
               <span className="hidden items-center gap-2 text-xs font-bold sm:flex">
@@ -1318,10 +1352,10 @@ export default function ExplorePage() {
                 <Download size={16} />
               </span>
             </button>
-            <button type="button" onClick={() => setShowConsent(true)} className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra" aria-label="Data notice">
+            <button type="button" onClick={() => setShowConsent(true)} className="grid h-10 w-10 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:border-terra/30 hover:text-terra" aria-label="Data and privacy notice">
               <LockKeyhole size={15} />
             </button>
-            <Link href="/" className="grid h-9 w-9 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:text-terra" aria-label="Home">
+            <Link href="/" className="hidden h-10 w-10 place-items-center rounded-el border border-line-faint bg-card/90 text-taupe-dark shadow-sm backdrop-blur transition hover:border-terra/30 hover:text-terra sm:grid" aria-label="Home">
               <Home size={16} />
             </Link>
           </div>
@@ -1333,7 +1367,9 @@ export default function ExplorePage() {
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="absolute left-1/2 top-16 z-20 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-line-faint bg-card px-4 py-2 text-center text-xs font-bold text-espresso shadow-lift"
+              role="status"
+              aria-live="polite"
+              className="absolute left-1/2 top-[4.5rem] z-20 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-full border border-line-faint bg-card px-4 py-2 text-center text-xs font-bold text-espresso shadow-lift"
             >
               {shareMessage}
             </motion.div>
@@ -1342,7 +1378,7 @@ export default function ExplorePage() {
 
         {!hasUserMessages ? (
           <section className="min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-[12vh] sm:px-6">
-            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-4xl">
+            <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} className="mx-auto w-full max-w-4xl">
               <p className="eyebrow eyebrow-bare flex justify-center text-center">Private screening session</p>
               <h1 className="mt-4 text-center font-display text-3xl leading-tight text-espresso sm:text-[2.5rem]">
                 What have you <em>noticed</em> today?
@@ -1381,7 +1417,7 @@ export default function ExplorePage() {
         ) : (
           <section className="relative flex min-h-0 flex-1 flex-col">
             <div ref={scrollAreaRef} className="min-h-0 flex-1 overflow-y-auto px-4 pb-32 pt-4 sm:px-6">
-              <div className="mx-auto w-full max-w-3xl space-y-6">
+              <div className="mx-auto w-full max-w-3xl space-y-6" role="log" aria-live="polite" aria-relevant="additions text">
                 {visibleMessages.map((message) => (
                   <motion.article
                     key={message.id}
@@ -1427,7 +1463,8 @@ export default function ExplorePage() {
                         )}
                       </div>
                     ) : (
-                      <div className="max-w-[86%] rounded-card rounded-tr-md border-[1.5px] border-terra/35 bg-oat px-4 py-3 sm:max-w-[72%]">
+                      <div className="max-w-[86%] rounded-card rounded-tr-md border-[1.5px] border-line-faint bg-oat px-4 py-3 sm:max-w-[72%]">
+                        <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-taupe">Caregiver</p>
                         <p className="whitespace-pre-wrap text-sm leading-6 text-espresso">{message.content}</p>
                       </div>
                     )}
@@ -1437,27 +1474,82 @@ export default function ExplorePage() {
               </div>
             </div>
 
-            <div className="absolute bottom-0 left-0 right-0 px-4 pb-3 pt-8 sm:px-6" style={{ background: "linear-gradient(to top, #FBF9F6 72%, rgba(251,249,246,0))" }}>
+            <div className="absolute bottom-0 left-0 right-0 px-4 pb-3 pt-8 sm:px-6" style={{ background: "linear-gradient(to top, #F6F7F8 72%, rgba(246,247,248,0))" }}>
               <div className="mx-auto max-w-3xl">{composer}</div>
             </div>
           </section>
         )}
       </main>
 
-      <AnimatePresence>
-        {pendingFollowUp && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 grid place-items-center bg-espresso/40 p-4 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 16, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.98 }}
-              className="w-full max-w-md rounded-card bg-card p-6 shadow-lift"
+      <Dialog
+        open={Boolean(chatToDelete)}
+        onClose={() => setChatToDelete(null)}
+        labelledBy="delete-session-title"
+        describedBy="delete-session-description"
+        role="alertdialog"
+      >
+        <div className="p-6 sm:p-7">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-crimson-wash text-crimson">
+            <Trash2 size={18} />
+          </span>
+          <h2 id="delete-session-title" className="mt-5 font-display text-2xl text-espresso">Delete this screening session?</h2>
+          <p id="delete-session-description" className="mt-2 text-sm leading-6 text-taupe-dark">
+            This removes the conversation and revokes its share link. This action cannot be undone.
+          </p>
+          <p className="mt-4 truncate rounded-xl bg-oat px-4 py-3 text-sm font-extrabold text-espresso">
+            {chats.find((chat) => chat.id === chatToDelete)?.title || "Screening session"}
+          </p>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" onClick={() => setChatToDelete(null)} className="btn-secondary">Keep session</button>
+            <button
+              type="button"
+              data-autofocus
+              onClick={() => chatToDelete && deleteChat(chatToDelete)}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-el bg-crimson px-5 text-sm font-extrabold text-white transition hover:brightness-90"
             >
+              <Trash2 size={15} />
+              Delete session
+            </button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={showShareConfirmation}
+        onClose={() => setShowShareConfirmation(false)}
+        labelledBy="share-session-title"
+        describedBy="share-session-description"
+      >
+        <div className="p-6 sm:p-7">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-peach-light text-terra-deep">
+            <Share2 size={18} />
+          </span>
+          <h2 id="share-session-title" className="mt-5 font-display text-2xl text-espresso">Create a share link?</h2>
+          <p id="share-session-description" className="mt-2 text-sm leading-6 text-taupe-dark">
+            Anyone with the link can view this screening session. Share it only with people you trust.
+          </p>
+          <ul className="mt-4 space-y-2 rounded-[16px] bg-oat p-4 text-sm leading-6 text-ink-body">
+            <li className="flex items-start gap-2"><CheckCircle2 size={15} className="mt-1 shrink-0 text-sage" />The link is read-only.</li>
+            <li className="flex items-start gap-2"><CheckCircle2 size={15} className="mt-1 shrink-0 text-sage" />You can revoke access from this screen.</li>
+            <li className="flex items-start gap-2"><LockKeyhole size={15} className="mt-1 shrink-0 text-terra" />Review the conversation for personal information first.</li>
+          </ul>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" onClick={() => setShowShareConfirmation(false)} className="btn-secondary">Cancel</button>
+            <button type="button" data-autofocus onClick={shareChat} disabled={shareBusy} className="btn-primary">
+              <Share2 size={15} />
+              {shareBusy ? "Creating link…" : "Create share link"}
+            </button>
+          </div>
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(pendingFollowUp)}
+        onClose={() => setPendingFollowUp("")}
+        labelledBy="follow-up-preference-title"
+        describedBy="follow-up-preference-description"
+      >
+            <div className="p-6">
               <div className="flex items-start justify-between gap-4">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-peach text-terra-deep">
                   <Send size={16} />
@@ -1472,9 +1564,9 @@ export default function ExplorePage() {
                 </button>
               </div>
 
-              <h2 className="mt-4 font-display text-2xl leading-tight text-espresso">Choose how suggestions work</h2>
-              <p className="mt-2 text-sm leading-6 text-taupe">
-                This choice is permanent for follow-up suggestions in every chat on this device.
+              <h2 id="follow-up-preference-title" className="mt-4 font-display text-2xl leading-tight text-espresso">Choose how suggestions work</h2>
+              <p id="follow-up-preference-description" className="mt-2 text-sm leading-6 text-taupe">
+                Choose whether a suggested question is sent immediately or placed in the message box for review. You can change this preference later in your browser settings.
               </p>
               <div className="mt-4 rounded-el bg-oat px-4 py-3">
                 <p className="text-xs font-bold uppercase tracking-wide text-taupe-light">Selected question</p>
@@ -1489,25 +1581,17 @@ export default function ExplorePage() {
                   Put suggestions in the message box
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+      </Dialog>
 
-      <AnimatePresence>
-        {showConsent && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 grid place-items-center bg-espresso/40 p-3 backdrop-blur-sm sm:p-4"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.98 }}
-              className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl flex-col overflow-hidden rounded-card bg-card shadow-lift sm:max-h-[calc(100dvh-2rem)]"
-            >
+      <Dialog
+        open={showConsent}
+        onClose={() => setShowConsent(false)}
+        labelledBy="data-notice-title"
+        describedBy="data-notice-description"
+        panelClassName="max-w-xl overflow-hidden"
+      >
+            <div className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
               <div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-7">
                 <div className="flex items-start justify-between gap-4">
                   <span className="grid h-11 w-11 place-items-center rounded-el bg-peach text-terra-deep sm:h-12 sm:w-12">
@@ -1518,10 +1602,10 @@ export default function ExplorePage() {
                   </button>
                 </div>
 
-                <h2 className="mt-4 font-display text-2xl leading-tight text-espresso sm:text-[1.7rem]">
-                  {consentAccepted ? "How your data is handled" : "Before you start"}
+                <h2 id="data-notice-title" className="mt-4 font-display text-2xl leading-tight text-espresso sm:text-[1.7rem]">
+                  {consentAccepted ? "Data and privacy notice" : "Review how your information is used"}
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-taupe">
+                <p id="data-notice-description" className="mt-2 text-sm leading-6 text-taupe">
                   Vaakya organizes caregiver observations for screening support. It does not diagnose autism
                   or replace clinical evaluation.
                 </p>
@@ -1530,9 +1614,10 @@ export default function ExplorePage() {
               <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-7">
                 <ul className="space-y-2.5">
                   {[
-                    { icon: FileText, text: "What we collect: chat text, voice transcripts, structured indicators, scores, and timestamps." },
-                    { icon: AudioLines, text: "Why: to improve screening quality and support clinical validation." },
-                    { icon: ShieldCheck, text: "How it's protected: private handling with consent, retention limits, and role-based access." },
+                    { icon: FileText, text: "What is recorded: the text you enter, voice transcripts, structured observations, screening guidance, and session timestamps." },
+                    { icon: AudioLines, text: "Why it is used: to respond during this session, create your summary, and support careful improvement and validation of the service." },
+                    { icon: ShieldCheck, text: "Who can access it: only authorized reviewers with an appropriate clinical, research, or administrative responsibility." },
+                    { icon: LockKeyhole, text: "Sharing is off by default. A separate confirmation is required before a share link is created." },
                   ].map((item) => (
                     <li key={item.text} className="flex items-start gap-3 rounded-el bg-oat px-4 py-2.5">
                       <item.icon size={16} className="mt-1 shrink-0 text-terra" />
@@ -1545,19 +1630,32 @@ export default function ExplorePage() {
                   Do not share emergency concerns here — contact local medical services or a clinician for
                   urgent safety issues.
                 </div>
+                {followUpAction && (
+                  <div className="mt-4 flex flex-col gap-3 rounded-el border border-line-faint bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-xs font-extrabold text-espresso">Suggestion preference</p>
+                      <p className="mt-1 text-xs leading-5 text-taupe">
+                        Suggestions currently {followUpAction === "send" ? "send immediately" : "open in the message box"}.
+                      </p>
+                    </div>
+                    <button type="button" onClick={resetFollowUpPreference} className="btn-secondary h-10 shrink-0 px-4 text-xs">
+                      Reset preference
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="shrink-0 border-t border-line-faint bg-card px-5 py-4 sm:px-7">
                 {consentAccepted ? (
                   <button type="button" onClick={() => setShowConsent(false)} className="btn-primary h-12 w-full text-base">
-                    OK, got it
+                    Close notice
                     <CheckCircle2 size={17} />
                   </button>
                 ) : (
                   <div className="flex flex-col gap-3">
-                    {consentError && <p className="note-danger">{consentError}</p>}
-                    <button type="button" onClick={acceptConsent} className="btn-primary h-12 w-full text-base">
-                      I understand and agree
+                    {consentError && <p className="note-danger" role="alert">{consentError}</p>}
+                    <button type="button" onClick={acceptConsent} disabled={consentSaving} className="btn-primary h-12 w-full text-base">
+                      {consentSaving ? "Saving your choice…" : "Agree and continue"}
                       <CheckCircle2 size={17} />
                     </button>
                     <Link href="/" className="btn-secondary w-full">
@@ -1567,10 +1665,8 @@ export default function ExplorePage() {
                   </div>
                 )}
               </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            </div>
+      </Dialog>
     </div>
   )
 }

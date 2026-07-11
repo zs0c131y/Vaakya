@@ -1,13 +1,11 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { FormEvent, useEffect, useState } from "react"
 import { ArrowLeft, CheckCircle2 } from "lucide-react"
 import PasswordInput from "@/components/PasswordInput"
 
 export default function ResetPasswordPage() {
-  const router = useRouter()
   const [token, setToken] = useState("")
   const [checking, setChecking] = useState(true)
   const [valid, setValid] = useState(false)
@@ -59,7 +57,6 @@ export default function ResetPasswordPage() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || "Could not reset password.")
       setDone(true)
-      setTimeout(() => router.push("/login"), 2500)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not reset password.")
     } finally {
@@ -80,19 +77,24 @@ export default function ResetPasswordPage() {
             <p className="eyebrow">Account recovery</p>
             <h1 className="mt-4 text-[2rem]">Restore your account</h1>
             {!checking && valid && !done && (
-              <p className="mt-2 text-sm leading-6 text-ink-muted">Confirm your profile details and choose a new password.</p>
+              <p className="mt-2 text-sm leading-6 text-ink-muted">
+                Choose a new password for <span className="font-bold text-espresso">{email}</span>.
+              </p>
             )}
           </div>
 
           {checking ? (
             <p className="text-sm font-semibold text-taupe">Checking your link...</p>
           ) : done ? (
-            <p className="note-ok">
-              <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--ok)]" />
-              Password updated. Redirecting you to sign in...
-            </p>
+            <div>
+              <p className="note-ok" role="status">
+                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--ok)]" />
+                Password updated. You can now sign in with your new password.
+              </p>
+              <Link href="/login" className="btn-primary mt-5 w-full">Continue to sign in</Link>
+            </div>
           ) : !valid ? (
-            <p className="note-danger">
+            <p className="note-danger" role="alert">
               <span>
                 This reset link is invalid or has expired. Request a new one from the{" "}
                 <Link href="/forgot-password" className="font-semibold underline underline-offset-2">
@@ -103,13 +105,6 @@ export default function ResetPasswordPage() {
             </p>
           ) : (
             <form onSubmit={submit} className="space-y-5">
-              <div className="rounded-el border border-line-faint bg-oat p-4">
-                <p className="text-sm font-extrabold text-espresso">Profile details</p>
-                <div className="mt-4 space-y-4">
-                  <label className="block"><span className="field-label">Name</span><span className="field"><input value={name} onChange={(event) => setName(event.target.value)} className="field-input" autoComplete="name" minLength={2} maxLength={100} required /></span></label>
-                  <label className="block"><span className="field-label">Email</span><span className="field"><input type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="field-input" autoComplete="email" required /></span></label>
-                </div>
-              </div>
               <label className="block">
                 <span className="field-label">New password</span>
                 <PasswordInput
@@ -135,9 +130,9 @@ export default function ResetPasswordPage() {
                   inputClassName="field-input"
                 />
               </label>
-              {error && <p className="note-danger">{error}</p>}
+              {error && <p className="note-danger" role="alert">{error}</p>}
               <button type="submit" disabled={loading} className="btn-primary h-12 w-full">
-                {loading ? "Saving..." : "Set new password"}
+                {loading ? "Saving…" : "Set new password"}
               </button>
             </form>
           )}

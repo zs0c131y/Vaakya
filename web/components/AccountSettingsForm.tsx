@@ -117,8 +117,8 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
                 </span>
                 <div className="min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-terra-deep">Account profile</p>
-                  <h1 className="mt-1 truncate font-display text-[1.8rem] leading-tight text-espresso sm:text-[2rem]">{savedName}</h1>
-                  <p className="mt-1.5 truncate text-sm text-taupe-dark">{email}</p>
+                  <h2 className="mt-1 truncate font-display text-[1.8rem] leading-tight text-espresso sm:text-[2rem]">{savedName}</h2>
+                  <p className="mt-1.5 truncate text-sm text-taupe-dark">{savedEmail}</p>
                 </div>
               </div>
               <span className="stamp stamp-terra w-fit">{roleLabel(role)}</span>
@@ -156,8 +156,8 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
               </label>
             </div>
             <label className="block"><span className="field-label">Phone number</span><span className="field"><input type="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} className="field-input disabled:cursor-not-allowed disabled:opacity-60" autoComplete="tel" placeholder={canEditPhone ? "Optional" : "Not set"} disabled={!canEditPhone} /></span><span className="mt-1.5 block text-xs leading-5 text-taupe">{canEditPhone ? "Clear this field and save changes to remove the phone number." : "Contact your administrator to change your phone number."}</span></label>
-            {profileError && <p className="note-danger"><AlertCircle size={16} className="mt-0.5 shrink-0" />{profileError}</p>}
-            {profileSuccess && <p className="note-ok"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{profileSuccess}</p>}
+            {profileError && <p className="note-danger" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0" />{profileError}</p>}
+            {profileSuccess && <p className="note-ok" role="status"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{profileSuccess}</p>}
             <div className="flex justify-end border-t border-line-faint pt-5">
               <button type="submit" disabled={savingProfile || (name.trim() === savedName && email.trim().toLowerCase() === savedEmail && (!canEditPhone || phoneNumber === savedPhoneNumber))} className="btn-primary disabled:opacity-60">
                 <Save size={16} />
@@ -179,8 +179,8 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
             <label className="block"><span className="field-label">Current password</span><PasswordInput value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" required wrapperClassName="field" inputClassName="field-input" /></label>
             <label className="block"><span className="field-label">New password</span><PasswordInput value={password} onChange={setPassword} autoComplete="new-password" minLength={8} required wrapperClassName="field" inputClassName="field-input" /><span className="mt-1 block text-xs leading-5 text-taupe">At least 8 characters, with an uppercase letter, number, and special character.</span></label>
             <label className="block"><span className="field-label">Confirm new password</span><PasswordInput value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" minLength={8} required wrapperClassName="field" inputClassName="field-input" /></label>
-            {passwordError && <p className="note-danger"><AlertCircle size={16} className="mt-0.5 shrink-0" />{passwordError}</p>}
-            {passwordSuccess && <p className="note-ok"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{passwordSuccess}</p>}
+            {passwordError && <p className="note-danger" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0" />{passwordError}</p>}
+            {passwordSuccess && <p className="note-ok" role="status"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{passwordSuccess}</p>}
             <div className="flex justify-end border-t border-line-faint pt-5"><button type="submit" disabled={savingPassword} className="btn-secondary disabled:opacity-60"><KeyRound size={16} />{savingPassword ? "Updating..." : "Update password"}</button></div>
           </form>
         </section>
@@ -195,7 +195,7 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
             <div className="py-4"><dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Password last changed</dt><dd className="mt-1 text-sm font-bold text-espresso">{formatDate(passwordChangedAt)}</dd></div>
           </dl>
         </section>
-        <section className="rounded-card border border-terra/15 bg-peach-light p-5"><p className="text-sm font-extrabold text-terra-deep">Need help?</p><p className="mt-1 text-sm leading-6 text-taupe-dark">Contact your organization’s administrator if you need help with your phone number or role.</p></section>
+        <section className="rounded-card border border-line-faint bg-peach-light p-5"><p className="text-sm font-extrabold text-terra-deep">Need help?</p><p className="mt-1 text-sm leading-6 text-taupe-dark">Contact your organization’s administrator if you need help with your phone number or role.</p></section>
       </aside>
     </div>
   )

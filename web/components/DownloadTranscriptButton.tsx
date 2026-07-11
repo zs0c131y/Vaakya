@@ -54,7 +54,7 @@ export default function DownloadTranscriptButton({
   }
 
   return <div className="flex flex-col items-end gap-1.5"><button type="button" onClick={download} disabled={downloading} className="btn-secondary disabled:opacity-60">
-    {downloading ? "Preparing export..." : deidentified ? "Download research transcript" : "Download transcript"}
+    {downloading ? "Preparing report…" : deidentified ? "Download research record" : "Download report"}
     <Download size={16} />
   </button>{error && <p role="alert" className="max-w-xs text-right text-xs text-crimson">{error}</p>}</div>
 }

@@ -237,7 +237,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                           className={`max-w-[min(760px,88%)] rounded-el px-4 py-3 2xl:max-w-[min(880px,88%)] ${
                             isCaregiver
                               ? "rounded-tr-sm border border-line bg-card"
-                              : "rounded-tl-sm border border-terra/15 bg-peach-light"
+                              : "rounded-tl-sm border border-line-faint bg-peach-light"
                           }`}
                         >
                           <p className="text-[11px] font-bold uppercase text-taupe-light">
@@ -277,7 +277,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                 <div className="panel p-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-bold text-taupe">AI recommendation</p>
+                      <p className="text-xs font-bold text-taupe">Screening guidance</p>
                       <p className="mt-1 font-sans text-xl font-extrabold text-espresso">
                         {recommendationLabel(score.recommendation)}
                       </p>

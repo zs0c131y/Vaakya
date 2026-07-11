@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { ChangeEvent, FormEvent, useEffect, useMemo, useState } from "react"
 import {
   Activity,
@@ -254,25 +255,73 @@ export default function SysaPage() {
   }, [])
 
   useEffect(() => {
+    setQuery("")
+  }, [activeView])
+
+  useEffect(() => {
     const modalOpen = Boolean(
-      createOpen || detailTarget || deleteTarget || chatViewTarget || chatDeleteTarget || resetTarget,
+      bulkInviteOpen || createOpen || detailTarget || deleteTarget || chatViewTarget || chatDeleteTarget || resetTarget,
     )
     if (!modalOpen) return
 
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
     const previousPaddingRight = document.body.style.paddingRight
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth
+    const focusableSelector = "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])"
 
     document.body.style.overflow = "hidden"
     if (scrollbarWidth > 0) {
       document.body.style.paddingRight = `${scrollbarWidth}px`
     }
 
+    const frame = requestAnimationFrame(() => {
+      const dialog = document.querySelector<HTMLElement>("[role='dialog'][aria-modal='true'], [role='alertdialog'][aria-modal='true']")
+      ;(dialog?.querySelector<HTMLElement>("[data-autofocus]") || dialog?.querySelector<HTMLElement>(focusableSelector) || dialog)?.focus()
+    })
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      const dialog = document.querySelector<HTMLElement>("[role='dialog'][aria-modal='true'], [role='alertdialog'][aria-modal='true']")
+      if (!dialog) return
+      if (event.key === "Escape") {
+        event.preventDefault()
+        if (bulkInviteOpen) setBulkInviteOpen(false)
+        else if (createOpen) setCreateOpen(false)
+        else if (detailTarget) setDetailTarget(null)
+        else if (deleteTarget) setDeleteTarget(null)
+        else if (chatViewTarget) setChatViewTarget(null)
+        else if (chatDeleteTarget) setChatDeleteTarget(null)
+        else if (resetTarget) setResetTarget(null)
+        return
+      }
+      if (event.key !== "Tab") return
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSelector))
+      if (!focusable.length) {
+        event.preventDefault()
+        dialog.focus()
+        return
+      }
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown)
+
     return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener("keydown", onKeyDown)
       document.body.style.overflow = previousOverflow
       document.body.style.paddingRight = previousPaddingRight
+      previousFocus?.focus()
     }
-  }, [chatDeleteTarget, chatViewTarget, createOpen, deleteTarget, detailTarget, resetTarget])
+  }, [bulkInviteOpen, chatDeleteTarget, chatViewTarget, createOpen, deleteTarget, detailTarget, resetTarget])
 
   const login = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -527,7 +576,7 @@ export default function SysaPage() {
     chats: {
       eyebrow: "Screening records",
       title: "Caregiver records",
-      lead: "Review saved screening chats and permanently remove records when required.",
+      lead: "Review saved screening sessions and permanently remove records when required.",
     },
     settings: {
       eyebrow: "Account",
@@ -545,8 +594,8 @@ export default function SysaPage() {
           <div className="mb-6 flex items-center gap-2.5">
             <BrandMark className="h-10 w-10" />
             <span className="leading-tight">
-              <span className="block font-display text-xl text-[#FFF8F2]">Vaakya</span>
-              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#8D7F77]">
+              <span className="block font-display text-xl text-white">Vaakya</span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#A9B5BE]">
                 Account administration
               </span>
             </span>
@@ -566,7 +615,7 @@ export default function SysaPage() {
             <form onSubmit={login} className="space-y-4">
               <label className="block">
                 <span className="field-label">Email</span>
-                <span className="field">
+                <span className="field field-admin-login">
                   <input
                     type="email"
                     value={email}
@@ -584,20 +633,24 @@ export default function SysaPage() {
                   onChange={setPassword}
                   autoComplete="current-password"
                   required
-                  wrapperClassName="field"
+                  wrapperClassName="field field-admin-login"
                   inputClassName="field-input"
                 />
               </label>
               {error && (
-                <p className="note-danger">
+                <p className="note-danger" role="alert">
                   <AlertCircle size={16} className="mt-0.5 shrink-0" />
                   {error}
                 </p>
               )}
               <button type="submit" disabled={loading} className="btn-primary h-12 w-full">
-                {loading ? "Signing in..." : "Sign in"}
+                {loading ? "Signing in…" : "Sign in"}
               </button>
             </form>
+          </div>
+          <div className="mt-5 flex items-center justify-between gap-4 text-xs font-bold text-[#A9B5BE]">
+            <Link href="/" className="transition hover:text-white">Back to home</Link>
+            <Link href="/login" className="transition hover:text-white">Reviewer sign in</Link>
           </div>
         </div>
       </main>
@@ -639,20 +692,21 @@ export default function SysaPage() {
               type="button"
               key={item.key}
               onClick={() => setActiveView(item.key as AdminView)}
+              aria-pressed={activeView === item.key}
               className={`flex h-10 shrink-0 items-center gap-2 rounded-el px-3 text-xs font-bold transition ${
-                activeView === item.key ? "bg-terra text-[#FFF8F2]" : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.07)]"
+                activeView === item.key ? "bg-terra text-white" : "text-[#C7D0D7] hover:bg-white/[0.07]"
               }`}
             >
               <item.icon size={16} />
               {item.label}
               {item.key === "requests" && stats.openRequests > 0 && (
-                <span className="rounded-full bg-crimson px-1.5 py-0.5 text-[10px] text-[#FFF8F2]">
+                <span className="rounded-full bg-crimson px-1.5 py-0.5 text-[10px] text-white">
                   {stats.openRequests}
                 </span>
               )}
             </button>
           ))}
-          <button type="button" onClick={() => setActiveView("settings")} className={`grid h-10 w-10 shrink-0 place-items-center rounded-el transition ${activeView === "settings" ? "bg-terra text-[#FFF8F2]" : "text-[#CFC2BA] hover:bg-[rgba(255,248,242,0.07)]"}`} aria-label="Profile and settings">
+          <button type="button" onClick={() => setActiveView("settings")} aria-pressed={activeView === "settings"} className={`grid h-10 w-10 shrink-0 place-items-center rounded-el transition ${activeView === "settings" ? "bg-terra text-white" : "text-[#C7D0D7] hover:bg-white/[0.07]"}`} aria-label="Profile and settings">
             <Settings size={16} />
           </button>
         </nav>
@@ -746,8 +800,10 @@ export default function SysaPage() {
             {activeView === "accounts" || activeView === "chats" ? (
               <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
                 <label className="field mt-0 h-11 w-full sm:w-80">
+                  <span className="sr-only">{activeView === "accounts" ? "Search reviewer accounts" : "Search screening records"}</span>
                   <Search size={15} className="shrink-0 text-taupe-light" />
                   <input
+                    type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder={activeView === "accounts" ? "Search accounts" : "Search chats"}
@@ -790,7 +846,7 @@ export default function SysaPage() {
           </div>
 
           {(message || error) && (
-            <div className={`mb-6 ${error ? "note-danger" : "note-ok"}`}>
+            <div className={`mb-6 ${error ? "note-danger" : "note-ok"}`} role={error ? "alert" : "status"}>
               {error ? <AlertCircle size={16} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />}
               {error || message}
             </div>
@@ -1047,25 +1103,23 @@ export default function SysaPage() {
                   filteredChats.map((chat) => (
                     <div
                       key={chat._id}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`Open ${chat.title || "saved chat"}`}
-                      onClick={() => openChat(chat)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault()
-                          openChat(chat)
-                        }
-                      }}
-                      className="grid cursor-pointer gap-4 px-5 py-4 transition-colors hover:bg-peach-light/40 focus-visible:bg-peach-light/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-terra lg:grid-cols-[minmax(0,1fr)_120px_170px_170px] lg:items-center lg:gap-3"
+                      className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/30 lg:grid-cols-[minmax(0,1fr)_170px] lg:items-center lg:gap-3"
                     >
+                      <button
+                        type="button"
+                        aria-label={`Open ${chat.title || "saved chat"}`}
+                        onClick={() => openChat(chat)}
+                        className="grid min-w-0 gap-4 rounded-el text-left transition focus-visible:bg-peach-light/60 lg:grid-cols-[minmax(0,1fr)_120px_170px] lg:items-center lg:gap-3"
+                      >
                       <div className="flex min-w-0 items-start gap-3">
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-el bg-peach-light text-terra-deep">
                           <MessageSquareText size={17} />
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-espresso">{chat.title || "Untitled screening"}</p>
-                          <p className="mt-0.5 break-all text-xs font-semibold text-taupe-light">{chat._id}</p>
+                          <p className="mt-0.5 text-xs font-semibold text-taupe">
+                            {chat.sessionType === "isaa_questionnaire" ? "Questionnaire session" : "Screening conversation"}
+                          </p>
                           {chat.deletedAt && <span className="stamp mt-2">Deleted by user</span>}
                         </div>
                       </div>
@@ -1077,14 +1131,11 @@ export default function SysaPage() {
                         <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:hidden">Updated</p>
                         <p className="text-xs font-semibold text-taupe">{formatDateTime(chat.updatedAt || chat.insertedAt || chat.createdAt)}</p>
                       </div>
+                      </button>
                       <div className="flex flex-wrap items-center gap-2 lg:justify-end">
                         <button
                           type="button"
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            setChatDeleteTarget(chat)
-                          }}
-                          onKeyDown={(event) => event.stopPropagation()}
+                          onClick={() => setChatDeleteTarget(chat)}
                           disabled={actionBusy === chat._id}
                           className="inline-flex h-9 items-center justify-center gap-2 rounded-el border border-crimson/30 bg-card px-3 text-xs font-bold text-crimson transition hover:bg-crimson-wash disabled:opacity-50"
                         >
@@ -1340,10 +1391,6 @@ export default function SysaPage() {
                 </section>
               </div>
 
-              <div className="mt-5 rounded-el border border-line-faint bg-oat px-4 py-3">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Account reference</p>
-                <p className="mt-1 break-all font-mono text-xs text-taupe-dark">{detailTarget._id}</p>
-              </div>
             </div>
 
             <div className="shrink-0 flex flex-col-reverse gap-2 border-t border-line-faint bg-oat px-6 py-4 sm:flex-row sm:justify-end">
@@ -1502,7 +1549,7 @@ export default function SysaPage() {
                         <div className={`max-w-[min(680px,86%)] rounded-el px-4 py-3 ${
                           isCaregiver
                             ? "rounded-tr-sm border border-line bg-card"
-                            : "rounded-tl-sm border border-terra/15 bg-peach-light"
+                            : "rounded-tl-sm border border-line-faint bg-peach-light"
                         }`}>
                           <p className="text-[11px] font-bold uppercase text-taupe-light">
                             {isCaregiver ? "Caregiver" : "Vaakya"}
@@ -1583,7 +1630,9 @@ export default function SysaPage() {
                 <p className="truncate text-sm font-bold text-espresso">
                   {chatDeleteTarget.title || "Untitled screening"}
                 </p>
-                <p className="mt-0.5 break-all text-xs font-semibold text-taupe">{chatDeleteTarget._id}</p>
+                <p className="mt-0.5 text-xs font-semibold text-taupe">
+                  {chatDeleteTarget.sessionType === "isaa_questionnaire" ? "Questionnaire session" : "Screening conversation"}
+                </p>
               </div>
               <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" onClick={() => setChatDeleteTarget(null)} className="btn-secondary sm:min-w-28">

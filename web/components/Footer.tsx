@@ -5,7 +5,7 @@ const links = [
   { label: "How it works", href: "#how-it-works" },
   { label: "Safety & trust", href: "#ethics" },
   { label: "Pilot partners", href: "#partnership" },
-  { label: "Screening assistant", href: "/explore" },
+  { label: "Begin screening", href: "/explore" },
 ]
 
 export default function Footer() {
@@ -16,18 +16,18 @@ export default function Footer() {
           <div>
             <a href="#" className="flex items-center gap-2.5">
               <BrandMark className="h-10 w-10" />
-              <span className="font-display text-2xl text-[#FFF8F2]">Vaakya</span>
+              <span className="font-display text-2xl text-[#F8FAFB]">Vaakya</span>
             </a>
-            <p className="mt-5 max-w-md text-sm leading-6 text-[#B4A79F]">
-              Explainable, voice-first early ASD screening support. Not a medical diagnosis — formal
-              evaluation must come from qualified clinicians.
+            <p className="mt-5 max-w-md text-sm leading-6 text-[#A9B5BE]">
+              Voice-first developmental screening support that turns caregiver observations into a clearer,
+              explainable clinician handoff.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-2 rounded-full bg-[rgba(255,248,242,0.08)] px-3.5 py-1.5 text-xs font-bold text-peach">
                 <HeartHandshake size={13} />
                 Consent-led
               </span>
-              <span className="inline-flex items-center gap-2 rounded-full bg-[rgba(255,248,242,0.08)] px-3.5 py-1.5 text-xs font-bold text-[#CFC2BA]">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3.5 py-1.5 text-xs font-bold text-[#C7D0D7]">
                 <LockKeyhole size={13} />
                 Private, access-controlled records
               </span>
@@ -35,11 +35,11 @@ export default function Footer() {
           </div>
 
           <nav aria-label="Footer">
-            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#8D7F77]">Product</h4>
+            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#82919D]">Product</h4>
             <ul className="mt-5 space-y-3">
               {links.map((link) => (
                 <li key={link.href}>
-                  <a href={link.href} className="text-sm font-semibold text-[#CFC2BA] transition hover:text-[#FFF8F2]">
+                  <a href={link.href} className="text-sm font-semibold text-[#C7D0D7] transition hover:text-white">
                     {link.label}
                   </a>
                 </li>
@@ -48,7 +48,7 @@ export default function Footer() {
           </nav>
 
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#8D7F77]">Contact</h4>
+            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-[#82919D]">Contact</h4>
             <a
               href="mailto:hello@vaakya.ai"
               className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-peach transition hover:text-peach-light"
@@ -56,13 +56,13 @@ export default function Footer() {
               hello@vaakya.ai
               <ArrowUpRight size={13} />
             </a>
-            <p className="mt-5 text-sm leading-6 text-[#B4A79F]">
+            <p className="mt-5 text-sm leading-6 text-[#A9B5BE]">
               Clinical and research collaborations for responsible screening workflows.
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 pt-6 text-xs font-semibold text-[#8D7F77] sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 pt-6 text-xs font-semibold text-[#82919D] sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Vaakya</p>
           <p>Preliminary screening support — no diagnosis or emergency-care function</p>
         </div>

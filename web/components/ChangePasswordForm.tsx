@@ -101,7 +101,7 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
           </label>
 
           {error && (
-            <p className="note-danger">
+            <p className="note-danger" role="alert">
               <AlertCircle size={16} className="mt-0.5 shrink-0" />
               {error}
             </p>
@@ -109,7 +109,7 @@ export default function ChangePasswordForm({ name, email }: { name: string; emai
 
           <div className="flex justify-end border-t border-line-faint pt-5">
             <button type="submit" disabled={loading} className="btn-primary">
-              {loading ? "Saving..." : "Change password"}
+              {loading ? "Saving…" : "Save and continue"}
               <ArrowRight size={16} />
             </button>
           </div>

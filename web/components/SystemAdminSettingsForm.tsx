@@ -84,8 +84,8 @@ export default function SystemAdminSettingsForm({ account, onSaved }: { account:
         <div><p className="text-sm font-extrabold text-espresso">Signed-in sessions</p><p className="mt-1 text-xs leading-5 text-taupe">End other administrator sessions while keeping this session active.</p></div>
         <button type="button" onClick={endOtherSessions} disabled={endingOtherSessions} className="btn-secondary shrink-0 disabled:opacity-60"><LogOut size={15} />{endingOtherSessions ? "Ending sessions..." : "End other sessions"}</button>
       </div>
-      {error && <p className="note-danger"><AlertCircle size={16} className="mt-0.5 shrink-0" />{error}</p>}
-      {success && <p className="note-ok"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{success}</p>}
+      {error && <p className="note-danger" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0" />{error}</p>}
+      {success && <p className="note-ok" role="status"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{success}</p>}
       <div className="flex justify-end border-t border-line-faint pt-5"><button type="submit" disabled={saving} className="btn-primary disabled:opacity-60"><Save size={16} />{saving ? "Saving..." : "Save changes"}</button></div>
     </form>
   )

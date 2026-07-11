@@ -1,36 +1,96 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ArrowRight, Heart, Mic, ShieldCheck } from "lucide-react"
+import {
+  ArrowRight,
+  AudioLines,
+  Check,
+  ClipboardCheck,
+  FileCheck2,
+  LockKeyhole,
+  MessageSquareText,
+  ShieldCheck,
+  Sparkles,
+  Stethoscope,
+} from "lucide-react"
+import BrandMark from "@/components/BrandMark"
 
-function WarmIllustration() {
+const assurances = [
+  { icon: AudioLines, title: "Speak or type", text: "Use everyday language" },
+  { icon: MessageSquareText, title: "Observation-led", text: "Your context stays central" },
+  { icon: FileCheck2, title: "Explainable notes", text: "See what shaped the summary" },
+  { icon: Stethoscope, title: "Clinician-led", text: "Formal evaluation stays human" },
+]
+
+function ProductPreview() {
   return (
-    <svg viewBox="0 0 520 470" role="img" aria-label="Abstract illustration of a caregiver and child together" className="h-auto w-full">
-      {/* Soft background blobs */}
-      <path
-        d="M96 250c-30-72 12-166 96-192s194 6 226 78-4 170-84 206-208-20-238-92z"
-        fill="#FADCBF"
-        opacity="0.55"
-      />
-      <path
-        d="M170 300c-16-46 16-104 68-120s118 8 136 54-12 106-64 126-124-14-140-60z"
-        fill="#F6D8C4"
-        opacity="0.8"
-      />
-      {/* Caregiver: abstract rounded figure */}
-      <circle cx="228" cy="182" r="42" fill="#D26941" />
-      <path d="M150 342c0-64 36-104 78-104s78 40 78 104v22H150v-22z" fill="#D26941" />
-      {/* Child: smaller figure leaning in */}
-      <circle cx="330" cy="238" r="28" fill="#2D2422" />
-      <path d="M282 356c0-46 22-80 48-80s48 34 48 80v8h-96v-8z" fill="#2D2422" />
-      {/* Connection arc between them */}
-      <path d="M262 210q44-38 66 8" fill="none" stroke="#B5502D" strokeWidth="5" strokeLinecap="round" strokeDasharray="1 12" />
-      {/* Ground line */}
-      <path d="M120 372q140 26 292 0" fill="none" stroke="#E9E0D4" strokeWidth="10" strokeLinecap="round" />
-      {/* Small warm sun */}
-      <circle cx="416" cy="108" r="22" fill="#FADCBF" />
-      <circle cx="416" cy="108" r="12" fill="#D26941" opacity="0.85" />
-    </svg>
+    <div className="relative mx-auto w-full max-w-[580px] lg:ml-auto">
+      <div aria-hidden className="absolute -inset-8 rounded-full bg-peach/50 blur-3xl" />
+      <div className="glass-panel relative overflow-hidden border-white/90">
+        <div className="flex items-center justify-between border-b border-line-faint bg-white/75 px-4 py-3.5 sm:px-5">
+          <div className="flex items-center gap-2.5">
+            <BrandMark className="h-8 w-8" />
+            <div>
+              <p className="text-xs font-extrabold text-espresso">Private screening session</p>
+              <p className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-sage">
+                <LockKeyhole size={10} />
+                Consent recorded
+              </p>
+            </div>
+          </div>
+          <span className="rounded-full bg-sage-wash px-2.5 py-1 text-[10px] font-extrabold text-sage">In progress</span>
+        </div>
+
+        <div className="space-y-4 bg-[linear-gradient(180deg,#FBFCFD_0%,#F6F7F8_100%)] p-4 sm:p-6">
+          <div className="ml-auto max-w-[88%] rounded-2xl rounded-tr-md border border-line bg-white px-4 py-3 shadow-sm sm:max-w-[78%]">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-taupe-light">Caregiver</p>
+            <p className="mt-1 text-[13px] leading-5 text-espresso sm:text-sm sm:leading-6">
+              He repeats lines from cartoons and becomes very upset when his routine changes.
+            </p>
+          </div>
+
+          <div className="max-w-[94%] rounded-2xl rounded-tl-md border border-line-faint bg-peach-light px-4 py-3.5 sm:max-w-[84%]">
+            <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.12em] text-terra-deep">
+              <Sparkles size={12} />
+              Vaakya
+            </div>
+            <p className="mt-2 text-[13px] leading-5 text-ink-body sm:text-sm sm:leading-6">
+              I&apos;ve organized that into two observations that may be useful to discuss with your child&apos;s clinician.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              <span className="stamp bg-white text-terra-deep">Speech repetition</span>
+              <span className="stamp bg-white text-terra-deep">Routine sensitivity</span>
+            </div>
+          </div>
+
+          <div className="rounded-[18px] border border-line-faint bg-white p-4 shadow-[0_14px_34px_-26px_rgba(23,33,43,.42)] sm:p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="flex items-center gap-2 text-xs font-extrabold text-espresso">
+                  <ClipboardCheck size={15} className="text-sage" />
+                  Clinician-ready summary
+                </p>
+                <p className="mt-1 text-[11px] leading-5 text-taupe">Built only from the observations shared in this session.</p>
+              </div>
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-sage-wash text-sage">
+                <Check size={14} strokeWidth={3} />
+              </span>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="rounded-xl bg-oat px-3 py-2.5">
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-taupe-light">What was noticed</p>
+                <p className="mt-1 text-[11px] font-bold leading-4 text-espresso">Patterns grouped by area</p>
+              </div>
+              <div className="rounded-xl bg-oat px-3 py-2.5">
+                <p className="text-[9px] font-extrabold uppercase tracking-[0.12em] text-taupe-light">Suggested next step</p>
+                <p className="mt-1 text-[11px] font-bold leading-4 text-espresso">Discuss with a clinician</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
   )
 }
 
@@ -42,83 +102,66 @@ export default function Hero({
   dashboardHref?: string
 }) {
   return (
-    <section className="relative overflow-hidden pb-12 pt-32 sm:pb-14 sm:pt-40">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-40 -top-40 h-[480px] w-[480px] rounded-full opacity-60 blur-3xl"
-        style={{ background: "radial-gradient(circle, #FADCBF 0%, rgba(250,220,191,0) 70%)" }}
-      />
-      <div className="shell">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
+    <section className="relative overflow-hidden pb-12 pt-32 sm:pb-16 sm:pt-40 lg:pb-20 lg:pt-44">
+      <div aria-hidden className="surface-grid pointer-events-none absolute inset-x-0 top-0 h-[560px] opacity-70" />
+      <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-peach/40 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -left-64 top-80 h-[460px] w-[460px] rounded-full bg-sage-wash/70 blur-3xl" />
+
+      <div className="shell relative">
+        <div className="grid items-center gap-12 lg:grid-cols-[0.93fr_1.07fr] lg:gap-10 xl:gap-16">
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <p className="eyebrow">Voice-first ASD screening support</p>
-
-            <h1 className="mt-6 max-w-2xl text-[2.6rem] leading-[1.08] sm:text-6xl">
-              Turn your observations into <em>understanding</em>.
-            </h1>
-
-            <p className="mt-6 max-w-xl text-lg leading-8 text-taupe-dark">
-              An explainable bridge between a parent&apos;s worry and a professional&apos;s evaluation. Talk
-              naturally about what you&apos;ve noticed — Vaakya helps turn it into clear notes you can share with a clinician.
+            <p className="inline-flex items-center gap-2 rounded-full border border-terra/15 bg-white/75 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-terra-deep shadow-sm backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-terra" />
+              For families and care teams
             </p>
 
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <a href="/explore" className="btn-primary h-[52px] px-7 text-base">
-                Start a screening chat
+            <h1 className="mt-7 max-w-2xl text-[2.75rem] leading-[1.03] sm:text-[3.8rem] lg:text-[4.1rem] xl:text-[4.55rem]">
+              Make the first conversation <em>count.</em>
+            </h1>
+
+            <p className="mt-6 max-w-xl text-base leading-7 text-taupe-dark sm:text-lg sm:leading-8">
+              Share developmental concerns in your own words. Vaakya turns everyday observations into a clear,
+              explainable summary you can take to a qualified clinician.
+            </p>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a href="/explore" className="btn-primary h-[52px] px-7 text-[15px]">
+                Begin a screening conversation
                 <ArrowRight size={17} />
               </a>
-              <a href={isAuthenticated ? dashboardHref : "/login"} className="btn-secondary h-[52px] px-7 text-base">
-                {isAuthenticated ? "Open dashboard" : "Clinician & partner login"}
+              <a href={isAuthenticated ? dashboardHref : "/login"} className="btn-secondary h-[52px] px-7 text-[15px]">
+                {isAuthenticated ? "Open reviewer workspace" : "Reviewer sign in"}
               </a>
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
-              {[
-                { icon: ShieldCheck, text: "Not a diagnosis — screening support only" },
-                { icon: Mic, text: "Speak or type, in your own words" },
-                { icon: Heart, text: "Consent-led & private" },
-              ].map((item) => (
-                <span key={item.text} className="inline-flex items-center gap-2 text-sm font-semibold text-taupe">
-                  <item.icon size={15} className="text-terra" />
-                  {item.text}
-                </span>
-              ))}
+            <div className="mt-7 flex items-start gap-2.5 text-xs font-semibold leading-5 text-taupe">
+              <ShieldCheck size={16} className="mt-0.5 shrink-0 text-sage" />
+              <p>Preliminary screening support only. Vaakya does not diagnose or replace professional evaluation.</p>
             </div>
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.12 }}
-            className="relative mx-auto w-full max-w-lg"
+            initial={{ opacity: 0, y: 24, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.58, delay: 0.1 }}
           >
-            <WarmIllustration />
-
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              className="panel absolute -left-2 bottom-6 max-w-[240px] p-4 sm:-left-6"
-            >
-              <p className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Caregiver</p>
-              <p className="mt-1 text-sm leading-6 text-ink-body">
-                &ldquo;He repeats cartoon lines and gets upset when routines change...&rdquo;
-              </p>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.75 }}
-              className="panel-peach absolute -right-2 top-8 max-w-[230px] p-4 sm:-right-4"
-            >
-              <p className="text-[11px] font-bold uppercase tracking-wide text-terra-deep">Vaakya noted</p>
-              <p className="mt-1 text-sm leading-6 text-ink-body">
-                Speech repetition · routine sensitivity — organized for your pediatrician.
-              </p>
-            </motion.div>
+            <ProductPreview />
           </motion.div>
         </div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.32 }}
+          className="mt-14 grid overflow-hidden rounded-[20px] border border-line-faint bg-white/70 shadow-[0_18px_50px_-38px_rgba(23,33,43,.45)] backdrop-blur sm:grid-cols-2 lg:mt-20 lg:grid-cols-4"
+        >
+          {assurances.map((item, index) => (
+            <div key={item.title} className={`flex items-center gap-3 px-4 py-4 sm:px-5 ${index > 0 ? "border-t border-line-faint" : ""} ${index === 1 ? "sm:border-l sm:border-t-0" : ""} ${index === 2 ? "sm:border-l-0 sm:border-t lg:border-l lg:border-t-0" : ""} ${index === 3 ? "sm:border-l sm:border-t lg:border-t-0" : ""}`}>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-oat text-terra-deep"><item.icon size={16} /></span>
+              <div><p className="text-xs font-extrabold text-espresso">{item.title}</p><p className="mt-0.5 text-[11px] text-taupe">{item.text}</p></div>
+            </div>
+          ))}
+        </motion.div>
       </div>
     </section>
   )

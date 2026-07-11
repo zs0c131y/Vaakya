@@ -8,7 +8,7 @@ export default function NotFound() {
       <div
         aria-hidden
         className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full opacity-70 blur-3xl"
-        style={{ background: "radial-gradient(circle, #FADCBF 0%, rgba(250,220,191,0) 70%)" }}
+        style={{ background: "radial-gradient(circle, #F4D3C2 0%, rgba(244,211,194,0) 70%)" }}
       />
       <div
         aria-hidden

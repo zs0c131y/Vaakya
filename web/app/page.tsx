@@ -4,7 +4,6 @@ import Problem from "@/components/Problem"
 import HowItWorks from "@/components/HowItWorks"
 import Differentiators from "@/components/Differentiators"
 import Ethics from "@/components/Ethics"
-import Impact from "@/components/Impact"
 import Partnership from "@/components/Partnership"
 import Footer from "@/components/Footer"
 import { getCurrentUser } from "@/lib/auth"
@@ -24,7 +23,6 @@ export default async function Home() {
       <HowItWorks />
       <Differentiators />
       <Ethics />
-      <Impact />
       <Partnership />
       <Footer />
     </main>

@@ -11,7 +11,7 @@ const partners = [
 
 export default function Partnership() {
   return (
-    <section id="partnership" className="py-14 sm:py-20">
+    <section id="partnership" className="section-pad">
       <div className="shell">
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -22,7 +22,7 @@ export default function Partnership() {
         >
           <p className="eyebrow eyebrow-bare justify-center">Pilot partners</p>
           <h2 className="section-title">
-            Help validate the tool <em>before</em> it becomes a model.
+            Help build screening support on <em>responsible evidence.</em>
           </h2>
           <p className="section-lead mx-auto">
             We work with clinical and research partners to review screening workflows, strengthen evidence
@@ -65,11 +65,11 @@ export default function Partnership() {
           </div>
           <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
             <a href="mailto:hello@vaakya.ai" className="btn-primary">
-              hello@vaakya.ai
+              Contact our team
               <Mail size={15} />
             </a>
             <a href="/explore" className="btn-secondary">
-              Open assistant
+              Begin screening
               <ArrowRight size={15} />
             </a>
           </div>

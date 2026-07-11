@@ -65,15 +65,15 @@ export default function ForgotPasswordPage() {
             </label>
 
             {message && (
-              <p className="note-ok">
+              <p className="note-ok" role="status">
                 <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--ok)]" />
                 {message}
               </p>
             )}
-            {error && <p className="note-danger">{error}</p>}
+            {error && <p className="note-danger" role="alert">{error}</p>}
 
             <button type="submit" disabled={loading} className="btn-primary h-12 w-full">
-              {loading ? "Submitting..." : "Request reset"}
+              {loading ? "Submitting…" : "Send reset link"}
             </button>
           </form>
         </div>
