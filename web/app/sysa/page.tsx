@@ -199,6 +199,7 @@ export default function SysaPage() {
   const [createInviteError, setCreateInviteError] = useState("")
   const [bulkInviteOpen, setBulkInviteOpen] = useState(false)
   const [bulkInviteFile, setBulkInviteFile] = useState<File | null>(null)
+  const [bulkInvitePreview, setBulkInvitePreview] = useState<{ email: string; role: string }[] | null>(null)
   const [bulkInviteError, setBulkInviteError] = useState("")
   const accountNameIsLong = (account?.name || "").length > 18
 
@@ -322,26 +323,38 @@ export default function SysaPage() {
     }
   }
 
+  const parseBulkInviteCsv = (text: string) => {
+    const rows = parseCsv(text)
+    const firstRowIsHeader = rows[0]?.[0]?.trim().toLowerCase() === "email" && rows[0]?.[1]?.trim().toLowerCase() === "role"
+    const dataRows = firstRowIsHeader ? rows.slice(1) : rows
+    if (!dataRows.length || dataRows.some((row) => row.length !== 2 || !row[0] || !row[1])) {
+      throw new Error("Use a CSV with exactly two populated columns: email and role.")
+    }
+    return dataRows.map(([email, role]) => ({ email: email.trim(), role: role.trim() }))
+  }
+
   const sendBulkInvites = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setBulkInviteError("")
     setMessage("")
-    if (!bulkInviteFile) { setBulkInviteError("Choose a CSV file with email and role columns."); return }
-    const rows = parseCsv(await bulkInviteFile.text())
-    const firstRowIsHeader = rows[0]?.[0]?.trim().toLowerCase() === "email" && rows[0]?.[1]?.trim().toLowerCase() === "role"
-    const dataRows = firstRowIsHeader ? rows.slice(1) : rows
-    if (!dataRows.length || dataRows.some((row) => row.length !== 2 || !row[0] || !row[1])) {
-      setBulkInviteError("Use a CSV with exactly two populated columns: email and role.")
-      return
-    }
-    const invites = dataRows.map(([email, role]) => ({ email, role }))
+    if (!bulkInviteFile || !bulkInvitePreview) { setBulkInviteError("Choose a CSV file with email and role columns."); return }
+    const invites = bulkInvitePreview
     setActionBusy("bulk")
-    try { const res = await fetch("/api/sysa/users/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invites }) }); const data = await res.json(); if (!res.ok) throw new Error(data.error); const failed = Array.isArray(data.results) ? data.results.filter((item: { ok?: boolean }) => !item.ok) : []; if (failed.length) { setBulkInviteError(`${failed.length} invitation${failed.length === 1 ? "" : "s"} could not be sent. ${data.created} invitation${data.created === 1 ? "" : "s"} sent successfully.`); loadData(); return } setMessage(`${data.created} account setup invitation${data.created === 1 ? "" : "s"} sent.`); setBulkInviteOpen(false); setBulkInviteFile(null); loadData() } catch (error) { setBulkInviteError(error instanceof Error ? error.message : "Bulk invitations could not be sent.") } finally { setActionBusy("") }
+    try { const res = await fetch("/api/sysa/users/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invites }) }); const data = await res.json(); if (!res.ok) throw new Error(data.error); const failed = Array.isArray(data.results) ? data.results.filter((item: { ok?: boolean }) => !item.ok) : []; if (failed.length) { setBulkInviteError(`${failed.length} invitation${failed.length === 1 ? "" : "s"} could not be sent. ${data.created} invitation${data.created === 1 ? "" : "s"} sent successfully.`); loadData(); return } setMessage(`${data.created} account setup invitation${data.created === 1 ? "" : "s"} sent.`); setBulkInviteOpen(false); setBulkInviteFile(null); setBulkInvitePreview(null); loadData() } catch (error) { setBulkInviteError(error instanceof Error ? error.message : "Bulk invitations could not be sent.") } finally { setActionBusy("") }
   }
 
-  const selectBulkInviteFile = (event: ChangeEvent<HTMLInputElement>) => {
+  const selectBulkInviteFile = async (event: ChangeEvent<HTMLInputElement>) => {
     setBulkInviteError("")
-    setBulkInviteFile(event.target.files?.[0] || null)
+    setBulkInvitePreview(null)
+    const file = event.target.files?.[0] || null
+    setBulkInviteFile(file)
+    if (!file) return
+    try {
+      const invites = parseBulkInviteCsv(await file.text())
+      setBulkInvitePreview(invites)
+    } catch (error) {
+      setBulkInviteError(error instanceof Error ? error.message : "Could not read that CSV file.")
+    }
   }
 
   const updateUser = async (id: string, body: Record<string, unknown>) => {
@@ -1084,13 +1097,32 @@ export default function SysaPage() {
       </main>
 
       {bulkInviteOpen && (
-        <div className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm" onClick={() => { setBulkInviteOpen(false); setBulkInviteError("") }}>
+        <div className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm" onClick={() => { setBulkInviteOpen(false); setBulkInviteError(""); setBulkInviteFile(null); setBulkInvitePreview(null) }}>
           <form role="dialog" aria-modal="true" aria-labelledby="bulk-invite-title" onClick={(event) => event.stopPropagation()} onSubmit={sendBulkInvites} className="w-full max-w-xl rounded-card bg-card p-6 shadow-lift">
-            <div className="flex items-start justify-between gap-4"><div><h2 id="bulk-invite-title" className="text-lg font-extrabold text-espresso">Bulk invite reviewers</h2><p className="mt-1 text-sm leading-6 text-taupe">Upload a CSV with exactly two columns: email and role. Roles can be clinician, researcher, or admin.</p></div><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError("") }} className="grid h-9 w-9 place-items-center rounded-el text-taupe hover:bg-oat" aria-label="Close bulk invite"><X size={16} /></button></div>
+            <div className="flex items-start justify-between gap-4"><div><h2 id="bulk-invite-title" className="text-lg font-extrabold text-espresso">Bulk invite reviewers</h2><p className="mt-1 text-sm leading-6 text-taupe">Upload a CSV with exactly two columns: email and role. Roles can be clinician, researcher, or admin.</p></div><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError(""); setBulkInviteFile(null); setBulkInvitePreview(null) }} className="grid h-9 w-9 place-items-center rounded-el text-taupe hover:bg-oat" aria-label="Close bulk invite"><X size={16} /></button></div>
             <label className="mt-5 block"><span className="field-label">Invitation CSV</span><span className="mt-1 flex items-center gap-3"><span className="btn-secondary inline-flex items-center gap-2"><Upload size={16} />Choose file</span><span className="truncate text-sm text-taupe">{bulkInviteFile ? bulkInviteFile.name : "No file chosen"}</span><input type="file" accept=".csv,text/csv" onChange={selectBulkInviteFile} className="sr-only" required /></span></label>
-            <div className="mt-3 rounded-el bg-oat px-4 py-3 text-sm leading-6 text-taupe"><p className="font-bold text-espresso">Expected format</p><code className="mt-1 block font-mono text-xs">email,role<br />asha@example.com,clinician<br />ravi@example.com,researcher</code>{bulkInviteFile && <p className="mt-2 font-semibold text-espresso">Selected: {bulkInviteFile.name}</p>}</div>
+            {bulkInvitePreview ? (
+              <div className="mt-3 overflow-hidden rounded-el border border-line-faint">
+                <div className="flex items-center justify-between gap-3 bg-oat px-4 py-2.5"><p className="flex items-center gap-1.5 text-sm font-bold text-espresso"><CheckCircle2 size={15} className="text-[var(--sage)]" />{bulkInviteFile?.name}</p><span className="stamp stamp-terra">{bulkInvitePreview.length} invite{bulkInvitePreview.length === 1 ? "" : "s"}</span></div>
+                <div className="max-h-64 overflow-y-auto">
+                  <table className="w-full text-sm">
+                    <thead className="sticky top-0 bg-card"><tr className="border-b border-line-faint text-left text-[11px] font-bold uppercase tracking-wide text-taupe-light"><th className="px-4 py-2 font-bold">Email</th><th className="px-4 py-2 font-bold">Role</th></tr></thead>
+                    <tbody>
+                      {bulkInvitePreview.map((invite, index) => (
+                        <tr key={`${invite.email}-${index}`} className="border-b border-line-faint last:border-0">
+                          <td className="truncate px-4 py-2 text-espresso">{invite.email}</td>
+                          <td className="px-4 py-2 text-taupe-dark">{invite.role}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 rounded-el bg-oat px-4 py-3 text-sm leading-6 text-taupe"><p className="font-bold text-espresso">Expected format</p><code className="mt-1 block font-mono text-xs">email,role<br />asha@example.com,clinician<br />ravi@example.com,researcher</code></div>
+            )}
             {bulkInviteError && <p className="note-danger mt-4"><AlertCircle size={16} className="mt-0.5 shrink-0" />{bulkInviteError}</p>}
-            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError("") }} className="btn-secondary">Cancel</button><button type="submit" disabled={actionBusy === "bulk"} className="btn-primary disabled:opacity-60">{actionBusy === "bulk" ? "Sending..." : "Send invitations"}</button></div>
+            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError(""); setBulkInviteFile(null); setBulkInvitePreview(null) }} className="btn-secondary">Cancel</button><button type="submit" disabled={actionBusy === "bulk" || !bulkInvitePreview} className="btn-primary disabled:opacity-60">{actionBusy === "bulk" ? "Sending..." : "Send invitations"}</button></div>
           </form>
         </div>
       )}
