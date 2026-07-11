@@ -1044,7 +1044,7 @@ export default function SysaPage() {
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-espresso">{chat.title || "Untitled screening"}</p>
                           <p className="mt-0.5 break-all text-xs font-semibold text-taupe-light">{chat._id}</p>
-                          {chat.deletedAt && <span className="stamp mt-2">Previously removed</span>}
+                          {chat.deletedAt && <span className="stamp mt-2">Deleted by user</span>}
                         </div>
                       </div>
                       <div>
