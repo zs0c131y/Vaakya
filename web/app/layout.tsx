@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next"
 import { headers } from "next/headers"
 import { IBM_Plex_Mono, Lora, Nunito } from "next/font/google"
+import { appOrigin } from "@/lib/url"
 import "./globals.css"
 
-const siteUrl = "https://vaakya.ai"
+const siteUrl = appOrigin()
 const siteName = "Vaakya"
 const siteDescription =
   "Voice-first screening support that helps caregivers turn developmental concerns into structured, explainable observations for clinician review and research validation."

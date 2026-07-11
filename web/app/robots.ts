@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next"
+import { appOrigin } from "@/lib/url"
 
-const siteUrl = "https://vaakya.ai"
+const siteUrl = appOrigin()
 
 export default function robots(): MetadataRoute.Robots {
   return {
