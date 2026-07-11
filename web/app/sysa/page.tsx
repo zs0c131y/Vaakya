@@ -717,7 +717,7 @@ export default function SysaPage() {
           )}
 
           {activeView === "settings" ? (
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="max-w-4xl">
               <section className="panel overflow-hidden">
                 <div className="border-b border-line-faint bg-card px-5 py-6 sm:px-7">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -732,7 +732,6 @@ export default function SysaPage() {
                 </div>
                 {account && <SystemAdminSettingsForm account={account} onSaved={(nextAccount) => setAccount(nextAccount)} />}
               </section>
-              <aside className="rounded-card border border-terra/15 bg-peach-light p-5 xl:self-start"><p className="text-sm font-extrabold text-terra-deep">Account support</p><p className="mt-2 text-sm leading-6 text-taupe-dark">Contact your organization’s platform owner if you need help with system-administration access.</p></aside>
             </div>
           ) : activeView === "accounts" ? (
             <>
@@ -1030,7 +1029,7 @@ export default function SysaPage() {
             aria-labelledby="invite-reviewer-title"
             onClick={(event) => event.stopPropagation()}
             onSubmit={createUser}
-            className="w-full max-w-md rounded-card bg-card p-6 shadow-lift"
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-y-auto rounded-card bg-card p-6 shadow-lift"
           >
             <div className="mb-5 flex items-start justify-between gap-4">
               <div className="flex items-center gap-3">

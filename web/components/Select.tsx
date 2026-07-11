@@ -59,7 +59,7 @@ export default function Select({
       {open && (
         <ul
           role="listbox"
-          className="absolute z-20 mt-1.5 w-full overflow-hidden rounded-el border border-line-faint bg-card py-1 shadow-lift"
+          className="absolute z-20 mt-1.5 max-h-60 w-full overflow-y-auto rounded-el border border-line-faint bg-card py-1 shadow-lift"
         >
           {options.map((option) => (
             <li key={option.value} role="option" aria-selected={option.value === value}>
