@@ -59,8 +59,7 @@ export default function Hero({
 
             <p className="mt-6 max-w-xl text-lg leading-8 text-taupe-dark">
               An explainable bridge between a parent&apos;s worry and a professional&apos;s evaluation. Talk
-              naturally about what you&apos;ve noticed — Vaakya turns it into structured notes a clinician can
-              actually use.
+              naturally about what you&apos;ve noticed — Vaakya helps turn it into clear notes you can share with a clinician.
             </p>
 
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">

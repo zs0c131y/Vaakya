@@ -1,38 +1,38 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { Database, Eye, HeartHandshake, KeyRound, Lock, Scale, UserCheck } from "lucide-react"
+import { Eye, HeartHandshake, KeyRound, Lock, Scale, UserCheck } from "lucide-react"
 
 const safeguards = [
   {
     icon: UserCheck,
-    title: "Consent before capture",
-    text: "The chat page requires consent before screening records are used to improve Vaakya.",
-  },
-  {
-    icon: Database,
-    title: "Training-data clarity",
-    text: "Users are told that structured records may support screening-model improvement and validation.",
-  },
-  {
-    icon: Lock,
-    title: "Protected records",
-    text: "Screening records are handled with privacy, retention, and secure-storage responsibilities.",
-  },
-  {
-    icon: KeyRound,
-    title: "Role-based access",
-    text: "Clinical, research, administrative, and audit responsibilities are separated by access role.",
+    title: "Your permission comes first",
+    text: "You choose whether your screening information may be kept to help improve Vaakya.",
   },
   {
     icon: Eye,
-    title: "Auditability",
-    text: "Every extraction should remain traceable to source statements and reviewable by humans.",
+    title: "Clear about how information is used",
+    text: "We explain how consented information may help us improve screening support.",
+  },
+  {
+    icon: Lock,
+    title: "Your information is protected",
+    text: "We handle screening information with care and protect who can see it.",
+  },
+  {
+    icon: KeyRound,
+    title: "Only the right people can help",
+    text: "Access is limited according to each person’s role and responsibility.",
+  },
+  {
+    icon: Eye,
+    title: "Clear, reviewable information",
+    text: "Care teams can understand the observations behind a screening recommendation.",
   },
   {
     icon: Scale,
-    title: "Bias review",
-    text: "Validation must compare performance across language, region, age, and demographic slices.",
+    title: "Fairness matters",
+    text: "We review how the service works for families with different languages, ages, and backgrounds.",
   },
 ]
 

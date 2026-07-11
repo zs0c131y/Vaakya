@@ -11,9 +11,11 @@ const MIN_CONVERSATION_PANEL_HEIGHT = 480
 export default function BalancedReviewColumns({
   conversation,
   evidence,
+  balanced = true,
 }: {
   conversation: ReactNode
   evidence: ReactNode
+  balanced?: boolean
 }) {
   const conversationOuterRef = useRef<HTMLDivElement>(null)
   const evidenceOuterRef = useRef<HTMLDivElement>(null)
@@ -40,6 +42,10 @@ export default function BalancedReviewColumns({
     }
 
     const measure = () => {
+      if (!balanced) {
+        commit("none", null)
+        return
+      }
       if (window.innerWidth < 1024) {
         commit("none", null)
         return
@@ -94,7 +100,7 @@ export default function BalancedReviewColumns({
       observer.disconnect()
       window.removeEventListener("resize", update)
     }
-  }, [])
+  }, [balanced])
 
   const conversationStyle = mode === "conversation" && height ? { height } : undefined
   const evidenceStyle = mode === "evidence" && height ? { height } : undefined
@@ -114,7 +120,7 @@ export default function BalancedReviewColumns({
       <div
         ref={evidenceOuterRef}
         style={evidenceStyle}
-        className={mode === "evidence" ? "min-h-0 overflow-y-auto pr-1 lg:sticky lg:top-4 xl:top-5" : "lg:sticky lg:top-4 xl:top-5"}
+        className={balanced ? (mode === "evidence" ? "min-h-0 overflow-y-auto pr-1 lg:sticky lg:top-4 xl:top-5" : "lg:sticky lg:top-4 xl:top-5") : ""}
       >
         <div ref={evidenceInnerRef}>{evidence}</div>
       </div>

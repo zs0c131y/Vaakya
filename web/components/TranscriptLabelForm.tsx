@@ -35,7 +35,7 @@ function formatDate(value?: string) {
 }
 
 export default function TranscriptLabelForm({ transcriptId, initialLabels }: { transcriptId: string; initialLabels: ClinicianLabels | null }) {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(true)
   const [confirmedAsd, setConfirmedAsd] = useState(initialLabels?.confirmed_asd || "")
   const [referralNeeded, setReferralNeeded] = useState(initialLabels?.referral_needed || "")
   const [severityLevel, setSeverityLevel] = useState(initialLabels?.severity_level || "")

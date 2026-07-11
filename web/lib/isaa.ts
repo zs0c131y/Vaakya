@@ -51,6 +51,19 @@ const raw: [IsaaDomain, string, string][] = [
 export const ISAA_QUESTIONS: IsaaQuestion[] = raw.map(([domain, prompt, helper], index) => ({ id: index + 1, domain, prompt, helper }))
 export const ISAA_ANSWER_OPTIONS = [[1,"Rarely","Up to about 20% of the time"],[2,"Sometimes","About 21–40%"],[3,"Frequently","About 41–60%"],[4,"Mostly","About 61–80%"],[5,"Almost always","About 81–100%"]].map(([value,label,detail]) => ({ value: value as IsaaAnswer, label: label as string, detail: detail as string }))
 export type IsaaIntake = { relationship?: "parent" | "caregiver"; name?: string; email?: string; phone?: string; ageYears?: number; gender?: "girl" | "boy" | "another" | "prefer_not_to_say" }
+export function isValidEmail(value: string) {
+  const email = value.trim()
+  if (email.length > 254 || !/^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]{0,61}[A-Z0-9])?)+$/i.test(email)) return false
+  const [local, domain] = email.split("@")
+  return Boolean(local && domain && local.length <= 64 && !local.startsWith(".") && !local.endsWith(".") && !local.includes("..") && !domain.includes(".."))
+}
+export function normalizePhoneNumber(value: string) {
+  const input = value.trim()
+  if (!/^[+()\d\s.-]+$/.test(input)) return null
+  const digits = input.replace(/\D/g, "")
+  if (digits.length < 8 || digits.length > 15 || /^0+$/.test(digits)) return null
+  return input.startsWith("+") ? `+${digits}` : digits
+}
 export type IsaaOutcome = { recommendation: "clinical_discussion" | "observe_and_review" | "prompt_attention"; reason: string; evidence: { domain: IsaaDomain; label: string; items: string[] }[]; totalScore: number; maxScore: number; completed: boolean; confidence: "sufficient" | "more_information"; screenedQuestionIds: number[] }
 const CORE = [1,4,15,16,20,24,30,31,29]
 const RELATED: Record<number, number[]> = { 1:[2,3,4,5,7,8,9], 4:[5,6,7,8,9], 15:[16,17,18,19,20,21,22,23], 16:[20,23], 20:[17,18,21,22,23], 24:[25,26,27,28,29,30], 30:[24,28], 31:[32,33,34,35,36], 29:[] }

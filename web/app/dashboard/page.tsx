@@ -3,6 +3,8 @@ import { ArrowUpRight } from "lucide-react"
 import DashboardSidebar from "@/components/DashboardSidebar"
 import { requireCurrentUser } from "@/lib/auth"
 import { getVaakyaDb } from "@/lib/mongodb"
+import type { IsaaAnswer } from "@/lib/isaa"
+import type { Filter } from "mongodb"
 
 export const dynamic = "force-dynamic"
 
@@ -20,12 +22,14 @@ type TranscriptDoc = {
       }
     } | null
   }[]
-  researchView?: { title?: string; messages?: TranscriptDoc["messages"] }
+  researchView?: { title?: string; messages?: TranscriptDoc["messages"]; isaa?: IsaaRecord }
   clinicianLabels?: { labeledAt?: Date }
   updatedAt?: Date
   createdAt?: Date
   sessionType?: "chat" | "isaa_questionnaire"
+  isaa?: IsaaRecord
 }
+type IsaaRecord = { answers?: Record<number, IsaaAnswer>; outcome?: { recommendation?: string } }
 
 function formatDate(date?: Date) {
   if (!date) return "Unknown"
@@ -52,18 +56,20 @@ function scoreBadgeClass(recommendation?: string) {
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>
+  searchParams: Promise<{ view?: string; type?: string }>
 }) {
   const { user } = await requireCurrentUser()
-  const { view } = await searchParams
+  const { view, type } = await searchParams
   const showReviewed = view === "reviewed"
   const isResearcher = user.role === "researcher"
 
   const db = await getVaakyaDb()
   const notDeleted = { deletedAt: { $exists: false } }
+  const typeFilter: Filter<TranscriptDoc> = type === "questionnaire" ? { sessionType: "isaa_questionnaire" } : type === "chat" ? { $or: [{ sessionType: "chat" }, { sessionType: { $exists: false } }] } : {}
   const viewFilter = showReviewed
     ? { ...notDeleted, "clinicianLabels.labeledAt": { $exists: true } }
     : notDeleted
+  const filteredView = { ...viewFilter, ...typeFilter } as Filter<TranscriptDoc>
   const transcriptsCollection = db.collection<TranscriptDoc>("chat_transcripts")
   const [
     transcripts,
@@ -74,7 +80,7 @@ export default async function DashboardPage({
   ] = await Promise.all([
     transcriptsCollection
       .find(
-        viewFilter,
+        filteredView,
         isResearcher
           ? { projection: { _id: 1, researchView: 1, sessionType: 1, updatedAt: 1, createdAt: 1, "clinicianLabels.labeledAt": 1 } }
           : undefined,
@@ -102,7 +108,7 @@ export default async function DashboardPage({
             <p className="mt-2 max-w-2xl text-sm leading-6 text-taupe">
               {showReviewed
                 ? "Sessions that already carry clinician ground-truth labels."
-                : "Review caregiver transcripts, structured scores, and shared cases. Vaakya is a screening support tool, not a diagnosis."}
+                : "Review caregiver concerns, screening guidance, and shared records. Vaakya supports screening and does not provide a diagnosis."}
             </p>
           </div>
 
@@ -125,7 +131,7 @@ export default async function DashboardPage({
               <h2 className="text-base font-extrabold text-espresso">
                 {showReviewed ? "Reviewed sessions" : "Recent sessions"}
               </h2>
-              <div className="flex gap-1 rounded-full bg-oat-deep p-1">
+              <div className="flex flex-wrap gap-1 rounded-full bg-oat-deep p-1">
                 <Link
                   href="/dashboard"
                   className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
@@ -134,6 +140,8 @@ export default async function DashboardPage({
                 >
                   Queue
                 </Link>
+                <Link href={`/dashboard?${new URLSearchParams({ ...(showReviewed ? { view: "reviewed" } : {}), type: "questionnaire" })}`} className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${type === "questionnaire" ? "bg-card text-espresso shadow-sm" : "text-taupe hover:text-espresso"}`}>Questionnaires</Link>
+                <Link href={`/dashboard?${new URLSearchParams({ ...(showReviewed ? { view: "reviewed" } : {}), type: "chat" })}`} className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${type === "chat" ? "bg-card text-espresso shadow-sm" : "text-taupe hover:text-espresso"}`}>Chats</Link>
                 <Link
                   href="/dashboard?view=reviewed"
                   className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
@@ -146,9 +154,9 @@ export default async function DashboardPage({
             </div>
 
             <div className="hidden grid-cols-[minmax(0,1fr)_130px_150px_100px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid xl:grid-cols-[minmax(0,1fr)_150px_170px_110px]">
-              <span>Session</span>
+              <span>Record</span>
               <span>Updated</span>
-              <span>AI guidance</span>
+              <span>Screening guidance</span>
               <span>Status</span>
             </div>
 
@@ -162,6 +170,9 @@ export default async function DashboardPage({
                   const presentation = isResearcher ? transcript.researchView : transcript
                   const messages = presentation?.messages || []
                   const score = latestScore({ ...transcript, messages })
+                  const questionnaireOutcome = isResearcher ? transcript.researchView?.isaa?.outcome : transcript.isaa?.outcome
+                  const questionnaireResponseCount = Object.keys(isResearcher ? transcript.researchView?.isaa?.answers || {} : transcript.isaa?.answers || {}).length
+                  const guidance = score?.recommendation || questionnaireOutcome?.recommendation
                   const userMessages = messages.filter((message) => message.role === "user").length
                   const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
                   const firstCaregiverMessage =
@@ -179,18 +190,17 @@ export default async function DashboardPage({
                           {visibleTitle}
                           <ArrowUpRight size={13} className="ml-1.5 inline -translate-y-px text-taupe-light transition group-hover:text-terra" />
                         </p>
-                        <span className={transcript.sessionType === "isaa_questionnaire" ? "stamp stamp-terra mt-1" : "stamp mt-1"}>{transcript.sessionType === "isaa_questionnaire" ? "ISAA Q&A" : "Model-backed chat"}</span>
                         <p className="mt-1 line-clamp-1 text-sm leading-6 text-taupe">
                           {visibleExcerpt}
                         </p>
                       </div>
                       <div className="text-xs font-semibold leading-5 text-taupe">
                         <p>{formatDate(transcript.updatedAt || transcript.createdAt)}</p>
-                        <p className="text-taupe-light">{userMessages} caregiver turns</p>
+                        <p className="text-taupe-light">{transcript.sessionType === "isaa_questionnaire" ? `${questionnaireResponseCount} responses` : `${userMessages} caregiver turns`}</p>
                       </div>
                       <div>
-                        <span className={scoreBadgeClass(score?.recommendation)}>
-                          {labelRecommendation(score?.recommendation)}
+                        <span className={scoreBadgeClass(guidance === "clinical_discussion" ? "developmental_check" : guidance === "prompt_attention" ? "prompt_referral" : guidance)}>
+                          {guidance === "clinical_discussion" ? "Clinical discussion" : guidance === "prompt_attention" ? "Prompt clinical attention" : labelRecommendation(guidance)}
                         </span>
                         {score && (
                           <p className="mt-1 text-[11px] font-semibold text-taupe-light">

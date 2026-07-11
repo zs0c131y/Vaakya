@@ -13,8 +13,8 @@ const steps = [
   {
     icon: NotebookPen,
     step: "Step 2",
-    title: "We structure the evidence",
-    text: "The AI organizes your narrative into six clinical domains, notes red flags, and keeps your exact words as quotes.",
+    title: "We help make sense of it",
+    text: "Vaakya brings together the observations you share and highlights what may be helpful to discuss with a clinician.",
   },
   {
     icon: ClipboardList,
@@ -40,7 +40,7 @@ export default function HowItWorks() {
             Three gentle steps from <em>worry</em> to a plan.
           </h2>
           <p className="section-lead mx-auto">
-            Vaakya keeps the experience simple for you while preserving the structure clinicians need.
+            Vaakya keeps the experience simple while helping you prepare for a more useful conversation with your clinician.
           </p>
         </motion.div>
 

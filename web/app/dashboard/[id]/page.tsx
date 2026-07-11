@@ -12,6 +12,7 @@ import { logServerError } from "@/lib/logging"
 import { getVaakyaDb } from "@/lib/mongodb"
 import { quoteSupportsDomainEvidence, type ScreeningAnalysis, type ScreeningDomain } from "@/lib/screening"
 import { recommendationLabel, scoreBreakdown } from "@/lib/transcript"
+import { ISAA_ANSWER_OPTIONS, ISAA_DOMAINS, ISAA_QUESTIONS, type IsaaAnswer, type IsaaDomain } from "@/lib/isaa"
 
 export const dynamic = "force-dynamic"
 
@@ -36,6 +37,8 @@ type TranscriptDoc = {
 }
 
 type IsaaRecord = {
+  intake?: { relationship?: string; name?: string; email?: string; phone?: string; ageYears?: number; gender?: string }
+  answers?: Record<number, IsaaAnswer>
   outcome?: { recommendation?: string; reason?: string; evidence?: { label: string; items: string[] }[]; totalScore?: number; maxScore?: number; completed?: boolean }
 }
 
@@ -123,6 +126,11 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   const visibleTitle = isResearcher ? researchView?.title || "Research record" : transcript.title || "Untitled screening"
   const visibleMessages = messages
   const isaa = isResearcher ? researchView?.isaa : transcript.isaa
+  const questionnaireItems = ISAA_QUESTIONS.filter((question) => isaa?.answers?.[question.id]).map((question) => ({
+    ...question,
+    value: isaa?.answers?.[question.id] || 0,
+    answer: ISAA_ANSWER_OPTIONS.find((option) => option.value === isaa?.answers?.[question.id])?.label || "Not recorded",
+  }))
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
@@ -153,15 +161,14 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
           <div className="mb-5 rounded-card border border-line-faint bg-card px-5 py-5 shadow-card sm:px-6">
             <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase text-terra">Session record</p>
-                <span className={transcript.sessionType === "isaa_questionnaire" ? "stamp stamp-terra mt-2" : "stamp mt-2"}>{transcript.sessionType === "isaa_questionnaire" ? "ISAA Q&A questionnaire" : "Model-backed chat"}</span>
+                <p className="text-xs font-bold uppercase text-terra">Screening record</p>
                 <h1 className="mt-2 font-display text-[1.9rem] leading-tight sm:text-[2.35rem]">
                   {visibleTitle}
                 </h1>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-taupe">
                   {isResearcher
-                    ? "Review research-ready screening signals and label status without direct identifiers."
-                    : transcript.sessionType === "isaa_questionnaire" ? "Review the structured caregiver questionnaire, its recorded selections, and clinician label in one place." : "Review the caregiver narrative, triage signals, and clinician label in one place."}
+                    ? "Review this privacy-protected screening record and its review status."
+                    : transcript.sessionType === "isaa_questionnaire" ? "Review the caregiver’s questionnaire responses, outcome, and clinician label in one place." : "Review the caregiver narrative, triage signals, and clinician label in one place."}
                 </p>
               </div>
               <div className="grid gap-2 sm:grid-cols-3 xl:w-[520px] 2xl:w-[560px]">
@@ -175,9 +182,9 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                 <div className="rounded-el border border-line-faint bg-oat px-4 py-3">
                   <p className="flex items-center gap-2 text-[11px] font-bold uppercase text-taupe">
                     <MessageSquareText size={13} />
-                    Caregiver turns
+                    {transcript.sessionType === "isaa_questionnaire" ? "Responses" : "Caregiver turns"}
                   </p>
-                  <p className="mt-1 text-sm font-bold text-espresso">{caregiverTurns}</p>
+                  <p className="mt-1 text-sm font-bold text-espresso">{transcript.sessionType === "isaa_questionnaire" ? questionnaireItems.length : caregiverTurns}</p>
                 </div>
                 <div className="rounded-el border border-line-faint bg-oat px-4 py-3">
                   <p className="flex items-center gap-2 text-[11px] font-bold uppercase text-taupe">
@@ -191,8 +198,16 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
           </div>
 
           <BalancedReviewColumns
+            balanced={transcript.sessionType !== "isaa_questionnaire"}
             conversation={
-            <section
+            transcript.sessionType === "isaa_questionnaire" ? <section className="panel overflow-hidden" aria-label="Questionnaire responses">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line-faint px-5 py-4"><div><h2 className="font-sans text-base font-extrabold text-espresso">Questionnaire responses</h2><p className="mt-0.5 text-xs text-taupe">Responses are grouped by the area they describe.</p></div><span className="stamp">{questionnaireItems.length} responses</span></div>
+              <div className="space-y-5 p-4 sm:p-6">
+                {isaa?.intake && <div className="grid gap-3 sm:grid-cols-3">{[{ label: "Relationship", value: isaa.intake.relationship }, { label: "Child’s age", value: isaa.intake.ageYears ? `${isaa.intake.ageYears} years` : undefined }, { label: "Child’s gender", value: isaa.intake.gender?.replaceAll("_", " ") }].map((item) => <div key={item.label} className="rounded-el bg-oat p-3"><p className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">{item.label}</p><p className="mt-1 text-sm font-bold capitalize text-espresso">{item.value || "Not recorded"}</p></div>)}</div>}
+                {canLabel && isaa?.intake && <section className="overflow-hidden rounded-el border border-line-faint"><div className="bg-oat px-4 py-3"><h3 className="text-sm font-extrabold text-espresso">Caregiver contact details</h3></div><dl className="divide-y divide-line-faint">{[{ label: "Name", value: isaa.intake.name }, { label: "Email", value: isaa.intake.email }, { label: "Phone", value: isaa.intake.phone }].map((item) => <div key={item.label} className="grid gap-1 bg-card px-4 py-3 sm:grid-cols-[110px_1fr] sm:items-center sm:gap-4"><dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">{item.label}</dt><dd className="break-words text-sm font-bold text-espresso">{item.value || "Not recorded"}</dd></div>)}</dl></section>}
+                {(Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => { const entries = questionnaireItems.filter((item) => item.domain === domain); if (!entries.length) return null; return <section key={domain} className="overflow-hidden rounded-el border border-line-faint"><div className="bg-oat px-4 py-3"><h3 className="text-sm font-extrabold text-espresso">{ISAA_DOMAINS[domain]}</h3></div><div className="divide-y divide-line-faint">{entries.map((item) => <div key={item.id} className="flex items-start justify-between gap-4 px-4 py-3"><p className="text-sm leading-6 text-taupe-dark">{item.prompt}</p><span className="shrink-0 stamp">{item.answer}</span></div>)}</div></section> })}
+              </div>
+            </section> : <section
               className="panel flex h-full flex-col overflow-hidden"
               aria-label="Conversation transcript"
             >
@@ -240,7 +255,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
             evidence={
             <section
               className="space-y-4"
-              aria-label="Structured evidence"
+              aria-label="Screening details"
             >
               {triggeredRedFlags.length > 0 && (
                 <div className="rounded-card border border-crimson/30 bg-crimson-wash p-4">
@@ -294,12 +309,12 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
               ) : (
                 isaa?.outcome ? (
                   <div className="panel p-4">
-                    <p className="text-xs font-bold text-taupe">Questionnaire outcome</p>
+                    <p className="text-xs font-bold text-taupe">Screening guidance</p>
                     <p className="mt-1 font-sans text-xl font-extrabold text-espresso">{isaa.outcome.recommendation === "prompt_attention" ? "Prompt clinical attention" : isaa.outcome.recommendation === "clinical_discussion" ? "Clinical discussion" : "Observe and review"}</p>
                     <p className="mt-3 text-sm leading-6 text-taupe-dark">{isaa.outcome.reason}</p>
-                    <div className="mt-4 rounded-el bg-oat p-3"><p className="text-xs font-extrabold text-espresso">Questionnaire evidence</p><ul className="mt-2 space-y-1 text-xs leading-5 text-taupe-dark">{isaa.outcome.evidence?.flatMap((entry) => entry.items.slice(0, 2).map((item) => `${entry.label}: ${item}`)).map((item) => <li key={item}>{item}</li>)}</ul></div>
+                    <div className="mt-4 rounded-el bg-oat p-3"><p className="text-xs font-extrabold text-espresso">Areas considered</p><p className="mt-1 text-[11px] leading-4 text-taupe">The full responses are shown in the questionnaire panel.</p><div className="mt-3 flex flex-wrap gap-2">{(Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => { const count = questionnaireItems.filter((item) => item.domain === domain && item.value >= 3).length; return count ? <span key={domain} className="stamp">{ISAA_DOMAINS[domain]} · {count}</span> : null })}</div></div>
                   </div>
-                ) : <div className="panel p-6 text-center text-sm text-taupe">No structured score has been generated for this session yet.</div>
+                ) : <div className="panel p-6 text-center text-sm text-taupe">Screening guidance is not available for this record yet.</div>
               )}
 
               {canLabel ? (

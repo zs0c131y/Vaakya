@@ -3,6 +3,7 @@ import { getAnonymousOwner } from "@/lib/anonymous-owner"
 import { hasActiveChatConsent } from "@/lib/consent"
 import { createResearchView } from "@/lib/deidentify"
 import { caregiverAuditActor, recordCaseAudit } from "@/lib/case-audit"
+import { isValidEmail, normalizePhoneNumber } from "@/lib/isaa"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -70,13 +71,28 @@ function boundedJson(value: unknown, maxBytes = MAX_SCREENING_BYTES) {
   return value
 }
 
+function cleanQuestionnaire(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Please complete the contact details before continuing.")
+  const questionnaire = value as Record<string, unknown>
+  const intake = questionnaire.intake
+  if (!intake || typeof intake !== "object" || Array.isArray(intake)) throw new Error("Please complete the contact details before continuing.")
+  const contact = intake as Record<string, unknown>
+  const name = cleanText(contact.name, 120)
+  const email = cleanText(contact.email, 254).toLowerCase()
+  const phone = normalizePhoneNumber(cleanText(contact.phone, 40))
+  if (!name || !isValidEmail(email) || !phone) throw new Error("Please enter a valid name, email address, and phone number.")
+  const cleaned = boundedJson({ ...questionnaire, intake: { ...contact, name, email, phone } })
+  if (!cleaned) throw new Error("The questionnaire contains too much information to save.")
+  return cleaned
+}
+
 function cleanChat(chat: ChatTranscript) {
   return {
     id: cleanText(chat.id, 120),
     title: cleanText(chat.title || "New screening", 160),
     createdAt: Number(chat.createdAt || Date.now()),
     sessionType: (chat.sessionType === "isaa_questionnaire" ? "isaa_questionnaire" : "chat") as "chat" | "isaa_questionnaire",
-    isaa: boundedJson(chat.isaa),
+    isaa: chat.sessionType === "isaa_questionnaire" ? cleanQuestionnaire(chat.isaa) : boundedJson(chat.isaa),
     messages: Array.isArray(chat.messages)
       ? chat.messages.slice(-MAX_MESSAGES).map((message) => ({
           id: cleanText(message.id, 120),
@@ -167,7 +183,8 @@ export async function POST(req: Request) {
     })
   } catch (error) {
     console.error(JSON.stringify({ level: "error", event: "chat_sync_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
-    return new Response(JSON.stringify({ error: "Chat transcript could not be saved." }), {
+    const message = error instanceof Error && (error.message.startsWith("Please ") || error.message.startsWith("The questionnaire")) ? error.message : "Your information could not be saved. Please try again."
+    return new Response(JSON.stringify({ error: message }), {
       status: 500,
       headers: { "Content-Type": "application/json" },
     })

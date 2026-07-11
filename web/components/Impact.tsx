@@ -4,17 +4,17 @@ import { motion } from "framer-motion"
 import { BarChart3, BookOpenText, CheckCircle2, FlaskConical, UsersRound } from "lucide-react"
 
 const milestones = [
-  "Consent-based screening sessions",
-  "Clinician-labeled records",
-  "Model improvement and calibration",
-  "Bias, safety, and usability validation",
+  "Family permission and privacy",
+  "Clinician review",
+  "Ongoing improvement",
+  "Careful fairness and safety checks",
 ]
 
 const audiences = [
-  { icon: UsersRound, value: "Caregivers", label: "Lower-friction narrative capture" },
-  { icon: BookOpenText, value: "Clinicians", label: "Reviewable behavior summaries" },
-  { icon: FlaskConical, value: "Researchers", label: "Structured validation workflow" },
-  { icon: BarChart3, value: "Screening model", label: "Improved through reviewed evidence" },
+  { icon: UsersRound, value: "Caregivers", label: "A simpler way to share concerns" },
+  { icon: BookOpenText, value: "Clinicians", label: "Clearer context for conversations" },
+  { icon: FlaskConical, value: "Researchers", label: "Thoughtful study and review" },
+  { icon: BarChart3, value: "Vaakya", label: "Improved through careful review" },
 ]
 
 export default function Impact() {
@@ -29,13 +29,12 @@ export default function Impact() {
             transition={{ duration: 0.45 }}
             className="panel p-8 sm:p-10"
           >
-            <p className="eyebrow">Research path</p>
+            <p className="eyebrow">Growing responsibly</p>
             <h2 className="section-title">
-              From useful intake tool to <em>validated</em> screening model.
+              Better support through <em>careful learning</em>.
             </h2>
             <p className="section-lead">
-              Vaakya turns caregiver observations into reviewable screening evidence, while consented records
-              support validation, calibration, and responsible model improvement.
+              With families’ permission, clinician-reviewed information helps Vaakya become more helpful, fair, and responsible over time.
             </p>
 
             <ul className="mt-8 space-y-3">

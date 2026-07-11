@@ -28,6 +28,7 @@ import PasswordInput from "@/components/PasswordInput"
 import Select from "@/components/Select"
 import BrandMark from "@/components/BrandMark"
 import SystemAdminSettingsForm from "@/components/SystemAdminSettingsForm"
+import { ISAA_ANSWER_OPTIONS, ISAA_DOMAINS, ISAA_QUESTIONS, type IsaaAnswer, type IsaaDomain } from "@/lib/isaa"
 import {
   Sidebar,
   SidebarDivider,
@@ -62,6 +63,7 @@ type ResetRequest = {
 }
 
 type AdminView = "accounts" | "requests" | "chats" | "settings"
+type ChatFilter = "all" | "questionnaire" | "chat"
 
 type SysaChat = {
   _id: string
@@ -75,6 +77,7 @@ type SysaChat = {
   insertedAt?: string
   deletedAt?: string
   sessionType?: "chat" | "isaa_questionnaire"
+  isaa?: { answers?: Record<number, IsaaAnswer> }
 }
 
 type SysaAccount = {
@@ -186,6 +189,7 @@ export default function SysaPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [actionBusy, setActionBusy] = useState("")
   const [query, setQuery] = useState("")
+  const [chatFilter, setChatFilter] = useState<ChatFilter>("all")
   const [newUser, setNewUser] = useState({ name: "", email: "", phone: "", password: "", role: "clinician" })
   const [detailTarget, setDetailTarget] = useState<SysaUser | null>(null)
   const [profileDraft, setProfileDraft] = useState({ name: "", email: "", phone: "" })
@@ -483,15 +487,12 @@ export default function SysaPage() {
 
   const filteredChats = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return chats
     return chats.filter(
       (chat) =>
-        String(chat.title || "").toLowerCase().includes(q) ||
-        String(chat.ownerClientId || "").toLowerCase().includes(q) ||
-        String(chat.chatId || "").toLowerCase().includes(q) ||
-        chat._id.toLowerCase().includes(q),
+        (chatFilter === "all" || (chatFilter === "questionnaire" ? chat.sessionType === "isaa_questionnaire" : chat.sessionType !== "isaa_questionnaire")) &&
+        (!q || String(chat.title || "").toLowerCase().includes(q) || String(chat.ownerClientId || "").toLowerCase().includes(q) || String(chat.chatId || "").toLowerCase().includes(q) || chat._id.toLowerCase().includes(q)),
     )
-  }, [chats, query])
+  }, [chats, query, chatFilter])
 
   const stats = useMemo(
     () => ({
@@ -510,7 +511,7 @@ export default function SysaPage() {
     { label: "Active", value: stats.active, supporting: "Ready for review work", icon: UserRoundCheck },
     { label: "Inactive", value: stats.inactive, supporting: "Access paused", icon: UserRoundX },
     { label: "Open requests", value: stats.openRequests, supporting: "Password support", icon: Activity },
-    { label: "Saved chats", value: stats.chats, supporting: "Screening transcripts", icon: MessageSquareText },
+    { label: "Screening records", value: stats.chats, supporting: "Caregiver chats and questionnaires", icon: MessageSquareText },
   ]
   const viewCopy: Record<AdminView, { eyebrow: string; title: string; lead: string }> = {
     accounts: {
@@ -524,14 +525,14 @@ export default function SysaPage() {
       lead: "Review open account recovery requests from the self-serve reset flow.",
     },
     chats: {
-      eyebrow: "Transcript operations",
-      title: "Saved chats",
+      eyebrow: "Screening records",
+      title: "Caregiver records",
       lead: "Review saved screening chats and permanently remove records when required.",
     },
     settings: {
       eyebrow: "Account",
       title: "Profile & settings",
-      lead: "Review your system-administration account and manage this signed-in session.",
+      lead: "Review your administrator account and manage your sign-in settings.",
     },
   }
 
@@ -546,7 +547,7 @@ export default function SysaPage() {
             <span className="leading-tight">
               <span className="block font-display text-xl text-[#FFF8F2]">Vaakya</span>
               <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#8D7F77]">
-                System administration
+                Account administration
               </span>
             </span>
           </div>
@@ -1017,10 +1018,13 @@ export default function SysaPage() {
             <section className="panel overflow-hidden">
               <div className="flex flex-col gap-3 border-b border-line-faint px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-base font-extrabold text-espresso">Saved screening chats</h2>
+                  <h2 className="text-base font-extrabold text-espresso">Caregiver records</h2>
                   <p className="mt-0.5 text-xs font-semibold text-taupe-light">
                     {filteredChats.length} {filteredChats.length === 1 ? "chat" : "chats"} shown
                   </p>
+                </div>
+                <div className="flex gap-1 rounded-full bg-oat-deep p-1">
+                  {([ ["all", "All"], ["questionnaire", "Questionnaires"], ["chat", "Chats"] ] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setChatFilter(value)} className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${chatFilter === value ? "bg-card text-espresso shadow-sm" : "text-taupe hover:text-espresso"}`}>{label}</button>)}
                 </div>
                 <span className="stamp stamp-danger">Permanent removal</span>
               </div>
@@ -1037,7 +1041,7 @@ export default function SysaPage() {
                   <div className="px-5 py-14 text-center">
                     <MessageSquareText size={18} className="mx-auto text-taupe-light" />
                     <p className="mt-3 text-sm font-bold text-espresso">No matching chats</p>
-                    <p className="mt-1 text-xs leading-5 text-taupe">No saved chats match the current search.</p>
+                    <p className="mt-1 text-xs leading-5 text-taupe">No caregiver records match the current search.</p>
                   </div>
                 ) : (
                   filteredChats.map((chat) => (
@@ -1061,7 +1065,6 @@ export default function SysaPage() {
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-espresso">{chat.title || "Untitled screening"}</p>
-                          <span className={chat.sessionType === "isaa_questionnaire" ? "stamp stamp-terra mt-1" : "stamp mt-1"}>{chat.sessionType === "isaa_questionnaire" ? "ISAA Q&A" : "Model-backed chat"}</span>
                           <p className="mt-0.5 break-all text-xs font-semibold text-taupe-light">{chat._id}</p>
                           {chat.deletedAt && <span className="stamp mt-2">Deleted by user</span>}
                         </div>
@@ -1454,7 +1457,7 @@ export default function SysaPage() {
             <div className="shrink-0 border-b border-line-faint bg-oat px-5 py-4 sm:px-6">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-terra">{chatViewTarget.sessionType === "isaa_questionnaire" ? "ISAA Q&A questionnaire" : "Saved chat"}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-terra">Saved record</p>
                   <h2 id="chat-preview-title" className="mt-1 truncate font-display text-2xl leading-tight text-espresso">
                     {chatViewTarget.title || "Untitled screening"}
                   </h2>
@@ -1475,7 +1478,15 @@ export default function SysaPage() {
             </div>
 
             <div className="min-h-0 flex-1 overscroll-contain overflow-y-auto px-4 py-5 sm:px-6">
-              {!chatViewTarget.messages || chatViewTarget.messages.length === 0 ? (
+              {chatViewTarget.sessionType === "isaa_questionnaire" ? (
+                <div className="space-y-5">
+                  {(Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => {
+                    const entries = ISAA_QUESTIONS.filter((question) => question.domain === domain && chatViewTarget.isaa?.answers?.[question.id])
+                    if (!entries.length) return null
+                    return <section key={domain} className="overflow-hidden rounded-el border border-line-faint"><div className="bg-oat px-4 py-3"><h3 className="text-sm font-extrabold text-espresso">{ISAA_DOMAINS[domain]}</h3></div><div className="divide-y divide-line-faint">{entries.map((question) => <div key={question.id} className="flex items-start justify-between gap-4 px-4 py-3"><p className="text-sm leading-6 text-taupe-dark">{question.prompt}</p><span className="shrink-0 stamp">{ISAA_ANSWER_OPTIONS.find((option) => option.value === chatViewTarget.isaa?.answers?.[question.id])?.label}</span></div>)}</div></section>
+                  })}
+                </div>
+              ) : !chatViewTarget.messages || chatViewTarget.messages.length === 0 ? (
                 <p className="py-10 text-center text-sm text-taupe">No messages are available for this chat.</p>
               ) : (
                 <div className="space-y-4">

@@ -11,8 +11,8 @@ const principles = [
   },
   {
     icon: Workflow,
-    title: "Structured behind the scenes",
-    copy: "The system tracks age, context, domains, red flags, and missing details as the chat develops.",
+    title: "Guided with care",
+    copy: "Vaakya asks gentle follow-up questions to better understand what you are seeing day to day.",
   },
   {
     icon: ShieldAlert,
@@ -26,13 +26,13 @@ const principles = [
   },
   {
     icon: ClipboardCheck,
-    title: "Research capture",
-    copy: "Structured records help improve screening quality through review and validation.",
+    title: "Improving with care",
+    copy: "With permission, reviewed information can help us make screening support more useful for families.",
   },
   {
     icon: LockKeyhole,
-    title: "Governed access",
-    copy: "Privacy, retention, role-based access, and auditability are visible parts of the workflow.",
+    title: "Private by design",
+    copy: "We are clear about who can access information and why, so families can feel informed and supported.",
   },
 ]
 
@@ -54,8 +54,8 @@ export default function Differentiators() {
                 Trust comes from <em className="text-peach">showing the boundary</em>, not hiding it.
               </h2>
               <p className="mt-5 max-w-lg text-[15px] leading-7 text-[#CFC2BA]">
-                Vaakya should feel modern, but never overconfident. The UI makes data capture, uncertainty,
-                and clinician review visible in the same place where you chat.
+                Vaakya should feel modern, but never overconfident. It helps you understand what has been shared,
+                what remains unclear, and when a clinician’s guidance is important.
               </p>
               <a
                 href="/explore"
