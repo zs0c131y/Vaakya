@@ -161,6 +161,8 @@ export default function SysaPage() {
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar, ready: sidebarReady } = useSidebarCollapse("sysa:sidebar")
   const [activeView, setActiveView] = useState<AdminView>("accounts")
   const [createOpen, setCreateOpen] = useState(false)
+  const [bulkInviteOpen, setBulkInviteOpen] = useState(false)
+  const [bulkInviteText, setBulkInviteText] = useState("")
   const accountNameIsLong = (account?.name || "").length > 18
 
   const loadData = async () => {
@@ -281,6 +283,14 @@ export default function SysaPage() {
     } finally {
       setActionBusy("")
     }
+  }
+
+  const sendBulkInvites = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const invites = bulkInviteText.split(/\r?\n/).map((line) => line.split(",").map((value) => value.trim())).filter((row) => row.length >= 3).map(([name, email, password, role]) => ({ name, email, password, role: role || "clinician" }))
+    if (!invites.length) { setError("Add one invitation per line: name, email, temporary password, optional role."); return }
+    setActionBusy("bulk")
+    try { const res = await fetch("/api/sysa/users/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invites }) }); const data = await res.json(); if (!res.ok) throw new Error(data.error); setMessage(`${data.created} invitation${data.created === 1 ? "" : "s"} sent.`); setBulkInviteOpen(false); setBulkInviteText(""); loadData() } catch (error) { setError(error instanceof Error ? error.message : "Bulk invitations could not be sent.") } finally { setActionBusy("") }
   }
 
   const updateUser = async (id: string, body: Record<string, unknown>) => {
@@ -678,10 +688,13 @@ export default function SysaPage() {
                   />
                 </label>
                 {activeView === "accounts" ? (
+                  <>
+                  <button type="button" onClick={() => setBulkInviteOpen(true)} className="btn-secondary h-11 shrink-0">Bulk invite</button>
                   <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary h-11 shrink-0">
                     <Plus size={16} />
                     Invite reviewer
                   </button>
+                  </>
                 ) : (
                   <button
                     type="button"
@@ -1018,6 +1031,16 @@ export default function SysaPage() {
         </div>
       </main>
 
+      {bulkInviteOpen && (
+        <div className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm" onClick={() => setBulkInviteOpen(false)}>
+          <form role="dialog" aria-modal="true" aria-labelledby="bulk-invite-title" onClick={(event) => event.stopPropagation()} onSubmit={sendBulkInvites} className="w-full max-w-xl rounded-card bg-card p-6 shadow-lift">
+            <div className="flex items-start justify-between gap-4"><div><h2 id="bulk-invite-title" className="text-lg font-extrabold text-espresso">Bulk invite reviewers</h2><p className="mt-1 text-sm leading-6 text-taupe">Paste one invitation per line: full name, email, temporary password, optional role.</p></div><button type="button" onClick={() => setBulkInviteOpen(false)} className="grid h-9 w-9 place-items-center rounded-el text-taupe hover:bg-oat" aria-label="Close bulk invite"><X size={16} /></button></div>
+            <textarea value={bulkInviteText} onChange={(event) => setBulkInviteText(event.target.value)} rows={9} placeholder={"Asha Rao, asha@example.com, TempPass1!, clinician\nRavi Shah, ravi@example.com, TempPass2!, researcher"} className="mt-5 w-full resize-y rounded-el border border-line bg-oat px-4 py-3 font-mono text-sm text-espresso outline-none focus:border-terra" required />
+            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setBulkInviteOpen(false)} className="btn-secondary">Cancel</button><button type="submit" disabled={actionBusy === "bulk"} className="btn-primary disabled:opacity-60">{actionBusy === "bulk" ? "Sending..." : "Send invitations"}</button></div>
+          </form>
+        </div>
+      )}
+
       {createOpen && (
         <div
           className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm"
@@ -1248,6 +1271,11 @@ export default function SysaPage() {
               <button type="button" onClick={() => setResetTarget(detailTarget)} className="btn-secondary h-10">
                 Reset password
               </button>
+              {detailTarget.role === "admin" && (
+                <button type="button" onClick={() => updateUser(detailTarget._id, { superAdmin: true })} disabled={actionBusy === detailTarget._id} className="btn-secondary h-10 disabled:opacity-50">
+                  Grant super-admin access
+                </button>
+              )}
               <button type="button" onClick={() => setDetailTarget(null)} className="btn-secondary h-10">
                 Close
               </button>

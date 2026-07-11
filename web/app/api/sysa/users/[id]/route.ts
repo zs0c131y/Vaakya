@@ -1,5 +1,5 @@
 import { ObjectId, type WithId } from "mongodb"
-import { hashPassword, isSysaAuthenticated, revokeUserSessions, type ClinicianUser, type UserRole, usersCollection } from "@/lib/auth"
+import { getSysaSession, grantSuperAdminAccess, hashPassword, isSysaAuthenticated, revokeUserSessions, type ClinicianUser, type UserRole, usersCollection } from "@/lib/auth"
 import { passwordResetEmail, sendMail } from "@/lib/mail"
 import { getVaakyaDb } from "@/lib/mongodb"
 import { validatePassword } from "@/lib/password"
@@ -67,6 +67,12 @@ export async function PATCH(req: Request, context: RouteContext) {
     if (result.matchedCount === 0) return Response.json({ error: "User not found." }, { status: 404 })
 
     const user = await users.findOne({ _id: objectId })
+
+    if (body.superAdmin === true && user) {
+      const promoter = await getSysaSession()
+      if (!promoter) return Response.json({ error: "Unauthorized." }, { status: 401 })
+      await grantSuperAdminAccess(user, promoter.email)
+    }
 
     if (body.active === false) {
       await revokeUserSessions(objectId)

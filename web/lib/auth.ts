@@ -49,6 +49,7 @@ export type SystemAdminAccount = {
   passwordHash?: string
   updatedAt: Date
   createdAt: Date
+  promotedBy?: string
 }
 
 const USER_SESSION_COOKIE = "vaakya_session"
@@ -88,6 +89,19 @@ async function passwordResetTokensCollection(): Promise<Collection<PasswordReset
 
 async function systemAdminAccountsCollection(): Promise<Collection<SystemAdminAccount>> {
   return (await getVaakyaDb()).collection<SystemAdminAccount>("system_admin_accounts")
+}
+
+export async function grantSuperAdminAccess(user: WithId<ClinicianUser>, promotedBy: string) {
+  if (user.role !== "admin" || !user.active) throw new Error("Only active workspace administrators can be escalated.")
+  const accounts = await systemAdminAccountsCollection()
+  const existing = await accounts.findOne({ email: user.email })
+  if (existing?.promotedBy && existing.promotedBy !== promotedBy) throw new Error("This super-admin is protected by its original promoter.")
+  const now = new Date()
+  await accounts.updateOne(
+    { email: user.email },
+    { $set: { name: user.name, email: user.email, phone: user.phone || "", passwordHash: user.passwordHash, promotedBy, updatedAt: now }, $setOnInsert: { createdAt: now } },
+    { upsert: true },
+  )
 }
 
 export async function createPasswordResetToken(userId: ObjectId, email: string) {
