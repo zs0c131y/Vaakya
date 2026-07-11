@@ -24,6 +24,7 @@ type TranscriptDoc = {
   clinicianLabels?: { labeledAt?: Date }
   updatedAt?: Date
   createdAt?: Date
+  sessionType?: "chat" | "isaa_questionnaire"
 }
 
 function formatDate(date?: Date) {
@@ -75,7 +76,7 @@ export default async function DashboardPage({
       .find(
         viewFilter,
         isResearcher
-          ? { projection: { _id: 1, researchView: 1, updatedAt: 1, createdAt: 1, "clinicianLabels.labeledAt": 1 } }
+          ? { projection: { _id: 1, researchView: 1, sessionType: 1, updatedAt: 1, createdAt: 1, "clinicianLabels.labeledAt": 1 } }
           : undefined,
       )
       .sort({ updatedAt: -1 })
@@ -178,6 +179,7 @@ export default async function DashboardPage({
                           {visibleTitle}
                           <ArrowUpRight size={13} className="ml-1.5 inline -translate-y-px text-taupe-light transition group-hover:text-terra" />
                         </p>
+                        <span className={transcript.sessionType === "isaa_questionnaire" ? "stamp stamp-terra mt-1" : "stamp mt-1"}>{transcript.sessionType === "isaa_questionnaire" ? "ISAA Q&A" : "Model-backed chat"}</span>
                         <p className="mt-1 line-clamp-1 text-sm leading-6 text-taupe">
                           {visibleExcerpt}
                         </p>

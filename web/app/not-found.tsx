@@ -46,16 +46,6 @@ export default function NotFound() {
             </Link>
           </div>
 
-          <div className="mt-14 grid max-w-md gap-4 sm:grid-cols-2">
-            <div className="panel p-5">
-              <p className="text-sm font-extrabold text-espresso">Screening only</p>
-              <p className="mt-1 text-xs leading-5 text-taupe">Vaakya supports observation, not diagnosis.</p>
-            </div>
-            <div className="panel p-5">
-              <p className="text-sm font-extrabold text-espresso">Start again</p>
-              <p className="mt-1 text-xs leading-5 text-taupe">Begin a new screening whenever you&apos;re ready.</p>
-            </div>
-          </div>
         </div>
       </div>
     </main>

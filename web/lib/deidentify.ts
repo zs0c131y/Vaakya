@@ -35,13 +35,26 @@ export function deidentifyValue<T>(value: T): T {
 
 type ResearchMessage = { id?: string; role: string; content: string; screening?: unknown; status?: string; type?: string }
 
-export function createResearchView(input: { messages: ResearchMessage[] }) {
+export function createResearchView(input: { messages: ResearchMessage[]; isaa?: unknown }) {
+  const isaa = deidentifyValue(input.isaa)
+  if (isaa && typeof isaa === "object" && "intake" in isaa) {
+    const record = isaa as Record<string, unknown>
+    const intake = record.intake && typeof record.intake === "object" ? record.intake as Record<string, unknown> : {}
+    record.intake = { relationship: intake.relationship, ageYears: intake.ageYears, gender: intake.gender }
+  }
   return {
     title: deidentifiedSessionTitle(),
     messages: input.messages.map((message) => ({
       ...message,
-      content: deidentifyText(message.content),
+      content: message.id?.startsWith("isaa-intake-answer-name")
+        ? "[name removed]"
+        : message.id?.startsWith("isaa-intake-answer-email")
+          ? "[email removed]"
+          : message.id?.startsWith("isaa-intake-answer-phone")
+            ? "[phone removed]"
+            : deidentifyText(message.content),
       screening: deidentifyValue(message.screening),
     })),
+    isaa,
   }
 }

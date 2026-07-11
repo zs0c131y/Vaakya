@@ -21,6 +21,8 @@ type ChatTranscript = {
   title: string
   messages: TranscriptMessage[]
   createdAt: number
+  sessionType?: "chat" | "isaa_questionnaire"
+  isaa?: unknown
 }
 
 type SyncRequest = {
@@ -37,6 +39,8 @@ type ChatTranscriptDocument = {
   title: string
   messages: ReturnType<typeof cleanChat>["messages"]
   researchView: ReturnType<typeof createResearchView>
+  sessionType?: "chat" | "isaa_questionnaire"
+  isaa?: unknown
   createdAt: Date
   updatedAt: Date
   insertedAt: Date
@@ -71,6 +75,8 @@ function cleanChat(chat: ChatTranscript) {
     id: cleanText(chat.id, 120),
     title: cleanText(chat.title || "New screening", 160),
     createdAt: Number(chat.createdAt || Date.now()),
+    sessionType: (chat.sessionType === "isaa_questionnaire" ? "isaa_questionnaire" : "chat") as "chat" | "isaa_questionnaire",
+    isaa: boundedJson(chat.isaa),
     messages: Array.isArray(chat.messages)
       ? chat.messages.slice(-MAX_MESSAGES).map((message) => ({
           id: cleanText(message.id, 120),
@@ -138,6 +144,8 @@ export async function POST(req: Request) {
           title: transcript.title,
           messages: transcript.messages,
           researchView: createResearchView(transcript),
+          sessionType: transcript.sessionType,
+          isaa: transcript.isaa,
           createdAt: new Date(transcript.createdAt),
           updatedAt: now,
         },

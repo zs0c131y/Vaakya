@@ -30,7 +30,13 @@ type TranscriptDoc = {
   createdAt?: Date
   deletedAt?: Date
   clinicianLabels?: ClinicianLabels
-  researchView?: { title?: string; messages?: TranscriptMessage[] }
+  researchView?: { title?: string; messages?: TranscriptMessage[]; isaa?: IsaaRecord }
+  sessionType?: "chat" | "isaa_questionnaire"
+  isaa?: IsaaRecord
+}
+
+type IsaaRecord = {
+  outcome?: { recommendation?: string; reason?: string; evidence?: { label: string; items: string[] }[]; totalScore?: number; maxScore?: number; completed?: boolean }
 }
 
 const DOMAIN_LABELS: Record<ScreeningDomain, string> = {
@@ -75,7 +81,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   const transcript = await db.collection<TranscriptDoc>("chat_transcripts").findOne(
     { _id: id, deletedAt: { $exists: false } },
     isResearcher
-      ? { projection: { _id: 1, researchView: 1, updatedAt: 1, createdAt: 1, "clinicianLabels.labeledAt": 1 } }
+      ? { projection: { _id: 1, researchView: 1, sessionType: 1, updatedAt: 1, createdAt: 1, "clinicianLabels.labeledAt": 1 } }
       : undefined,
   )
 
@@ -116,6 +122,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
   const visibleTitle = isResearcher ? researchView?.title || "Research record" : transcript.title || "Untitled screening"
   const visibleMessages = messages
+  const isaa = isResearcher ? researchView?.isaa : transcript.isaa
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
@@ -147,13 +154,14 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
             <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase text-terra">Session record</p>
+                <span className={transcript.sessionType === "isaa_questionnaire" ? "stamp stamp-terra mt-2" : "stamp mt-2"}>{transcript.sessionType === "isaa_questionnaire" ? "ISAA Q&A questionnaire" : "Model-backed chat"}</span>
                 <h1 className="mt-2 font-display text-[1.9rem] leading-tight sm:text-[2.35rem]">
                   {visibleTitle}
                 </h1>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-taupe">
                   {isResearcher
                     ? "Review research-ready screening signals and label status without direct identifiers."
-                    : "Review the caregiver narrative, triage signals, and clinician label in one place."}
+                    : transcript.sessionType === "isaa_questionnaire" ? "Review the structured caregiver questionnaire, its recorded selections, and clinician label in one place." : "Review the caregiver narrative, triage signals, and clinician label in one place."}
                 </p>
               </div>
               <div className="grid gap-2 sm:grid-cols-3 xl:w-[520px] 2xl:w-[560px]">
@@ -284,9 +292,14 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                   )}
                 </div>
               ) : (
-                <div className="panel p-6 text-center text-sm text-taupe">
-                  No structured score has been generated for this session yet.
-                </div>
+                isaa?.outcome ? (
+                  <div className="panel p-4">
+                    <p className="text-xs font-bold text-taupe">Questionnaire outcome</p>
+                    <p className="mt-1 font-sans text-xl font-extrabold text-espresso">{isaa.outcome.recommendation === "prompt_attention" ? "Prompt clinical attention" : isaa.outcome.recommendation === "clinical_discussion" ? "Clinical discussion" : "Observe and review"}</p>
+                    <p className="mt-3 text-sm leading-6 text-taupe-dark">{isaa.outcome.reason}</p>
+                    <div className="mt-4 rounded-el bg-oat p-3"><p className="text-xs font-extrabold text-espresso">Questionnaire evidence</p><ul className="mt-2 space-y-1 text-xs leading-5 text-taupe-dark">{isaa.outcome.evidence?.flatMap((entry) => entry.items.slice(0, 2).map((item) => `${entry.label}: ${item}`)).map((item) => <li key={item}>{item}</li>)}</ul></div>
+                  </div>
+                ) : <div className="panel p-6 text-center text-sm text-taupe">No structured score has been generated for this session yet.</div>
               )}
 
               {canLabel ? (

@@ -74,6 +74,7 @@ type SysaChat = {
   updatedAt?: string
   insertedAt?: string
   deletedAt?: string
+  sessionType?: "chat" | "isaa_questionnaire"
 }
 
 type SysaAccount = {
@@ -1060,6 +1061,7 @@ export default function SysaPage() {
                         </span>
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-espresso">{chat.title || "Untitled screening"}</p>
+                          <span className={chat.sessionType === "isaa_questionnaire" ? "stamp stamp-terra mt-1" : "stamp mt-1"}>{chat.sessionType === "isaa_questionnaire" ? "ISAA Q&A" : "Model-backed chat"}</span>
                           <p className="mt-0.5 break-all text-xs font-semibold text-taupe-light">{chat._id}</p>
                           {chat.deletedAt && <span className="stamp mt-2">Deleted by user</span>}
                         </div>
@@ -1452,7 +1454,7 @@ export default function SysaPage() {
             <div className="shrink-0 border-b border-line-faint bg-oat px-5 py-4 sm:px-6">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-terra">Saved chat</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-terra">{chatViewTarget.sessionType === "isaa_questionnaire" ? "ISAA Q&A questionnaire" : "Saved chat"}</p>
                   <h2 id="chat-preview-title" className="mt-1 truncate font-display text-2xl leading-tight text-espresso">
                     {chatViewTarget.title || "Untitled screening"}
                   </h2>

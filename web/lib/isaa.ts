@@ -1,0 +1,88 @@
+export type IsaaDomain = "social" | "emotional" | "communication" | "behaviour" | "sensory" | "cognitive"
+export type IsaaAnswer = 1 | 2 | 3 | 4 | 5
+export type IsaaQuestion = { id: number; domain: IsaaDomain; prompt: string; helper: string }
+
+export const ISAA_DOMAINS: Record<IsaaDomain, string> = {
+  social: "Social relationship and reciprocity", emotional: "Emotional responsiveness", communication: "Speech, language and communication", behaviour: "Behaviour patterns", sensory: "Sensory aspects", cognitive: "Cognitive component",
+}
+
+const raw: [IsaaDomain, string, string][] = [
+  ["social","Does your child avoid or have difficulty maintaining eye contact?","Consider everyday interaction in a way that is meaningful for your child's age."],
+  ["social","Does your child rarely smile back in social interaction?","For example, when someone familiar smiles or greets them."],
+  ["social","Does your child often seem withdrawn or apart from people around them?","Consider whether they notice or engage with people nearby."],
+  ["social","Does your child rarely initiate contact or seek a response from other people?","For example, responding when called or sharing an interest."],
+  ["social","Does your child have difficulty relating to people in age-expected ways?","Think about familiar adults as well as other children."],
+  ["social","Does your child have difficulty responding to social or everyday environmental cues?","For example, what is expected at home, school, or in public."],
+  ["social","Does your child mainly play alone or repeat the same play activity?","Consider play with people as well as toys."],
+  ["social","Does your child have difficulty taking turns during games or interaction?","For example, rolling a ball back and forth or waiting during a conversation."],
+  ["social","Does your child have difficulty forming or keeping age-appropriate peer relationships?","Use your child's opportunities to interact with peers as context."],
+  ["emotional","Does your child show emotional reactions that do not fit the situation?","For example, laughing, crying, or becoming distressed unexpectedly."],
+  ["emotional","Does your child show unusually intense fear, anxiety, or other emotions?","Consider reactions much stronger than expected for the situation."],
+  ["emotional","Does your child often talk, laugh, smile, or whine to themselves without an apparent reason?","Answer only for patterns you have observed repeatedly."],
+  ["emotional","Does your child seem unaware of everyday danger for their age?","For example, hazards that usually make children pause or seek help."],
+  ["emotional","Does your child become unusually excited, overactive, or agitated without a clear reason?","Consider patterns rather than a one-off difficult day."],
+  ["communication","Has your child lost words or speech they previously used?","A clear loss of a previously acquired ability matters here."],
+  ["communication","Does your child have difficulty using or understanding gestures, pointing, or other non-verbal communication?","For example, showing, pointing, nodding, or responding to gestures."],
+  ["communication","Does your child repeat the same words or phrases in a fixed or repetitive way?","Consider language used out of context or repeated many times."],
+  ["communication","Does your child repeat questions or phrases they have just heard instead of answering?","This is sometimes called echoing speech."],
+  ["communication","Does your child often make unusual speech-like sounds or squeals that do not communicate a clear meaning?","Consider frequent patterns, not ordinary play sounds."],
+  ["communication","Does your child have difficulty starting or continuing a back-and-forth conversation?","Take their language level and communication method into account."],
+  ["communication","Does your child frequently use made-up or unclear words that others cannot understand?","Answer based on repeated communication, not a single new word."],
+  ["communication","Does your child regularly reverse pronouns, such as saying “you” when meaning “I”?","Consider whether this happens as a persistent pattern."],
+  ["communication","Does your child have difficulty using language appropriately for the social situation?","For example, understanding how to ask, answer, or share information."],
+  ["behaviour","Does your child show repetitive body movements?","For example, repeated hand, finger, body, or object movements."],
+  ["behaviour","Does your child have an unusually strong attachment to a particular non-living object?","Consider an attachment that interferes with daily activities."],
+  ["behaviour","Does your child often seem very restless or unusually overactive?","Consider whether this regularly interferes with everyday activities."],
+  ["behaviour","Does your child show aggressive behaviour without a clear trigger?","For example, repeated hitting, kicking, or pinching."],
+  ["behaviour","Does your child have frequent intense tantrums?","Consider their frequency and impact on daily life."],
+  ["behaviour","Does your child hurt themselves or attempt to hurt themselves?","For example, biting, hitting, or otherwise injuring themselves."],
+  ["behaviour","Does your child strongly insist that routines, activities, or arrangements stay the same?","For example, distress with changed routes, schedules, or object placement."],
+  ["sensory","Does your child react unusually strongly to sounds, light, touch, tastes, or textures?","For example, covering ears, avoiding touch, or strong food-texture reactions."],
+  ["sensory","Does your child stare into space for long periods and seem unaware of what is around them?","If this is new, prolonged, or concerning, discuss it with a clinician."],
+  ["sensory","Does your child have difficulty following a moving person or object with their eyes?","Consider repeated observations, not a one-off distraction."],
+  ["sensory","Does your child use vision in unusual ways?","For example, watching objects very close-up or from the corner of the eye."],
+  ["sensory","Does your child seem unusually insensitive to pain?","For example, showing little reaction when hurt."],
+  ["sensory","Does your child explore objects or people unusually by smelling, touching, or tasting them?","Consider a persistent pattern beyond typical age-related exploration."],
+  ["cognitive","Does your child have inconsistent attention or concentration during everyday activities?","Consider whether it occurs often enough to affect participation."],
+  ["cognitive","Does your child often take much longer than expected to respond to instructions or questions?","Take hearing, language, and the situation into account."],
+  ["cognitive","Does your child show an unusually strong memory for particular details, facts, or routines?","This can be a strength; answer based on a noticeable pattern."],
+  ["cognitive","Does your child show an unusually advanced ability in a narrow area?","For example, music, numbers, memory, or art relative to their overall development."],
+]
+export const ISAA_QUESTIONS: IsaaQuestion[] = raw.map(([domain, prompt, helper], index) => ({ id: index + 1, domain, prompt, helper }))
+export const ISAA_ANSWER_OPTIONS = [[1,"Rarely","Up to about 20% of the time"],[2,"Sometimes","About 21–40%"],[3,"Frequently","About 41–60%"],[4,"Mostly","About 61–80%"],[5,"Almost always","About 81–100%"]].map(([value,label,detail]) => ({ value: value as IsaaAnswer, label: label as string, detail: detail as string }))
+export type IsaaIntake = { relationship?: "parent" | "caregiver"; name?: string; email?: string; phone?: string; ageYears?: number; gender?: "girl" | "boy" | "another" | "prefer_not_to_say" }
+export type IsaaOutcome = { recommendation: "clinical_discussion" | "observe_and_review" | "prompt_attention"; reason: string; evidence: { domain: IsaaDomain; label: string; items: string[] }[]; totalScore: number; maxScore: number; completed: boolean; confidence: "sufficient" | "more_information"; screenedQuestionIds: number[] }
+const CORE = [1,4,15,16,20,24,30,31,29]
+const RELATED: Record<number, number[]> = { 1:[2,3,4,5,7,8,9], 4:[5,6,7,8,9], 15:[16,17,18,19,20,21,22,23], 16:[20,23], 20:[17,18,21,22,23], 24:[25,26,27,28,29,30], 30:[24,28], 31:[32,33,34,35,36], 29:[] }
+const KEY_DOMAINS: IsaaDomain[] = ["social", "communication", "behaviour", "sensory"]
+export function nextIsaaQuestionId(answers: Record<number, IsaaAnswer>) {
+  const unanswered = ISAA_QUESTIONS.filter((q) => !answers[q.id]); if (!unanswered.length) return null
+  if (isScreeningComplete(answers)) return null
+  if (Object.keys(answers).length === 0) return CORE[0]
+  const mostRecentAnswer = Object.keys(answers).map(Number).at(-1)
+  const related = mostRecentAnswer && (answers[mostRecentAnswer] || 0) >= 2 ? (RELATED[mostRecentAnswer] || []).find((id) => !answers[id]) : undefined
+  if (related) return related
+  const core = CORE.find((id) => !answers[id]); if (core) return core
+  const average = (domain: IsaaDomain) => { const values = ISAA_QUESTIONS.filter((q) => q.domain === domain).map((q) => answers[q.id]).filter(Boolean); return values.length ? values.reduce((a,b) => a+b,0) / values.length : 0 }
+  return unanswered.sort((a,b) => average(b.domain) - average(a.domain) || a.id - b.id)[0].id
+}
+export function isScreeningComplete(answers: Record<number, IsaaAnswer>) {
+  if ((answers[15] || 0) >= 3 || (answers[29] || 0) >= 3) return Boolean(answers[15] && answers[29])
+  const answered = Object.keys(answers).length
+  const coveredDomains = new Set(ISAA_QUESTIONS.filter((q) => answers[q.id]).map((q) => q.domain))
+  const elevatedDomains = new Set(ISAA_QUESTIONS.filter((q) => (answers[q.id] || 0) >= 3).map((q) => q.domain))
+  return Boolean(answers[29]) && answered >= 10 && KEY_DOMAINS.every((domain) => coveredDomains.has(domain)) && (elevatedDomains.size >= 2 || answered >= 12)
+}
+export function createIsaaOutcome(answers: Record<number, IsaaAnswer>): IsaaOutcome {
+  const completed = isScreeningComplete(answers); const totalScore = ISAA_QUESTIONS.reduce((sum,q) => sum + (answers[q.id] || 0),0)
+  const evidence = (Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => ({ domain, label: ISAA_DOMAINS[domain], items: ISAA_QUESTIONS.filter((q) => q.domain === domain && (answers[q.id] || 0) >= 3).map((q) => q.prompt) })).filter((x) => x.items.length)
+  const urgent = (answers[15] || 0) >= 3 || (answers[29] || 0) >= 3
+  const multiArea = evidence.filter((x) => x.items.length >= 2).length >= 2
+  const recommendation = urgent ? "prompt_attention" : multiArea ? "clinical_discussion" : "observe_and_review"
+  const reason = urgent ? "A response indicates loss of previously acquired speech or a risk of self-injury." : recommendation === "clinical_discussion" ? "Several reported patterns occur frequently across more than one developmental area." : "The responses do not currently show a clear multi-area pattern needing immediate autism-focused assessment."
+  return { recommendation, reason, evidence, totalScore, maxScore: 200, completed, confidence: completed ? "sufficient" : "more_information", screenedQuestionIds: Object.keys(answers).map(Number).sort((a,b) => a-b) }
+}
+export function isaaMessages(answers: Record<number, IsaaAnswer>, intake?: IsaaIntake) {
+  const intakeMessages = intake ? [["relationship", "Are you the child's parent or caregiver?", intake.relationship === "parent" ? "Parent" : "Caregiver"], ["name", "What is your name?", intake.name], ["email", "What is your email address?", intake.email], ["phone", "What is your phone number?", intake.phone], ["age", "How old is your child?", intake.ageYears ? `${intake.ageYears} years` : undefined], ["gender", "What is your child's gender?", intake.gender?.replaceAll("_", " ")]].flatMap(([key, question, answer]) => answer ? [{ id:`isaa-intake-question-${key}`, role:"ai" as const, type:"text" as const, content:question }, { id:`isaa-intake-answer-${key}`, role:"user" as const, type:"text" as const, content:answer }] : []) : []
+  return [...intakeMessages, ...ISAA_QUESTIONS.flatMap((q) => answers[q.id] ? [{ id:`isaa-question-${q.id}`, role:"ai" as const, type:"text" as const, content:`Question ${q.id}: ${q.prompt}` },{ id:`isaa-answer-${q.id}`, role:"user" as const, type:"text" as const, content:ISAA_ANSWER_OPTIONS.find((o) => o.value === answers[q.id])?.label || "Not recorded" }] : [])]
+}
