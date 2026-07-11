@@ -68,6 +68,10 @@ export async function PATCH(req: Request, context: RouteContext) {
 
     const user = await users.findOne({ _id: objectId })
 
+    if (body.active === false) {
+      await revokeUserSessions(objectId)
+    }
+
     if (isPasswordReset) {
       if (user) {
         await (await getVaakyaDb())

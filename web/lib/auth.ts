@@ -241,6 +241,10 @@ export async function getSysaSession() {
   })
 }
 
+export async function revokeOtherSysaSessions(session: WithId<AuthSession>) {
+  await (await sessionsCollection()).deleteMany({ kind: "sysa", tokenHash: { $ne: session.tokenHash } })
+}
+
 export async function getSysaAccount(session: WithId<AuthSession>) {
   const account = await (await systemAdminAccountsCollection()).findOne({ email: session.email })
   return account

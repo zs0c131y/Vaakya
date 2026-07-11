@@ -161,6 +161,7 @@ export default function SysaPage() {
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar, ready: sidebarReady } = useSidebarCollapse("sysa:sidebar")
   const [activeView, setActiveView] = useState<AdminView>("accounts")
   const [createOpen, setCreateOpen] = useState(false)
+  const accountNameIsLong = (account?.name || "").length > 18
 
   const loadData = async () => {
     const [usersRes, requestsRes, chatsRes, sessionRes] = await Promise.all([
@@ -596,25 +597,25 @@ export default function SysaPage() {
                 </button>
               </>
             ) : (
-              <div className="flex w-full flex-wrap items-center gap-2">
-                <button type="button" onClick={() => setActiveView("settings")} className="flex min-w-[104px] flex-1 items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]" aria-label="Profile and settings">
-                  <span className="sb-cell">
+              <div className={`flex w-full gap-2 ${accountNameIsLong ? "flex-col" : "items-center"}`}>
+                <button type="button" onClick={() => setActiveView("settings")} className="flex h-11 min-w-0 flex-1 items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]" aria-label="Profile and settings">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center">
                     <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
                       {initials(account?.name || "?")}
                     </span>
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 text-left">
                     <span className="block truncate text-sm font-bold text-[#FFF8F2]">{account?.name || "System administrator"}</span>
-                    <span className="block text-[11px] text-[#A99B92]">Account settings</span>
+                    <span className="block truncate text-[11px] text-[#A99B92]">Account settings</span>
                   </div>
                 </button>
                 <button
                   type="button"
                   onClick={signOut}
-                  className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-el border border-[rgba(255,248,242,0.2)] px-2.5 text-xs font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6]"
+                  className={`flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-el border border-[rgba(255,248,242,0.2)] px-2.5 text-xs font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6] ${accountNameIsLong ? "w-full" : ""}`}
                 >
                   <LogOut size={14} />
-                  Sign out
+                  Log out
                 </button>
               </div>
             )}
@@ -626,7 +627,7 @@ export default function SysaPage() {
               onClick={() => refreshData()}
               disabled={refreshing}
             />
-            {sidebarCollapsed && <SidebarItem outlined icon={LogOut} label="Sign out" tone="danger" onClick={signOut} />}
+            {sidebarCollapsed && <SidebarItem outlined icon={LogOut} label="Log out" tone="danger" onClick={signOut} />}
           </SidebarFooter>
         </div>
 
@@ -645,10 +646,10 @@ export default function SysaPage() {
             type="button"
             onClick={signOut}
             className="flex h-10 items-center justify-center gap-2 rounded-el border border-[rgba(255,248,242,0.2)] px-3 text-sm font-bold text-[#CFC2BA] transition hover:border-crimson hover:text-[#FFB4A6]"
-            aria-label="Sign out"
+            aria-label="Log out"
           >
             <LogOut size={14} />
-            <span className="hidden sm:inline">Sign out</span>
+            <span className="hidden sm:inline">Log out</span>
           </button>
         </div>
       </Sidebar>
@@ -679,7 +680,7 @@ export default function SysaPage() {
                 {activeView === "accounts" ? (
                   <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary h-11 shrink-0">
                     <Plus size={16} />
-                    New
+                    Invite reviewer
                   </button>
                 ) : (
                   <button
@@ -718,12 +719,15 @@ export default function SysaPage() {
           {activeView === "settings" ? (
             <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
               <section className="panel overflow-hidden">
-                <div className="bg-espresso px-5 py-6 text-[#FFF8F2] sm:px-6">
-                  <div className="flex items-center gap-4">
-                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-peach text-lg font-extrabold text-terra-deep">
+                <div className="border-b border-line-faint bg-card px-5 py-6 sm:px-7">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-4">
+                    <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-4 border-peach-light bg-peach text-xl font-extrabold text-terra-deep">
                       {initials(account?.name || "?")}
                     </span>
-                    <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B9AAA1]">Your account</p><h2 className="mt-1 truncate font-display text-[1.8rem] leading-tight">{account?.name || "System administrator"}</h2><p className="mt-1 truncate text-sm font-semibold text-[#D8CCC5]">{account?.email || "Account email unavailable"}</p></div>
+                    <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-terra-deep">Administrator profile</p><h2 className="mt-1 truncate font-display text-[1.8rem] leading-tight text-espresso">{account?.name || "System administrator"}</h2><p className="mt-1 truncate text-sm text-taupe-dark">{account?.email || "Account email unavailable"}</p></div>
+                    </div>
+                    <span className="stamp stamp-terra w-fit">System administrator</span>
                   </div>
                 </div>
                 {account && <SystemAdminSettingsForm account={account} onSaved={(nextAccount) => setAccount(nextAccount)} />}
@@ -1023,7 +1027,7 @@ export default function SysaPage() {
           <form
             role="dialog"
             aria-modal="true"
-            aria-labelledby="create-account-title"
+            aria-labelledby="invite-reviewer-title"
             onClick={(event) => event.stopPropagation()}
             onSubmit={createUser}
             className="w-full max-w-md rounded-card bg-card p-6 shadow-lift"
@@ -1034,10 +1038,10 @@ export default function SysaPage() {
                   <Plus size={18} />
                 </span>
                 <div>
-                  <h2 id="create-account-title" className="text-base font-extrabold text-espresso">
-                    Create account
+                  <h2 id="invite-reviewer-title" className="text-base font-extrabold text-espresso">
+                    Invite reviewer
                   </h2>
-                  <p className="mt-0.5 text-xs text-taupe">Sends an onboarding email.</p>
+                  <p className="mt-0.5 text-xs text-taupe">Creates access and sends a secure onboarding email.</p>
                 </div>
               </div>
               <button
@@ -1115,7 +1119,7 @@ export default function SysaPage() {
                 Cancel
               </button>
               <button type="submit" disabled={actionBusy === "create"} className="btn-primary sm:min-w-36">
-                {actionBusy === "create" ? "Creating..." : "Create account"}
+                {actionBusy === "create" ? "Sending invitation..." : "Send invitation"}
               </button>
             </div>
           </form>
