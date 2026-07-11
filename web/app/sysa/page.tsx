@@ -18,6 +18,7 @@ import {
   Settings,
   ShieldCheck,
   Trash2,
+  Upload,
   UserRoundCheck,
   UserRoundX,
   Users,
@@ -1086,7 +1087,7 @@ export default function SysaPage() {
         <div className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm" onClick={() => { setBulkInviteOpen(false); setBulkInviteError("") }}>
           <form role="dialog" aria-modal="true" aria-labelledby="bulk-invite-title" onClick={(event) => event.stopPropagation()} onSubmit={sendBulkInvites} className="w-full max-w-xl rounded-card bg-card p-6 shadow-lift">
             <div className="flex items-start justify-between gap-4"><div><h2 id="bulk-invite-title" className="text-lg font-extrabold text-espresso">Bulk invite reviewers</h2><p className="mt-1 text-sm leading-6 text-taupe">Upload a CSV with exactly two columns: email and role. Roles can be clinician, researcher, or admin.</p></div><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError("") }} className="grid h-9 w-9 place-items-center rounded-el text-taupe hover:bg-oat" aria-label="Close bulk invite"><X size={16} /></button></div>
-            <label className="mt-5 block"><span className="field-label">Invitation CSV</span><span className="field"><input type="file" accept=".csv,text/csv" onChange={selectBulkInviteFile} className="field-input py-2" required /></span></label>
+            <label className="mt-5 block"><span className="field-label">Invitation CSV</span><span className="mt-1 flex items-center gap-3"><span className="btn-secondary inline-flex items-center gap-2"><Upload size={16} />Choose file</span><span className="truncate text-sm text-taupe">{bulkInviteFile ? bulkInviteFile.name : "No file chosen"}</span><input type="file" accept=".csv,text/csv" onChange={selectBulkInviteFile} className="sr-only" required /></span></label>
             <div className="mt-3 rounded-el bg-oat px-4 py-3 text-sm leading-6 text-taupe"><p className="font-bold text-espresso">Expected format</p><code className="mt-1 block font-mono text-xs">email,role<br />asha@example.com,clinician<br />ravi@example.com,researcher</code>{bulkInviteFile && <p className="mt-2 font-semibold text-espresso">Selected: {bulkInviteFile.name}</p>}</div>
             {bulkInviteError && <p className="note-danger mt-4"><AlertCircle size={16} className="mt-0.5 shrink-0" />{bulkInviteError}</p>}
             <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError("") }} className="btn-secondary">Cancel</button><button type="submit" disabled={actionBusy === "bulk"} className="btn-primary disabled:opacity-60">{actionBusy === "bulk" ? "Sending..." : "Send invitations"}</button></div>

@@ -31,7 +31,7 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
   const [savedEmail, setSavedEmail] = useState(initialEmail)
   const [phoneNumber, setPhoneNumber] = useState(phone || "")
   const [savedPhoneNumber, setSavedPhoneNumber] = useState(phone || "")
-  const canEditPhone = true
+  const canEditPhone = role === "admin"
   const [currentPassword, setCurrentPassword] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -155,7 +155,7 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
                 </span>
               </label>
             </div>
-            <label className="block"><span className="field-label">Phone number</span><span className="field"><input type="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} className="field-input" autoComplete="tel" placeholder="Optional" /></span><span className="mt-1.5 block text-xs leading-5 text-taupe">Clear this field and save changes to remove your phone number.</span></label>
+            <label className="block"><span className="field-label">Phone number</span><span className="field"><input type="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} className="field-input disabled:cursor-not-allowed disabled:opacity-60" autoComplete="tel" placeholder={canEditPhone ? "Optional" : "Not set"} disabled={!canEditPhone} /></span><span className="mt-1.5 block text-xs leading-5 text-taupe">{canEditPhone ? "Clear this field and save changes to remove the phone number." : "Contact your administrator to change your phone number."}</span></label>
             {profileError && <p className="note-danger"><AlertCircle size={16} className="mt-0.5 shrink-0" />{profileError}</p>}
             {profileSuccess && <p className="note-ok"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{profileSuccess}</p>}
             <div className="flex justify-end border-t border-line-faint pt-5">

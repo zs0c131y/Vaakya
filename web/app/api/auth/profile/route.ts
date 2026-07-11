@@ -23,7 +23,7 @@ export async function PUT(req: Request) {
     if (emailOwner) return Response.json({ error: "That email address is already associated with another account." }, { status: 409 })
 
     const update: Record<string, unknown> = { name: cleanName, email: normalizedEmail, updatedAt: new Date() }
-    if (typeof phone !== "undefined") {
+    if (typeof phone !== "undefined" && user.role === "admin") {
       const cleanPhone = String(phone).trim()
       if (cleanPhone.length > 40 || (cleanPhone && !/^[0-9+().\-\s]+$/.test(cleanPhone))) {
         return Response.json({ error: "Enter a valid phone number." }, { status: 400 })
