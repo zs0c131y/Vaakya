@@ -72,15 +72,21 @@ function boundedJson(value: unknown, maxBytes = MAX_SCREENING_BYTES) {
 }
 
 function cleanQuestionnaire(value: unknown) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Please complete the contact details before continuing.")
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("The questionnaire could not be saved.")
   const questionnaire = value as Record<string, unknown>
   const intake = questionnaire.intake
-  if (!intake || typeof intake !== "object" || Array.isArray(intake)) throw new Error("Please complete the contact details before continuing.")
+  if (!intake || typeof intake !== "object" || Array.isArray(intake)) throw new Error("The questionnaire could not be saved.")
   const contact = intake as Record<string, unknown>
   const name = cleanText(contact.name, 120)
   const email = cleanText(contact.email, 254).toLowerCase()
   const phone = normalizePhoneNumber(cleanText(contact.phone, 40))
-  if (!name || !isValidEmail(email) || !phone) throw new Error("Please enter a valid name, email address, and phone number.")
+
+  // The caregiver flow persists a draft after each answer. Validate contact
+  // details when present, but do not reject an otherwise valid incomplete draft.
+  if ((contact.email !== undefined && !isValidEmail(email)) || (contact.phone !== undefined && !phone)) {
+    throw new Error("Please enter a valid email address and phone number.")
+  }
+
   const cleaned = boundedJson({ ...questionnaire, intake: { ...contact, name, email, phone } })
   if (!cleaned) throw new Error("The questionnaire contains too much information to save.")
   return cleaned

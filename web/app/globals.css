@@ -76,7 +76,13 @@ select {
   -webkit-tap-highlight-color: transparent;
 }
 
-:focus-visible {
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[role="link"]:focus-visible,
+input:not(.field-input):focus-visible,
+textarea:not(.field-input):focus-visible,
+select:not(.field-input):focus-visible {
   outline: 3px solid var(--terra-deep);
   outline-offset: 3px;
 }
@@ -283,6 +289,11 @@ p { text-wrap: pretty; }
     box-shadow: none;
     background-clip: padding-box;
     color: var(--espresso);
+  }
+
+  /* Fields use their wrapper for the visible focus treatment. */
+  .field-input:focus-visible {
+    outline: none;
   }
 
   .field-input::placeholder { color: var(--taupe-light); }
