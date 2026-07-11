@@ -1,7 +1,6 @@
 import { hashPassword, isSysaAuthenticated, type UserRole, usersCollection } from "@/lib/auth"
 import { accountInviteEmail, sendMail } from "@/lib/mail"
 import { appOrigin } from "@/lib/url"
-import { validatePassword } from "@/lib/password"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -40,9 +39,6 @@ export async function POST(req: Request) {
     if (cleanPhone.length > 40 || (cleanPhone && !/^[0-9+().\-\s]+$/.test(cleanPhone))) {
       return Response.json({ error: "Enter a valid phone number." }, { status: 400 })
     }
-    const passwordCheck = await validatePassword(String(password))
-    if (!passwordCheck.ok) return Response.json({ error: passwordCheck.error }, { status: 400 })
-
     const users = await usersCollection()
     await users.createIndex({ email: 1 }, { unique: true })
     const now = new Date()

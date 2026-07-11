@@ -195,8 +195,10 @@ export default function SysaPage() {
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar, ready: sidebarReady } = useSidebarCollapse("sysa:sidebar")
   const [activeView, setActiveView] = useState<AdminView>("accounts")
   const [createOpen, setCreateOpen] = useState(false)
+  const [createInviteError, setCreateInviteError] = useState("")
   const [bulkInviteOpen, setBulkInviteOpen] = useState(false)
   const [bulkInviteFile, setBulkInviteFile] = useState<File | null>(null)
+  const [bulkInviteError, setBulkInviteError] = useState("")
   const accountNameIsLong = (account?.name || "").length > 18
 
   const loadData = async () => {
@@ -297,7 +299,7 @@ export default function SysaPage() {
 
   const createUser = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setError("")
+    setCreateInviteError("")
     setMessage("")
     setActionBusy("create")
     try {
@@ -313,7 +315,7 @@ export default function SysaPage() {
       setCreateOpen(false)
       setMessage(data.emailSent === false ? "Account created. Onboarding email could not be sent." : "Account created and onboarding email sent.")
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Account could not be created.")
+      setCreateInviteError(err instanceof Error ? err.message : "Account could not be created.")
     } finally {
       setActionBusy("")
     }
@@ -321,23 +323,23 @@ export default function SysaPage() {
 
   const sendBulkInvites = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setError("")
+    setBulkInviteError("")
     setMessage("")
-    if (!bulkInviteFile) { setError("Choose a CSV file with email and role columns."); return }
+    if (!bulkInviteFile) { setBulkInviteError("Choose a CSV file with email and role columns."); return }
     const rows = parseCsv(await bulkInviteFile.text())
     const firstRowIsHeader = rows[0]?.[0]?.trim().toLowerCase() === "email" && rows[0]?.[1]?.trim().toLowerCase() === "role"
     const dataRows = firstRowIsHeader ? rows.slice(1) : rows
     if (!dataRows.length || dataRows.some((row) => row.length !== 2 || !row[0] || !row[1])) {
-      setError("Use a CSV with exactly two populated columns: email and role.")
+      setBulkInviteError("Use a CSV with exactly two populated columns: email and role.")
       return
     }
     const invites = dataRows.map(([email, role]) => ({ email, role }))
     setActionBusy("bulk")
-    try { const res = await fetch("/api/sysa/users/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invites }) }); const data = await res.json(); if (!res.ok) throw new Error(data.error); const failed = Array.isArray(data.results) ? data.results.filter((item: { ok?: boolean }) => !item.ok) : []; setMessage(`${data.created} account setup invitation${data.created === 1 ? "" : "s"} sent.`); if (failed.length) setError(`${failed.length} invitation${failed.length === 1 ? "" : "s"} could not be sent. Review the CSV and try those rows again.`); setBulkInviteOpen(false); setBulkInviteFile(null); loadData() } catch (error) { setError(error instanceof Error ? error.message : "Bulk invitations could not be sent.") } finally { setActionBusy("") }
+    try { const res = await fetch("/api/sysa/users/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invites }) }); const data = await res.json(); if (!res.ok) throw new Error(data.error); const failed = Array.isArray(data.results) ? data.results.filter((item: { ok?: boolean }) => !item.ok) : []; if (failed.length) { setBulkInviteError(`${failed.length} invitation${failed.length === 1 ? "" : "s"} could not be sent. ${data.created} invitation${data.created === 1 ? "" : "s"} sent successfully.`); loadData(); return } setMessage(`${data.created} account setup invitation${data.created === 1 ? "" : "s"} sent.`); setBulkInviteOpen(false); setBulkInviteFile(null); loadData() } catch (error) { setBulkInviteError(error instanceof Error ? error.message : "Bulk invitations could not be sent.") } finally { setActionBusy("") }
   }
 
   const selectBulkInviteFile = (event: ChangeEvent<HTMLInputElement>) => {
-    setError("")
+    setBulkInviteError("")
     setBulkInviteFile(event.target.files?.[0] || null)
   }
 
@@ -564,6 +566,7 @@ export default function SysaPage() {
                 <PasswordInput
                   value={password}
                   onChange={setPassword}
+                  autoComplete="current-password"
                   required
                   wrapperClassName="field"
                   inputClassName="field-input"
@@ -738,7 +741,7 @@ export default function SysaPage() {
                 {activeView === "accounts" ? (
                   <>
                   <button type="button" onClick={() => setBulkInviteOpen(true)} className="btn-secondary h-11 shrink-0">Bulk invite</button>
-                  <button type="button" onClick={() => setCreateOpen(true)} className="btn-primary h-11 shrink-0">
+                  <button type="button" onClick={() => { setCreateInviteError(""); setCreateOpen(true) }} className="btn-primary h-11 shrink-0">
                     <Plus size={16} />
                     Invite reviewer
                   </button>
@@ -1080,12 +1083,13 @@ export default function SysaPage() {
       </main>
 
       {bulkInviteOpen && (
-        <div className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm" onClick={() => setBulkInviteOpen(false)}>
+        <div className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm" onClick={() => { setBulkInviteOpen(false); setBulkInviteError("") }}>
           <form role="dialog" aria-modal="true" aria-labelledby="bulk-invite-title" onClick={(event) => event.stopPropagation()} onSubmit={sendBulkInvites} className="w-full max-w-xl rounded-card bg-card p-6 shadow-lift">
-            <div className="flex items-start justify-between gap-4"><div><h2 id="bulk-invite-title" className="text-lg font-extrabold text-espresso">Bulk invite reviewers</h2><p className="mt-1 text-sm leading-6 text-taupe">Upload a CSV with exactly two columns: email and role. Roles can be clinician, researcher, or admin.</p></div><button type="button" onClick={() => setBulkInviteOpen(false)} className="grid h-9 w-9 place-items-center rounded-el text-taupe hover:bg-oat" aria-label="Close bulk invite"><X size={16} /></button></div>
+            <div className="flex items-start justify-between gap-4"><div><h2 id="bulk-invite-title" className="text-lg font-extrabold text-espresso">Bulk invite reviewers</h2><p className="mt-1 text-sm leading-6 text-taupe">Upload a CSV with exactly two columns: email and role. Roles can be clinician, researcher, or admin.</p></div><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError("") }} className="grid h-9 w-9 place-items-center rounded-el text-taupe hover:bg-oat" aria-label="Close bulk invite"><X size={16} /></button></div>
             <label className="mt-5 block"><span className="field-label">Invitation CSV</span><span className="field"><input type="file" accept=".csv,text/csv" onChange={selectBulkInviteFile} className="field-input py-2" required /></span></label>
             <div className="mt-3 rounded-el bg-oat px-4 py-3 text-sm leading-6 text-taupe"><p className="font-bold text-espresso">Expected format</p><code className="mt-1 block font-mono text-xs">email,role<br />asha@example.com,clinician<br />ravi@example.com,researcher</code>{bulkInviteFile && <p className="mt-2 font-semibold text-espresso">Selected: {bulkInviteFile.name}</p>}</div>
-            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => setBulkInviteOpen(false)} className="btn-secondary">Cancel</button><button type="submit" disabled={actionBusy === "bulk"} className="btn-primary disabled:opacity-60">{actionBusy === "bulk" ? "Sending..." : "Send invitations"}</button></div>
+            {bulkInviteError && <p className="note-danger mt-4"><AlertCircle size={16} className="mt-0.5 shrink-0" />{bulkInviteError}</p>}
+            <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError("") }} className="btn-secondary">Cancel</button><button type="submit" disabled={actionBusy === "bulk"} className="btn-primary disabled:opacity-60">{actionBusy === "bulk" ? "Sending..." : "Send invitations"}</button></div>
           </form>
         </div>
       )}
@@ -1093,7 +1097,7 @@ export default function SysaPage() {
       {createOpen && (
         <div
           className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm"
-          onClick={() => setCreateOpen(false)}
+          onClick={() => { setCreateOpen(false); setCreateInviteError("") }}
         >
           <form
             role="dialog"
@@ -1117,7 +1121,7 @@ export default function SysaPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setCreateOpen(false)}
+                onClick={() => { setCreateOpen(false); setCreateInviteError("") }}
                 className="grid h-9 w-9 place-items-center rounded-el text-taupe transition hover:bg-oat hover:text-espresso"
                 aria-label="Close dialog"
               >
@@ -1155,7 +1159,6 @@ export default function SysaPage() {
                 <PasswordInput
                   value={newUser.password}
                   onChange={(value) => setNewUser((prev) => ({ ...prev, password: value }))}
-                  minLength={8}
                   required
                   wrapperClassName="field h-11"
                   inputClassName="field-input"
@@ -1185,8 +1188,10 @@ export default function SysaPage() {
               </label>
             </div>
 
+            {createInviteError && <p className="note-danger mt-4"><AlertCircle size={16} className="mt-0.5 shrink-0" />{createInviteError}</p>}
+
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => setCreateOpen(false)} className="btn-secondary sm:min-w-28">
+              <button type="button" onClick={() => { setCreateOpen(false); setCreateInviteError("") }} className="btn-secondary sm:min-w-28">
                 Cancel
               </button>
               <button type="submit" disabled={actionBusy === "create"} className="btn-primary sm:min-w-36">

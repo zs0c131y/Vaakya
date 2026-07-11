@@ -24,7 +24,6 @@ export async function PUT(req: Request) {
 
     const update: Record<string, unknown> = { name: cleanName, email: normalizedEmail, updatedAt: new Date() }
     if (typeof phone !== "undefined") {
-      if (user.role !== "admin") return Response.json({ error: "Phone numbers are managed by your administrator." }, { status: 403 })
       const cleanPhone = String(phone).trim()
       if (cleanPhone.length > 40 || (cleanPhone && !/^[0-9+().\-\s]+$/.test(cleanPhone))) {
         return Response.json({ error: "Enter a valid phone number." }, { status: 400 })

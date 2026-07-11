@@ -31,7 +31,7 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
   const [savedEmail, setSavedEmail] = useState(initialEmail)
   const [phoneNumber, setPhoneNumber] = useState(phone || "")
   const [savedPhoneNumber, setSavedPhoneNumber] = useState(phone || "")
-  const canEditPhone = role === "admin"
+  const canEditPhone = true
   const [currentPassword, setCurrentPassword] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -155,7 +155,7 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
                 </span>
               </label>
             </div>
-            <label className="block"><span className="field-label">Phone number</span>{canEditPhone ? <span className="field"><input type="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} className="field-input" autoComplete="tel" placeholder="Optional" /></span> : <><span className="field bg-oat"><input value={phone || "Not provided"} className="field-input cursor-not-allowed text-taupe" readOnly aria-readonly="true" /></span><span className="mt-1.5 block text-xs leading-5 text-taupe">Your administrator manages this contact detail.</span></>}</label>
+            <label className="block"><span className="field-label">Phone number</span><span className="field"><input type="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} className="field-input" autoComplete="tel" placeholder="Optional" /></span><span className="mt-1.5 block text-xs leading-5 text-taupe">Clear this field and save changes to remove your phone number.</span></label>
             {profileError && <p className="note-danger"><AlertCircle size={16} className="mt-0.5 shrink-0" />{profileError}</p>}
             {profileSuccess && <p className="note-ok"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{profileSuccess}</p>}
             <div className="flex justify-end border-t border-line-faint pt-5">
@@ -195,7 +195,7 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
             <div className="py-4"><dt className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Password last changed</dt><dd className="mt-1 text-sm font-bold text-espresso">{formatDate(passwordChangedAt)}</dd></div>
           </dl>
         </section>
-        <section className="rounded-card border border-terra/15 bg-peach-light p-5"><p className="text-sm font-extrabold text-terra-deep">Need help?</p><p className="mt-1 text-sm leading-6 text-taupe-dark">Contact your organization’s administrator if you need to update your email address or role.</p></section>
+        <section className="rounded-card border border-terra/15 bg-peach-light p-5"><p className="text-sm font-extrabold text-terra-deep">Need help?</p><p className="mt-1 text-sm leading-6 text-taupe-dark">Contact your organization’s administrator if you need help with your phone number or role.</p></section>
       </aside>
     </div>
   )

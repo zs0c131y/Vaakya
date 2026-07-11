@@ -58,6 +58,7 @@ export default function ForgotPasswordPage() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   className="field-input"
+                  autoComplete="email"
                   required
                 />
               </span>
