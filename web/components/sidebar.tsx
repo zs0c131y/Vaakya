@@ -196,9 +196,9 @@ export function SidebarToggle({ label = "Collapse" }: { label?: string }) {
   )
 }
 
-export function SidebarNav({ children, label }: { children: ReactNode; label: string }) {
+export function SidebarNav({ children, label, className = "" }: { children: ReactNode; label: string; className?: string }) {
   return (
-    <nav className="hidden min-h-0 flex-1 space-y-1 lg:block" aria-label={label}>
+    <nav className={`hidden min-h-0 flex-1 space-y-1 lg:block ${className}`} aria-label={label}>
       {children}
     </nav>
   )

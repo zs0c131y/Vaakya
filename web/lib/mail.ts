@@ -145,6 +145,24 @@ export function accountInviteEmail({
   return { text, html }
 }
 
+export function accountSetupEmail({ email, role, setupUrl }: { email: string; role: string; setupUrl: string }) {
+  const roleLabel = role.charAt(0).toUpperCase() + role.slice(1)
+  const text = `Welcome to Vaakya.\n\nFinish setting up your ${roleLabel} account here:\n\n${setupUrl}\n\nThis secure link expires in 60 minutes. If you weren't expecting this invitation, contact your system administrator.`
+  const html = emailShell({
+    preheader: "Finish setting up your Vaakya account.",
+    heading: "Finish setting up your account",
+    bodyHtml: `
+      <p style="margin:0 0 16px 0;">You've been invited to Vaakya as a <strong>${escapeHtml(roleLabel)}</strong>.</p>
+      <p style="margin:0 0 20px 0;">Use the secure link below to confirm your details and choose a password. This link expires in 60 minutes.</p>
+      <p style="margin:0 0 20px 0;">
+        <a href="${escapeHtml(setupUrl)}" style="display:inline-block;background-color:#08756f;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:12px 22px;border-radius:999px;">Set up your account</a>
+      </p>
+      <p style="margin:0;color:#667085;">This invitation was sent to ${escapeHtml(email)}. If you weren't expecting it, contact your system administrator.</p>
+    `,
+  })
+  return { text, html }
+}
+
 function mailgunConfig() {
   const apiKey = process.env.MAILGUN_API_KEY || ""
   const baseUrl = (process.env.MAILGUN_BASE_URL || "https://api.mailgun.net").replace(/\/+$/, "")

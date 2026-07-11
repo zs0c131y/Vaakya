@@ -52,7 +52,7 @@ export default function DashboardSidebar({ active, userName }: { active: string;
 
       <SidebarItem icon={Plus} label="New screening" href="/explore" tone="accent" />
 
-      <SidebarNav label="Workspace">
+      <SidebarNav label="Workspace" className="mt-4">
         {navItems.map((item) => (
           <SidebarItem
             key={item.key}
