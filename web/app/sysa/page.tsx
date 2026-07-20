@@ -30,7 +30,7 @@ import PasswordInput from "@/components/PasswordInput"
 import Select from "@/components/Select"
 import BrandMark from "@/components/BrandMark"
 import SystemAdminSettingsForm from "@/components/SystemAdminSettingsForm"
-import { ISAA_ANSWER_OPTIONS, ISAA_DOMAINS, ISAA_QUESTIONS, type IsaaAnswer, type IsaaDomain } from "@/lib/isaa"
+import { ISAA_DOMAINS, ISAA_QUESTIONS, isaaAnswerLabel, type IsaaAnswer, type IsaaDomain } from "@/lib/isaa"
 import {
   Sidebar,
   SidebarDivider,
@@ -1537,9 +1537,9 @@ export default function SysaPage() {
               {chatViewTarget.sessionType === "isaa_questionnaire" ? (
                 <div className="space-y-5">
                   {(Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => {
-                    const entries = ISAA_QUESTIONS.filter((question) => question.domain === domain && chatViewTarget.isaa?.answers?.[question.id])
+                    const entries = ISAA_QUESTIONS.filter((question) => question.domain === domain && chatViewTarget.isaa?.answers?.[question.id] !== undefined)
                     if (!entries.length) return null
-                    return <section key={domain} className="overflow-hidden rounded-el border border-line-faint"><div className="bg-oat px-4 py-3"><h3 className="text-sm font-extrabold text-espresso">{ISAA_DOMAINS[domain]}</h3></div><div className="divide-y divide-line-faint">{entries.map((question) => <div key={question.id} className="flex items-start justify-between gap-4 px-4 py-3"><p className="text-sm leading-6 text-taupe-dark">{question.prompt}</p><span className="shrink-0 stamp">{ISAA_ANSWER_OPTIONS.find((option) => option.value === chatViewTarget.isaa?.answers?.[question.id])?.label}</span></div>)}</div></section>
+                    return <section key={domain} className="overflow-hidden rounded-el border border-line-faint"><div className="bg-oat px-4 py-3"><h3 className="text-sm font-extrabold text-espresso">{ISAA_DOMAINS[domain]}</h3></div><div className="divide-y divide-line-faint">{entries.map((question) => <div key={question.id} className="flex items-start justify-between gap-4 px-4 py-3"><p className="text-sm leading-6 text-taupe-dark">{question.prompt}</p><span className="shrink-0 stamp">{isaaAnswerLabel(chatViewTarget.isaa?.answers?.[question.id])}</span></div>)}</div></section>
                   })}
                 </div>
               ) : !chatViewTarget.messages || chatViewTarget.messages.length === 0 ? (

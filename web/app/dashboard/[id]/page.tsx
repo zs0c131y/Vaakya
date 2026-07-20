@@ -12,7 +12,7 @@ import { logServerError } from "@/lib/logging"
 import { getVaakyaDb } from "@/lib/mongodb"
 import { quoteSupportsDomainEvidence, type ScreeningAnalysis, type ScreeningDomain } from "@/lib/screening"
 import { recommendationLabel, scoreBreakdown } from "@/lib/transcript"
-import { ISAA_ANSWER_OPTIONS, ISAA_DOMAINS, ISAA_QUESTIONS, type IsaaAnswer, type IsaaDomain } from "@/lib/isaa"
+import { ISAA_DOMAINS, ISAA_QUESTIONS, isaaAnswerLabel, type IsaaAnswer, type IsaaDomain } from "@/lib/isaa"
 
 export const dynamic = "force-dynamic"
 
@@ -126,10 +126,10 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   const visibleTitle = isResearcher ? researchView?.title || "Research record" : transcript.title || "Untitled screening"
   const visibleMessages = messages
   const isaa = isResearcher ? researchView?.isaa : transcript.isaa
-  const questionnaireItems = ISAA_QUESTIONS.filter((question) => isaa?.answers?.[question.id]).map((question) => ({
+  const questionnaireItems = ISAA_QUESTIONS.filter((question) => isaa?.answers?.[question.id] !== undefined).map((question) => ({
     ...question,
     value: isaa?.answers?.[question.id] || 0,
-    answer: ISAA_ANSWER_OPTIONS.find((option) => option.value === isaa?.answers?.[question.id])?.label || "Not recorded",
+    answer: isaaAnswerLabel(isaa?.answers?.[question.id]),
   }))
 
   return (

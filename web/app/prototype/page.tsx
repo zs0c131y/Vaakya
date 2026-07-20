@@ -19,6 +19,7 @@ import Dialog from "@/components/Dialog"
 import {
   ISAA_ANSWER_OPTIONS,
   ISAA_DOMAINS,
+  ISAA_NOT_APPLICABLE_OPTION,
   ISAA_QUESTIONS,
   createIsaaOutcome,
   isValidEmail,
@@ -415,7 +416,7 @@ export default function PrototypePage() {
             sessionType: "isaa_questionnaire",
             messages: isaaMessages(next.answers, next.intake),
             isaa: {
-              schemaVersion: "vaakya.isaa.v2",
+              schemaVersion: "vaakya.isaa.v3",
               intake: next.intake,
               answers: next.answers,
               outcome: nextOutcome,
@@ -492,7 +493,7 @@ export default function PrototypePage() {
 
   function back() {
     if (!intakeStep) {
-      const last = ISAA_QUESTIONS.filter((item) => session.answers[item.id]).at(-1)
+      const last = ISAA_QUESTIONS.filter((item) => session.answers[item.id] !== undefined).at(-1)
       if (last) {
         const answers = { ...session.answers }
         delete answers[last.id]
@@ -743,6 +744,18 @@ export default function PrototypePage() {
                           </button>
                         ))}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => answer(ISAA_NOT_APPLICABLE_OPTION.value)}
+                        disabled={saving}
+                        className="group mt-3 flex min-h-12 w-full flex-col items-start gap-1 rounded-el border border-dashed border-line bg-transparent px-4 py-3 text-left transition hover:border-taupe hover:bg-oat disabled:cursor-not-allowed disabled:opacity-60 sm:flex-row sm:items-center sm:justify-between sm:gap-5"
+                      >
+                        <span className="font-bold text-taupe-dark">{ISAA_NOT_APPLICABLE_OPTION.label}</span>
+                        <span className="flex items-center gap-2 text-xs font-semibold text-taupe-light">
+                          {ISAA_NOT_APPLICABLE_OPTION.detail}
+                          <ChevronRight size={15} className="hidden shrink-0 transition group-hover:translate-x-0.5 sm:block" />
+                        </span>
+                      </button>
                     </fieldset>
 
                     <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

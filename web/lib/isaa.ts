@@ -1,5 +1,5 @@
 export type IsaaDomain = "social" | "emotional" | "communication" | "behaviour" | "sensory" | "cognitive"
-export type IsaaAnswer = 1 | 2 | 3 | 4 | 5
+export type IsaaAnswer = 0 | 1 | 2 | 3 | 4 | 5
 export type IsaaQuestion = { id: number; domain: IsaaDomain; prompt: string; helper: string }
 
 export const ISAA_DOMAINS: Record<IsaaDomain, string> = {
@@ -50,6 +50,15 @@ const raw: [IsaaDomain, string, string][] = [
 ]
 export const ISAA_QUESTIONS: IsaaQuestion[] = raw.map(([domain, prompt, helper], index) => ({ id: index + 1, domain, prompt, helper }))
 export const ISAA_ANSWER_OPTIONS = [[1,"Rarely","Up to about 20% of the time"],[2,"Sometimes","About 21–40%"],[3,"Frequently","About 41–60%"],[4,"Mostly","About 61–80%"],[5,"Almost always","About 81–100%"]].map(([value,label,detail]) => ({ value: value as IsaaAnswer, label: label as string, detail: detail as string }))
+// A 0 answer means the item does not apply to the child or the caregiver has not had
+// the chance to observe it. It carries no evidence, so it never closes a domain and
+// never counts toward scores or completion totals.
+export const ISAA_NOT_APPLICABLE_OPTION = { value: 0 as IsaaAnswer, label: "Not applicable or not observed", detail: "We'll ask about this area in a different way." }
+export function isaaAnswerLabel(value: IsaaAnswer | undefined) {
+  if (value === undefined) return "Not recorded"
+  if (value === ISAA_NOT_APPLICABLE_OPTION.value) return ISAA_NOT_APPLICABLE_OPTION.label
+  return ISAA_ANSWER_OPTIONS.find((option) => option.value === value)?.label || "Not recorded"
+}
 export type IsaaIntake = { relationship?: "parent" | "caregiver"; name?: string; email?: string; phone?: string; ageYears?: number; gender?: "girl" | "boy" | "another" | "prefer_not_to_say" }
 export function isValidEmail(value: string) {
   const email = value.trim()
@@ -69,33 +78,51 @@ const CORE = [1,4,15,16,20,24,30,31,29]
 const RELATED: Record<number, number[]> = { 1:[2,3,4,5,7,8,9], 4:[5,6,7,8,9], 15:[16,17,18,19,20,21,22,23], 16:[20,23], 20:[17,18,21,22,23], 24:[25,26,27,28,29,30], 30:[24,28], 31:[32,33,34,35,36], 29:[] }
 const KEY_DOMAINS: IsaaDomain[] = ["social", "communication", "behaviour", "sensory"]
 export function nextIsaaQuestionId(answers: Record<number, IsaaAnswer>) {
-  const unanswered = ISAA_QUESTIONS.filter((q) => !answers[q.id]); if (!unanswered.length) return null
+  const unanswered = ISAA_QUESTIONS.filter((q) => answers[q.id] === undefined); if (!unanswered.length) return null
   if (isScreeningComplete(answers)) return null
   if (Object.keys(answers).length === 0) return CORE[0]
   const mostRecentAnswer = Object.keys(answers).map(Number).at(-1)
-  const related = mostRecentAnswer && (answers[mostRecentAnswer] || 0) >= 2 ? (RELATED[mostRecentAnswer] || []).find((id) => !answers[id]) : undefined
-  if (related) return related
-  const core = CORE.find((id) => !answers[id]); if (core) return core
-  const average = (domain: IsaaDomain) => { const values = ISAA_QUESTIONS.filter((q) => q.domain === domain).map((q) => answers[q.id]).filter(Boolean); return values.length ? values.reduce((a,b) => a+b,0) / values.length : 0 }
+  const mostRecentValue = mostRecentAnswer === undefined ? undefined : answers[mostRecentAnswer]
+  if (mostRecentAnswer !== undefined && mostRecentValue !== undefined && mostRecentValue >= 2) {
+    const related = (RELATED[mostRecentAnswer] || []).find((id) => answers[id] === undefined)
+    if (related) return related
+  }
+  if (mostRecentAnswer !== undefined && mostRecentValue === ISAA_NOT_APPLICABLE_OPTION.value) {
+    // "Not applicable" carries no evidence, so keep the domain open: try the
+    // related cluster first, then any unanswered item from the same domain.
+    const domain = ISAA_QUESTIONS.find((q) => q.id === mostRecentAnswer)?.domain
+    const sibling = (RELATED[mostRecentAnswer] || []).find((id) => answers[id] === undefined)
+      ?? ISAA_QUESTIONS.find((q) => q.domain === domain && answers[q.id] === undefined)?.id
+    if (sibling !== undefined) return sibling
+  }
+  const core = CORE.find((id) => answers[id] === undefined); if (core) return core
+  const average = (domain: IsaaDomain) => { const values = ISAA_QUESTIONS.filter((q) => q.domain === domain).map((q) => answers[q.id]).filter((value) => (value || 0) > 0); return values.length ? values.reduce<number>((a,b) => a + b,0) / values.length : 0 }
   return unanswered.sort((a,b) => average(b.domain) - average(a.domain) || a.id - b.id)[0].id
 }
 export function isScreeningComplete(answers: Record<number, IsaaAnswer>) {
-  if ((answers[15] || 0) >= 3 || (answers[29] || 0) >= 3) return Boolean(answers[15] && answers[29])
-  const answered = Object.keys(answers).length
-  const coveredDomains = new Set(ISAA_QUESTIONS.filter((q) => answers[q.id]).map((q) => q.domain))
-  const elevatedDomains = new Set(ISAA_QUESTIONS.filter((q) => (answers[q.id] || 0) >= 3).map((q) => q.domain))
-  return Boolean(answers[29]) && answered >= 10 && KEY_DOMAINS.every((domain) => coveredDomains.has(domain)) && (elevatedDomains.size >= 2 || answered >= 12)
+  const addressed = (id: number) => answers[id] !== undefined
+  if ((answers[15] || 0) >= 3 || (answers[29] || 0) >= 3) return addressed(15) && addressed(29)
+  const scored = ISAA_QUESTIONS.filter((q) => (answers[q.id] || 0) > 0)
+  const elevatedDomains = new Set(scored.filter((q) => (answers[q.id] || 0) >= 3).map((q) => q.domain))
+  // A domain counts as covered once it has a scored answer, or once every item in
+  // it has been addressed — otherwise an all-"not applicable" domain would never complete.
+  const domainCovered = (domain: IsaaDomain) => {
+    const items = ISAA_QUESTIONS.filter((q) => q.domain === domain)
+    return items.some((q) => (answers[q.id] || 0) > 0) || items.every((q) => answers[q.id] !== undefined)
+  }
+  return addressed(29) && scored.length >= 10 && KEY_DOMAINS.every(domainCovered) && (elevatedDomains.size >= 2 || scored.length >= 12)
 }
 export function createIsaaOutcome(answers: Record<number, IsaaAnswer>): IsaaOutcome {
   const completed = isScreeningComplete(answers); const totalScore = ISAA_QUESTIONS.reduce((sum,q) => sum + (answers[q.id] || 0),0)
+  const scoredCount = ISAA_QUESTIONS.filter((q) => (answers[q.id] || 0) > 0).length
   const evidence = (Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => ({ domain, label: ISAA_DOMAINS[domain], items: ISAA_QUESTIONS.filter((q) => q.domain === domain && (answers[q.id] || 0) >= 3).map((q) => q.prompt) })).filter((x) => x.items.length)
   const urgent = (answers[15] || 0) >= 3 || (answers[29] || 0) >= 3
   const multiArea = evidence.filter((x) => x.items.length >= 2).length >= 2
   const recommendation = urgent ? "prompt_attention" : multiArea ? "clinical_discussion" : "observe_and_review"
   const reason = urgent ? "A response indicates loss of previously acquired speech or a risk of self-injury." : recommendation === "clinical_discussion" ? "Several reported patterns occur frequently across more than one developmental area." : "The responses do not currently show a clear multi-area pattern needing immediate autism-focused assessment."
-  return { recommendation, reason, evidence, totalScore, maxScore: 200, completed, confidence: completed ? "sufficient" : "more_information", screenedQuestionIds: Object.keys(answers).map(Number).sort((a,b) => a-b) }
+  return { recommendation, reason, evidence, totalScore, maxScore: scoredCount * 5, completed, confidence: completed ? "sufficient" : "more_information", screenedQuestionIds: Object.keys(answers).map(Number).sort((a,b) => a-b) }
 }
 export function isaaMessages(answers: Record<number, IsaaAnswer>, intake?: IsaaIntake) {
   const intakeMessages = intake ? [["relationship", "Are you the child's parent or caregiver?", intake.relationship === "parent" ? "Parent" : "Caregiver"], ["name", "What is your name?", intake.name], ["email", "What is your email address?", intake.email], ["phone", "What is your phone number?", intake.phone], ["age", "How old is your child?", intake.ageYears ? `${intake.ageYears} years` : undefined], ["gender", "What is your child's gender?", intake.gender?.replaceAll("_", " ")]].flatMap(([key, question, answer]) => answer ? [{ id:`isaa-intake-question-${key}`, role:"ai" as const, type:"text" as const, content:question }, { id:`isaa-intake-answer-${key}`, role:"user" as const, type:"text" as const, content:answer }] : []) : []
-  return [...intakeMessages, ...ISAA_QUESTIONS.flatMap((q) => answers[q.id] ? [{ id:`isaa-question-${q.id}`, role:"ai" as const, type:"text" as const, content:`Question ${q.id}: ${q.prompt}` },{ id:`isaa-answer-${q.id}`, role:"user" as const, type:"text" as const, content:ISAA_ANSWER_OPTIONS.find((o) => o.value === answers[q.id])?.label || "Not recorded" }] : [])]
+  return [...intakeMessages, ...ISAA_QUESTIONS.flatMap((q) => answers[q.id] !== undefined ? [{ id:`isaa-question-${q.id}`, role:"ai" as const, type:"text" as const, content:`Question ${q.id}: ${q.prompt}` },{ id:`isaa-answer-${q.id}`, role:"user" as const, type:"text" as const, content:isaaAnswerLabel(answers[q.id]) }] : [])]
 }
