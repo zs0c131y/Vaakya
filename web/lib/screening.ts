@@ -192,7 +192,14 @@ function sanitizeDomainEvidenceQuotes(value: DomainEvidence): DomainEvidence {
   }
 }
 
-export function normalizeExtraction(raw: Partial<LlamaScreeningExtraction>): LlamaScreeningExtraction {
+// normalizeExtraction is fed raw LLM JSON, so every field may be missing or
+// partial. This input type reflects that; the output is always complete.
+export type ScreeningExtractionInput = Omit<Partial<LlamaScreeningExtraction>, "domains" | "red_flags"> & {
+  domains?: Partial<Record<ScreeningDomain, Partial<DomainEvidence>>>
+  red_flags?: Partial<LlamaScreeningExtraction["red_flags"]>
+}
+
+export function normalizeExtraction(raw: ScreeningExtractionInput): LlamaScreeningExtraction {
   const domains = SCREENING_DOMAINS.reduce(
     (acc, domain) => {
       const value = raw.domains?.[domain]

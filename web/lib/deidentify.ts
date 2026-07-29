@@ -4,8 +4,8 @@ const URL_PATTERN = /\bhttps?:\/\/\S+/gi
 const HANDLE_PATTERN = /(^|\s)@[a-z0-9_][a-z0-9_.-]{2,}/gi
 
 const NAME_PATTERNS = [
-  /\b(my name is|i am|i'm|this is)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\b/g,
-  /\b(child'?s name is|his name is|her name is|their name is)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\b/g,
+  /\b(my name is|i am|i'm|this is)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\b/gi,
+  /\b(child'?s name is|his name is|her name is|their name is)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\b/gi,
 ]
 
 export function deidentifyText(value: unknown) {

@@ -101,7 +101,17 @@ const formatTime = (seconds: number) => {
 }
 
 function errorMessage(error: unknown, fallback: string) {
+  // Browser failures (offline, DNS, aborted requests) surface as TypeError or
+  // DOMException with jargon like "Failed to fetch" — never show those.
+  if (error instanceof TypeError || error instanceof DOMException) return fallback
   return error instanceof Error && error.message ? error.message : fallback
+}
+
+async function responseError(res: Response, fallback: string): Promise<Error> {
+  // Prefer the server's user-facing error copy; fall back to ours when the
+  // response is not JSON (proxy failures, timeouts, etc.).
+  const body = (await res.json().catch(() => ({}))) as { error?: unknown }
+  return new Error(typeof body.error === "string" && body.error ? body.error : fallback)
 }
 
 function loadFollowUpAction(): FollowUpAction | null {
@@ -660,8 +670,7 @@ export default function ExplorePage() {
         body: JSON.stringify({ message: text, history }),
       })
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}))
-        throw new Error(err.error || "Network error")
+        throw await responseError(res, "The assistant could not be reached. Please check your connection and try again.")
       }
 
       const full = await readStream(res, (chunk) => appendAiChunk(chatId, aiMsgId, chunk))
@@ -724,7 +733,9 @@ export default function ExplorePage() {
         cache: "no-store",
         body: JSON.stringify({ message: userMsg.content, history }),
       })
-      if (!res.ok) throw new Error("Network error")
+      if (!res.ok) {
+        throw await responseError(res, "The assistant could not be reached. Please check your connection and try again.")
+      }
       const full = await readStream(res, (chunk) => appendAiChunk(activeChat.id, messageId, chunk))
       finishAiMessage(activeChat.id, messageId)
       if (full) {
@@ -882,7 +893,9 @@ export default function ExplorePage() {
             cache: "no-store",
             body: JSON.stringify({ message: transcribed, history }),
           })
-          if (!chatRes.ok) throw new Error("Network error")
+          if (!chatRes.ok) {
+            throw await responseError(chatRes, "The assistant could not be reached. Please check your connection and try again.")
+          }
 
           const full = await readStream(chatRes, (chunk) => appendAiChunk(chatId, aiMsgId, chunk))
           finishAiMessage(chatId, aiMsgId)

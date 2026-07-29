@@ -1,9 +1,15 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowUpRight, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react"
 import DashboardSidebar from "@/components/DashboardSidebar"
 import { requireCurrentUser } from "@/lib/auth"
 import { getVaakyaDb } from "@/lib/mongodb"
 import type { IsaaAnswer } from "@/lib/isaa"
+
+export const metadata: Metadata = {
+  title: "Review workspace",
+  robots: { index: false, follow: false },
+}
 import type { Filter } from "mongodb"
 
 export const dynamic = "force-dynamic"

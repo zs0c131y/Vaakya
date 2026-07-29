@@ -13,8 +13,14 @@ import { getVaakyaDb } from "@/lib/mongodb"
 import { quoteSupportsDomainEvidence, type ScreeningAnalysis, type ScreeningDomain } from "@/lib/screening"
 import { recommendationLabel, scoreBreakdown } from "@/lib/transcript"
 import { ISAA_DOMAINS, ISAA_QUESTIONS, isaaAnswerLabel, type IsaaAnswer, type IsaaDomain } from "@/lib/isaa"
+import type { Metadata } from "next"
 
 export const dynamic = "force-dynamic"
+
+export const metadata: Metadata = {
+  title: "Transcript review",
+  robots: { index: false, follow: false },
+}
 
 type TranscriptMessage = {
   id?: string

@@ -65,10 +65,10 @@ async function breachedPassword(password: string) {
 }
 
 export async function validatePassword(password: string): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!hasRequiredPasswordStructure(password)) return { ok: false, error: passwordRequirements }
   if (PASSWORDS_TO_REJECT.has(password.toLowerCase())) {
     return { ok: false, error: "Choose a password that is not commonly used." }
   }
+  if (!hasRequiredPasswordStructure(password)) return { ok: false, error: passwordRequirements }
 
   try {
     if (await breachedPassword(password)) return { ok: false, error: "Choose a password that has not appeared in known data breaches." }

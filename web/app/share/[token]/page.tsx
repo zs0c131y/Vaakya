@@ -14,10 +14,16 @@ import {
   UserRound,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
+import type { Metadata } from "next"
 import BrandMark from "@/components/BrandMark"
 import { getVaakyaDb, isMongoConfigured } from "@/lib/mongodb"
 
 export const dynamic = "force-dynamic"
+
+export const metadata: Metadata = {
+  title: "Shared screening record",
+  robots: { index: false, follow: false },
+}
 
 type SharedMessage = {
   id: string

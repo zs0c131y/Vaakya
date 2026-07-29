@@ -7,6 +7,11 @@ const UPSTREAM_TIMEOUT_MS = 45000
 // Only summarize when the conversation is unusually long.
 const MAX_HISTORY_MESSAGES = 100
 const KEEP_RECENT_MESSAGES = 80
+const MAX_MESSAGE_CHARS = 4000
+// Hard caps on accepted payload size so a client cannot inflate upstream
+// token spend with oversized or unbounded conversation history.
+const MAX_CONVERSATION_CHARS = 60000
+const MAX_BODY_BYTES = 1024 * 1024
 
 const ipLimits = new Map<string, { count: number; resetAt: number }>()
 const RATE_LIMIT_WINDOW_MS = 60_000
@@ -30,13 +35,39 @@ function checkRateLimit(ip: string): boolean {
   return true
 }
 
+type HistoryMessage = { role: 'user' | 'assistant'; content: string }
+
+function cleanText(value: unknown, max = MAX_MESSAGE_CHARS) {
+  return String(value || '').replace(/\s+\n/g, '\n').trim().slice(0, max)
+}
+
+function cleanHistory(history: unknown): HistoryMessage[] {
+  if (!Array.isArray(history)) return []
+  return history
+    .filter((message) => message?.role === 'user' || message?.role === 'assistant')
+    .slice(-MAX_HISTORY_MESSAGES * 2)
+    .map((message) => ({ role: message.role as 'user' | 'assistant', content: cleanText(message.content) }))
+    .filter((message) => message.content)
+}
+
+function boundConversationChars(messages: HistoryMessage[], maxChars = MAX_CONVERSATION_CHARS) {
+  const bounded = [...messages]
+  let total = bounded.reduce((sum, message) => sum + message.content.length, 0)
+  while (bounded.length > 0 && total > maxChars) {
+    total -= bounded[0].content.length
+    bounded.shift()
+  }
+  return bounded
+}
+
 async function summarizeHistory(
-  messages: { role: string; content: string }[],
+  messages: HistoryMessage[],
   apiKey: string,
 ): Promise<string> {
   const text = messages
     .map((m) => `${m.role === 'user' ? 'Caregiver' : 'Vaakya'}: ${m.content}`)
     .join('\n')
+    .slice(-MAX_CONVERSATION_CHARS)
   const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
@@ -111,6 +142,8 @@ Quietly track and remember across the conversation:
 HOW TO RESPOND TO BEHAVIORAL DESCRIPTIONS:
 - Name the behavior simply when it helps: "Repeating phrases from TV is called echolalia. It can have different meanings depending on age and context."
 - If something could be normal OR concerning depending on details, ask one clarifying question: "When you say he doesn't listen — does he ignore his name specifically, or is it more that he doesn't follow instructions?"
+- When your next question isn't obviously connected to what the caregiver just described (e.g. you pivot to asking about life changes, sleep, other domains, or family/home context), lead with a short clause explaining why it's relevant before asking. Example: "Stress or big changes can sometimes show up in a child's behavior — has anything like a move, a new sibling, or a new school happened around the same time this started?" Do not add this framing to questions whose relevance is already obvious from context (e.g. "How long has this been happening?" right after they describe a new behavior needs no explanation).
+- Keep the rationale to one short clause folded into the same sentence as the question — do not turn it into an extra sentence that breaks the 2–3 sentence reply limit.
 - During early or low-information exchanges, do not give a conclusion. Acknowledge the observation and ask the next most useful question.
 - Give a conclusion-style synthesis only when the caregiver explicitly asks for a conclusion, summary, interpretation, or next step; when there is a clear red flag; or when the conversation contains enough consistent evidence to be reasonably confident.
 - When giving a conclusion, be direct about the safest next step based on the conversation: clinician review, urgent care, or continued observation. Keep it grounded in specific observations and avoid diagnosis.
@@ -151,7 +184,17 @@ export async function POST(req: Request) {
   const timeout = setTimeout(() => abortController.abort(), UPSTREAM_TIMEOUT_MS)
 
   try {
-    const { message, history = [] } = await req.json()
+    const contentLength = Number(req.headers.get('content-length') || 0)
+    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+      return new Response(JSON.stringify({ error: 'The conversation is too large to send. Please start a new screening.' }), {
+        status: 413,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    const { message: rawMessage, history: rawHistory = [] } = await req.json()
+    const message = cleanText(rawMessage)
+    const history = cleanHistory(rawHistory)
 
     if (!message) {
       return new Response(JSON.stringify({ error: 'Message is required' }), { status: 400 })
@@ -180,6 +223,8 @@ export async function POST(req: Request) {
       ? `${systemPrompt}\n\nEARLY CONVERSATION SUMMARY (treat this as recalled memory):\n${conversationSummary}`
       : systemPrompt
 
+    const effectiveHistoryBounded = boundConversationChars(effectiveHistory)
+
     const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       cache: 'no-store',
@@ -189,7 +234,7 @@ export async function POST(req: Request) {
         model: 'llama-3.3-70b-versatile',
         messages: [
           { role: 'system', content: fullSystem },
-          ...effectiveHistory,
+          ...effectiveHistoryBounded,
           { role: 'user', content: message },
         ],
         stream: true,

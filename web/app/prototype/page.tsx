@@ -362,7 +362,12 @@ export default function PrototypePage() {
 
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(KEY)
+      // Drafts are kept in sessionStorage, not localStorage: they survive a
+      // reload but are cleared when the tab closes, so caregiver contact
+      // details are not left behind on a shared device. Remove any draft
+      // saved by the previous localStorage-based version.
+      localStorage.removeItem(KEY)
+      const stored = sessionStorage.getItem(KEY)
       const savedSession = stored ? (JSON.parse(stored) as Saved) : null
       const next = savedSession?.id ? savedSession : empty()
       setSession(next)
@@ -374,7 +379,12 @@ export default function PrototypePage() {
   }, [])
 
   useEffect(() => {
-    if (ready) localStorage.setItem(KEY, JSON.stringify(session))
+    if (!ready) return
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify(session))
+    } catch {
+      // Storage can be unavailable (private browsing); the questionnaire still works.
+    }
   }, [ready, session])
 
   useEffect(() => {
@@ -411,7 +421,7 @@ export default function PrototypePage() {
         body: JSON.stringify({
           chat: {
             id: next.id,
-            title: "ISAA Q&A screening",
+            title: "ISAA screening questionnaire",
             createdAt: next.createdAt,
             sessionType: "isaa_questionnaire",
             messages: isaaMessages(next.answers, next.intake),

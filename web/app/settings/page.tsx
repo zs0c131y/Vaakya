@@ -1,8 +1,14 @@
+import type { Metadata } from "next"
 import DashboardSidebar from "@/components/DashboardSidebar"
 import AccountSettingsForm from "@/components/AccountSettingsForm"
 import { requireCurrentUser } from "@/lib/auth"
 
 export const dynamic = "force-dynamic"
+
+export const metadata: Metadata = {
+  title: "Account settings",
+  robots: { index: false, follow: false },
+}
 
 export default async function SettingsPage() {
   const { user } = await requireCurrentUser()
