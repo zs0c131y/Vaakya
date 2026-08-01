@@ -804,6 +804,62 @@ export default function PrototypePage() {
                     </div>
 
                     <div className="mt-7 border-t border-line-faint pt-7">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <h3 className="font-sans text-base font-extrabold text-espresso">Score summary</h3>
+                        <p className="text-xs font-bold text-taupe">
+                          Total score: {outcome.totalScore}/{outcome.maxScore} ({Math.round(outcome.percentScore)}%)
+                        </p>
+                      </div>
+                      <div
+                        className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-oat"
+                        role="progressbar"
+                        aria-label="Total score"
+                        aria-valuenow={Math.round(outcome.percentScore)}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                      >
+                        <div
+                          className={`h-full rounded-full ${
+                            outcome.band === "traits_of_asd"
+                              ? "bg-crimson"
+                              : outcome.band === "borderline_asd"
+                                ? "bg-terra"
+                                : "bg-sage"
+                          }`}
+                          style={{ width: `${Math.min(100, Math.round(outcome.percentScore))}%` }}
+                        />
+                      </div>
+
+                      <div className="mt-6 grid gap-4">
+                        {outcome.domainScores
+                          .filter((entry) => entry.answeredCount > 0)
+                          .map((entry) => (
+                            <div key={entry.domain}>
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="text-sm font-extrabold text-espresso">{entry.label}</span>
+                                <span className="text-xs font-bold text-taupe">
+                                  {entry.score}/{entry.maxScore}
+                                </span>
+                              </div>
+                              <div
+                                className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-oat"
+                                role="progressbar"
+                                aria-label={`${entry.label} score`}
+                                aria-valuenow={Math.round(entry.percent)}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                              >
+                                <div
+                                  className="h-full rounded-full bg-terra"
+                                  style={{ width: `${Math.min(100, Math.round(entry.percent))}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+
+                    <div className="mt-7 border-t border-line-faint pt-7">
                       <h3 className="font-sans text-base font-extrabold text-espresso">What we heard</h3>
                       <p className="mt-2 text-sm leading-6 text-taupe">
                         {outcome.reason} These answers helped us suggest the next step. This screening result is not a diagnosis and does not replace a clinical evaluation.

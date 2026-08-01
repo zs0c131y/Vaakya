@@ -74,7 +74,18 @@ export function normalizePhoneNumber(value: string) {
   return input.startsWith("+") ? `+${digits}` : digits
 }
 export type IsaaScoreBand = "not_in_asd" | "borderline_asd" | "traits_of_asd"
-export type IsaaOutcome = { recommendation: "clinical_discussion" | "observe_and_review" | "prompt_attention"; band: IsaaScoreBand; percentScore: number; urgent: boolean; reason: string; evidence: { domain: IsaaDomain; label: string; items: string[] }[]; totalScore: number; maxScore: number; completed: boolean; confidence: "sufficient" | "more_information"; screenedQuestionIds: number[] }
+export type IsaaDomainScore = { domain: IsaaDomain; label: string; score: number; maxScore: number; percent: number; answeredCount: number }
+export type IsaaOutcome = { recommendation: "clinical_discussion" | "observe_and_review" | "prompt_attention"; band: IsaaScoreBand; percentScore: number; urgent: boolean; reason: string; evidence: { domain: IsaaDomain; label: string; items: string[] }[]; domainScores: IsaaDomainScore[]; totalScore: number; maxScore: number; completed: boolean; confidence: "sufficient" | "more_information"; screenedQuestionIds: number[] }
+// Per-domain score, on the same "percent of max possible for items actually
+// answered" basis as the overall percentScore, so the two are comparable.
+export function isaaDomainScores(answers: Record<number, IsaaAnswer>): IsaaDomainScore[] {
+  return (Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => {
+    const scoredItems = ISAA_QUESTIONS.filter((q) => q.domain === domain && (answers[q.id] || 0) > 0)
+    const score = scoredItems.reduce((sum, q) => sum + (answers[q.id] || 0), 0)
+    const domainMax = scoredItems.length * 5
+    return { domain, label: ISAA_DOMAINS[domain], score, maxScore: domainMax, percent: domainMax > 0 ? (score / domainMax) * 100 : 0, answeredCount: scoredItems.length }
+  })
+}
 // The questionnaire is adaptive and can stop anywhere between 10 and 36 scored
 // items, so bands are applied to the percentage of the max possible score for
 // the items actually answered, not the raw total.
@@ -139,7 +150,7 @@ export function createIsaaOutcome(answers: Record<number, IsaaAnswer>): IsaaOutc
       : band === "borderline_asd"
         ? "The overall score falls in the borderline range of the autism spectrum."
         : "The overall score does not currently suggest a clear pattern within the autism spectrum."
-  return { recommendation, band: urgent ? "traits_of_asd" : band, percentScore, urgent, reason, evidence, totalScore, maxScore, completed, confidence: completed ? "sufficient" : "more_information", screenedQuestionIds: Object.keys(answers).map(Number).sort((a,b) => a-b) }
+  return { recommendation, band: urgent ? "traits_of_asd" : band, percentScore, urgent, reason, evidence, domainScores: isaaDomainScores(answers), totalScore, maxScore, completed, confidence: completed ? "sufficient" : "more_information", screenedQuestionIds: Object.keys(answers).map(Number).sort((a,b) => a-b) }
 }
 export function isaaMessages(answers: Record<number, IsaaAnswer>, intake?: IsaaIntake) {
   const intakeMessages = intake ? [["relationship", "Are you the child's parent or caregiver?", intake.relationship === "parent" ? "Parent" : "Caregiver"], ["name", "What is your name?", intake.name], ["email", "What is your email address?", intake.email], ["phone", "What is your phone number?", intake.phone], ["age", "How old is your child?", intake.ageYears ? `${intake.ageYears} years` : undefined], ["gender", "What is your child's gender?", intake.gender?.replaceAll("_", " ")]].flatMap(([key, question, answer]) => answer ? [{ id:`isaa-intake-question-${key}`, role:"ai" as const, type:"text" as const, content:question }, { id:`isaa-intake-answer-${key}`, role:"user" as const, type:"text" as const, content:answer }] : []) : []
