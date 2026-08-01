@@ -73,7 +73,16 @@ export function normalizePhoneNumber(value: string) {
   if (digits.length < 8 || digits.length > 15 || /^0+$/.test(digits)) return null
   return input.startsWith("+") ? `+${digits}` : digits
 }
-export type IsaaOutcome = { recommendation: "clinical_discussion" | "observe_and_review" | "prompt_attention"; reason: string; evidence: { domain: IsaaDomain; label: string; items: string[] }[]; totalScore: number; maxScore: number; completed: boolean; confidence: "sufficient" | "more_information"; screenedQuestionIds: number[] }
+export type IsaaScoreBand = "not_in_asd" | "borderline_asd" | "traits_of_asd"
+export type IsaaOutcome = { recommendation: "clinical_discussion" | "observe_and_review" | "prompt_attention"; band: IsaaScoreBand; percentScore: number; urgent: boolean; reason: string; evidence: { domain: IsaaDomain; label: string; items: string[] }[]; totalScore: number; maxScore: number; completed: boolean; confidence: "sufficient" | "more_information"; screenedQuestionIds: number[] }
+// The questionnaire is adaptive and can stop anywhere between 10 and 36 scored
+// items, so bands are applied to the percentage of the max possible score for
+// the items actually answered, not the raw total.
+export function isaaScoreBand(percentScore: number): IsaaScoreBand {
+  if (percentScore >= 71) return "traits_of_asd"
+  if (percentScore >= 31) return "borderline_asd"
+  return "not_in_asd"
+}
 const CORE = [1,4,15,16,20,24,30,31,29]
 const RELATED: Record<number, number[]> = { 1:[2,3,4,5,7,8,9], 4:[5,6,7,8,9], 15:[16,17,18,19,20,21,22,23], 16:[20,23], 20:[17,18,21,22,23], 24:[25,26,27,28,29,30], 30:[24,28], 31:[32,33,34,35,36], 29:[] }
 const KEY_DOMAINS: IsaaDomain[] = ["social", "communication", "behaviour", "sensory"]
@@ -117,10 +126,20 @@ export function createIsaaOutcome(answers: Record<number, IsaaAnswer>): IsaaOutc
   const scoredCount = ISAA_QUESTIONS.filter((q) => (answers[q.id] || 0) > 0).length
   const evidence = (Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => ({ domain, label: ISAA_DOMAINS[domain], items: ISAA_QUESTIONS.filter((q) => q.domain === domain && (answers[q.id] || 0) >= 3).map((q) => q.prompt) })).filter((x) => x.items.length)
   const urgent = (answers[15] || 0) >= 3 || (answers[29] || 0) >= 3
-  const multiArea = evidence.filter((x) => x.items.length >= 2).length >= 2
-  const recommendation = urgent ? "prompt_attention" : multiArea ? "clinical_discussion" : "observe_and_review"
-  const reason = urgent ? "A response indicates loss of previously acquired speech or a risk of self-injury." : recommendation === "clinical_discussion" ? "Several reported patterns occur frequently across more than one developmental area." : "The responses do not currently show a clear multi-area pattern needing immediate autism-focused assessment."
-  return { recommendation, reason, evidence, totalScore, maxScore: scoredCount * 5, completed, confidence: completed ? "sufficient" : "more_information", screenedQuestionIds: Object.keys(answers).map(Number).sort((a,b) => a-b) }
+  const maxScore = scoredCount * 5
+  const percentScore = maxScore > 0 ? (totalScore / maxScore) * 100 : 0
+  const band = isaaScoreBand(percentScore)
+  // A safety flag (speech loss or self-injury risk) always pins the result to the
+  // most urgent tier, even if the overall score alone would land lower.
+  const recommendation = urgent || band === "traits_of_asd" ? "prompt_attention" : band === "borderline_asd" ? "clinical_discussion" : "observe_and_review"
+  const reason = urgent
+    ? "A response points to a change in your child's speech, or a safety concern, that is worth checking on soon."
+    : band === "traits_of_asd"
+      ? "The overall score suggests traits associated with the autism spectrum."
+      : band === "borderline_asd"
+        ? "The overall score falls in the borderline range of the autism spectrum."
+        : "The overall score does not currently suggest a clear pattern within the autism spectrum."
+  return { recommendation, band: urgent ? "traits_of_asd" : band, percentScore, urgent, reason, evidence, totalScore, maxScore, completed, confidence: completed ? "sufficient" : "more_information", screenedQuestionIds: Object.keys(answers).map(Number).sort((a,b) => a-b) }
 }
 export function isaaMessages(answers: Record<number, IsaaAnswer>, intake?: IsaaIntake) {
   const intakeMessages = intake ? [["relationship", "Are you the child's parent or caregiver?", intake.relationship === "parent" ? "Parent" : "Caregiver"], ["name", "What is your name?", intake.name], ["email", "What is your email address?", intake.email], ["phone", "What is your phone number?", intake.phone], ["age", "How old is your child?", intake.ageYears ? `${intake.ageYears} years` : undefined], ["gender", "What is your child's gender?", intake.gender?.replaceAll("_", " ")]].flatMap(([key, question, answer]) => answer ? [{ id:`isaa-intake-question-${key}`, role:"ai" as const, type:"text" as const, content:question }, { id:`isaa-intake-answer-${key}`, role:"user" as const, type:"text" as const, content:answer }] : []) : []

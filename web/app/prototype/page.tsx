@@ -534,16 +534,18 @@ export default function PrototypePage() {
 
   const resultTitle =
     outcome.recommendation === "prompt_attention"
-      ? "Please arrange prompt clinical support"
+      ? "Your child may have traits of ASD"
       : outcome.recommendation === "clinical_discussion"
-        ? "A developmental discussion would be helpful"
-        : "Continue observing development"
+        ? "Your child may be borderline of the ASD spectrum"
+        : "Your child does not appear to be in the ASD umbrella"
   const resultCopy =
     outcome.recommendation === "prompt_attention"
-      ? "One or more answers describe a change in previously acquired speech or a safety concern. Please contact a qualified clinician promptly. For immediate danger, seek emergency care now."
+      ? outcome.urgent
+        ? "A response you shared points to a change in speech or a safety concern that is worth checking on soon, alongside traits associated with the autism spectrum. Kindly visit a physician for further consultation and an accurate diagnosis. If your child may be in immediate danger, seek emergency care now."
+        : "The information you shared suggests traits associated with the autism spectrum. Kindly visit a physician for further consultation and an accurate diagnosis."
       : outcome.recommendation === "clinical_discussion"
-        ? "The combination of patterns you reported would be appropriate to discuss with a developmental paediatrician or another qualified clinician. This result does not identify a diagnosis."
-        : "Based on the information shared today, there is not a clear pattern requiring an immediate autism-focused assessment. Please check development again in three months, or sooner if you notice significant changes."
+        ? "The information you shared suggests some traits that may fall in the borderline range of the autism spectrum. Kindly visit a physician for further consultation and an accurate diagnosis."
+        : "The information you shared today does not suggest a clear pattern within the autism spectrum. Kindly continue observing your child's development, and visit a physician for further consultation if you have any concerns."
   const resultTone =
     outcome.recommendation === "prompt_attention"
       ? "border-crimson/25 bg-crimson-wash"

@@ -86,4 +86,31 @@ describe("createIsaaOutcome", () => {
     expect(outcome.totalScore).toBe(0)
     expect(outcome.maxScore).toBe(0)
   })
+
+  it("bands a low percent score as not in ASD, with no urgent override", () => {
+    const outcome = createIsaaOutcome({ 1: 1, 2: 1, 3: 1, 4: 1 })
+    expect(outcome.percentScore).toBe(20)
+    expect(outcome.band).toBe("not_in_asd")
+    expect(outcome.recommendation).toBe("observe_and_review")
+  })
+
+  it("bands a mid percent score as borderline ASD", () => {
+    const outcome = createIsaaOutcome({ 1: 2, 2: 2, 3: 2, 4: 2 })
+    expect(outcome.percentScore).toBe(40)
+    expect(outcome.band).toBe("borderline_asd")
+    expect(outcome.recommendation).toBe("clinical_discussion")
+  })
+
+  it("bands a high percent score as traits of ASD even without a safety flag", () => {
+    const outcome = createIsaaOutcome({ 1: 4, 2: 4, 3: 4, 4: 4 })
+    expect(outcome.percentScore).toBe(80)
+    expect(outcome.band).toBe("traits_of_asd")
+    expect(outcome.recommendation).toBe("prompt_attention")
+  })
+
+  it("overrides a low score band to the urgent tier when a safety flag fires", () => {
+    const outcome = createIsaaOutcome({ 15: 3, 1: 1 })
+    expect(outcome.band).toBe("traits_of_asd")
+    expect(outcome.recommendation).toBe("prompt_attention")
+  })
 })
