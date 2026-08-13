@@ -1,4 +1,5 @@
 import { requireCurrentUser, usersCollection } from "@/lib/auth"
+import { isAvatarColorId } from "@/lib/avatar-colors"
 import { logServerError } from "@/lib/logging"
 
 export const runtime = "nodejs"
@@ -8,7 +9,7 @@ export async function PUT(req: Request) {
   const { user } = await requireCurrentUser({ allowPasswordChange: true })
 
   try {
-    const { name = "", email = "", phone } = await req.json()
+    const { name = "", email = "", phone, avatarColor } = await req.json()
     const cleanName = String(name).trim().replace(/\s+/g, " ")
     const normalizedEmail = String(email).trim().toLowerCase()
     if (cleanName.length < 2 || cleanName.length > 100) {
@@ -16,6 +17,9 @@ export async function PUT(req: Request) {
     }
     if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
       return Response.json({ error: "Enter a valid email address." }, { status: 400 })
+    }
+    if (typeof avatarColor !== "undefined" && !isAvatarColorId(avatarColor)) {
+      return Response.json({ error: "Choose a valid avatar color." }, { status: 400 })
     }
 
     const users = await usersCollection()
@@ -30,13 +34,20 @@ export async function PUT(req: Request) {
       }
       update.phone = cleanPhone
     }
+    if (typeof avatarColor !== "undefined") update.avatarColor = avatarColor
 
     await users.updateOne(
       { _id: user._id },
       { $set: update },
     )
 
-    return Response.json({ ok: true, name: cleanName, email: normalizedEmail, phone: typeof update.phone === "string" ? update.phone : user.phone || "" })
+    return Response.json({
+      ok: true,
+      name: cleanName,
+      email: normalizedEmail,
+      phone: typeof update.phone === "string" ? update.phone : user.phone || "",
+      avatarColor: typeof update.avatarColor === "string" ? update.avatarColor : user.avatarColor,
+    })
   } catch (error) {
     logServerError("profile_update_failed", error)
     return Response.json({ error: "Profile could not be updated." }, { status: 500 })

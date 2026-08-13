@@ -4,6 +4,7 @@ import Link from "next/link"
 import { ClipboardCheck, Inbox, LogOut, Plus, Settings } from "lucide-react"
 import BrandMark from "@/components/BrandMark"
 import { useLogout } from "@/components/LogoutButton"
+import { avatarColorStyle } from "@/lib/avatar-colors"
 import {
   Sidebar,
   SidebarDivider,
@@ -33,7 +34,7 @@ function initials(name: string) {
   )
 }
 
-export default function DashboardSidebar({ active, userName }: { active: string; userName: string }) {
+export default function DashboardSidebar({ active, userName, avatarColor }: { active: string; userName: string; avatarColor?: string }) {
   const { collapsed, toggle, ready } = useSidebarCollapse("dashboard:sidebar")
   const logout = useLogout()
 
@@ -93,7 +94,7 @@ export default function DashboardSidebar({ active, userName }: { active: string;
             <>
               <Link href="/settings" aria-label="Open profile and settings" className="flex h-11 w-full items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]">
                 <span className="sb-cell">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
+                  <span className="grid h-9 w-9 place-items-center rounded-full text-sm font-extrabold" style={avatarColorStyle(avatarColor)}>
                     {initials(userName)}
                   </span>
                 </span>
@@ -108,7 +109,7 @@ export default function DashboardSidebar({ active, userName }: { active: string;
             <div className="flex w-full items-center gap-2">
               <Link href="/settings" aria-label="Open profile and settings" className="flex h-11 min-w-0 flex-1 items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]">
                 <span className="sb-cell">
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
+                  <span className="grid h-9 w-9 place-items-center rounded-full text-sm font-extrabold" style={avatarColorStyle(avatarColor)}>
                     {initials(userName)}
                   </span>
                 </span>

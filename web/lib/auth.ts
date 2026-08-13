@@ -7,6 +7,7 @@ import { ObjectId, type Collection, type WithId } from "mongodb"
 import { getVaakyaDb } from "@/lib/mongodb"
 import { resolveIpLocation } from "@/lib/geoip"
 import { clientIp } from "@/lib/rate-limit"
+import { isAvatarColorId } from "@/lib/avatar-colors"
 
 export type UserRole = "clinician" | "researcher" | "admin"
 
@@ -23,6 +24,7 @@ export type ClinicianUser = {
   createdAt: Date
   updatedAt: Date
   lastLoginAt?: Date
+  avatarColor?: string
 }
 
 export type AuthSession = {
@@ -72,6 +74,7 @@ export type SystemAdminAccount = {
   updatedAt: Date
   createdAt: Date
   promotedBy?: string
+  avatarColor?: string
 }
 
 const USER_SESSION_COOKIE = "vaakya_session"
@@ -338,13 +341,13 @@ export async function revokeSysaSession(sessionId: string, currentTokenHash: str
 export async function getSysaAccount(session: WithId<AuthSession>) {
   const account = await (await systemAdminAccountsCollection()).findOne({ email: session.email })
   return account
-    ? { name: account.name, email: account.email, phone: account.phone || "" }
-    : { name: "System administrator", email: session.email, phone: "" }
+    ? { name: account.name, email: account.email, phone: account.phone || "", avatarColor: account.avatarColor }
+    : { name: "System administrator", email: session.email, phone: "", avatarColor: undefined }
 }
 
 export async function updateSysaAccount(
   session: WithId<AuthSession>,
-  input: { name: string; email: string; phone: string; currentPassword?: string; password?: string },
+  input: { name: string; email: string; phone: string; currentPassword?: string; password?: string; avatarColor?: string },
 ) {
   const name = input.name.trim().replace(/\s+/g, " ")
   const email = input.email.trim().toLowerCase()
@@ -352,6 +355,7 @@ export async function updateSysaAccount(
   if (name.length < 2 || name.length > 100) throw new Error("Enter a name between 2 and 100 characters.")
   if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("Enter a valid email address.")
   if (phone.length > 40 || (phone && !/^[0-9+().\-\s]+$/.test(phone))) throw new Error("Enter a valid phone number.")
+  if (input.avatarColor && !isAvatarColorId(input.avatarColor)) throw new Error("Choose a valid avatar color.")
   const accounts = await systemAdminAccountsCollection()
   const existing = await accounts.findOne({ email: session.email })
   const configured = sysaCredentials()
@@ -377,6 +381,7 @@ export async function updateSysaAccount(
   await accounts.createIndex({ email: 1 }, { unique: true })
   const accountUpdate: Record<string, unknown> = { name, email, phone, updatedAt: now }
   if (credentialsChanging) accountUpdate.passwordHash = hashPassword(input.password || input.currentPassword!)
+  if (input.avatarColor) accountUpdate.avatarColor = input.avatarColor
   await accounts.updateOne(
     { email: session.email },
     { $set: accountUpdate, $setOnInsert: { createdAt: now } },
@@ -384,7 +389,7 @@ export async function updateSysaAccount(
   )
   await (await sessionsCollection()).updateOne({ _id: session._id }, { $set: { email } })
   if (credentialsChanging) await (await sessionsCollection()).deleteMany({ kind: "sysa", tokenHash: { $ne: session.tokenHash } })
-  return { name, email, phone }
+  return { name, email, phone, avatarColor: input.avatarColor || existing?.avatarColor }
 }
 
 export async function isSysaAuthenticated() {

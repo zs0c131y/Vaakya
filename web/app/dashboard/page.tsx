@@ -140,7 +140,7 @@ export default async function DashboardPage({
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-oat text-ink-body lg:flex-row">
-      <DashboardSidebar active={showReviewed ? "reviewed" : "queue"} userName={user.name} />
+      <DashboardSidebar active={showReviewed ? "reviewed" : "queue"} userName={user.name} avatarColor={user.avatarColor} />
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 xl:px-10">
         <div className="mx-auto w-full max-w-[min(100%,1280px)]">

@@ -31,6 +31,7 @@ import QuestionnaireSeverityBadge from "@/components/QuestionnaireSeverityBadge"
 import Select from "@/components/Select"
 import BrandMark from "@/components/BrandMark"
 import SystemAdminSettingsForm from "@/components/SystemAdminSettingsForm"
+import { avatarColorStyle } from "@/lib/avatar-colors"
 import {
   ISAA_DOMAINS,
   ISAA_QUESTIONS,
@@ -97,6 +98,7 @@ type SysaAccount = {
   name: string
   email: string
   phone?: string
+  avatarColor?: string
 }
 
 const ROLE_OPTIONS = [
@@ -765,7 +767,7 @@ export default function SysaPage() {
               <>
                 <button type="button" onClick={() => setActiveView("settings")} className="flex h-11 w-full items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]" aria-label="Profile and settings">
                   <span className="sb-cell">
-                    <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
+                    <span className="grid h-9 w-9 place-items-center rounded-full text-sm font-extrabold" style={avatarColorStyle(account?.avatarColor)}>
                       {initials(account?.name || "?")}
                     </span>
                   </span>
@@ -779,7 +781,7 @@ export default function SysaPage() {
               <div className={`flex w-full gap-2 ${accountNameIsLong ? "flex-col" : "items-center"}`}>
                 <button type="button" onClick={() => setActiveView("settings")} className="flex h-11 min-w-0 flex-1 items-center rounded-el transition hover:bg-[rgba(255,248,242,0.07)]" aria-label="Profile and settings">
                   <span className="grid h-11 w-11 shrink-0 place-items-center">
-                    <span className="grid h-9 w-9 place-items-center rounded-full bg-peach text-sm font-extrabold text-terra-deep">
+                    <span className="grid h-9 w-9 place-items-center rounded-full text-sm font-extrabold" style={avatarColorStyle(account?.avatarColor)}>
                       {initials(account?.name || "?")}
                     </span>
                   </span>
@@ -902,20 +904,7 @@ export default function SysaPage() {
 
           {activeView === "settings" ? (
             <div className="max-w-4xl">
-              <section className="panel overflow-hidden">
-                <div className="border-b border-line-faint bg-card px-5 py-6 sm:px-7">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex min-w-0 items-center gap-4">
-                    <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-4 border-peach-light bg-peach text-xl font-extrabold text-terra-deep">
-                      {initials(account?.name || "?")}
-                    </span>
-                    <div className="min-w-0"><p className="text-[11px] font-bold uppercase tracking-[0.14em] text-terra-deep">Administrator profile</p><h2 className="mt-1 truncate font-display text-[1.8rem] leading-tight text-espresso">{account?.name || "System administrator"}</h2><p className="mt-1 truncate text-sm text-taupe-dark">{account?.email || "Account email unavailable"}</p></div>
-                    </div>
-                    <span className="stamp stamp-terra w-fit">System administrator</span>
-                  </div>
-                </div>
-                {account && <SystemAdminSettingsForm account={account} onSaved={(nextAccount) => setAccount(nextAccount)} />}
-              </section>
+              {account && <SystemAdminSettingsForm account={account} onSaved={(nextAccount) => setAccount(nextAccount)} />}
             </div>
           ) : activeView === "accounts" ? (
             <>
