@@ -1,4 +1,4 @@
-import { getSysaAccount, getSysaSession, revokeOtherSysaSessions, updateSysaAccount } from "@/lib/auth"
+import { getSysaAccount, getSysaSession, listSysaSessions, revokeOtherSysaSessions, revokeSysaSession, updateSysaAccount } from "@/lib/auth"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -7,7 +7,7 @@ export async function GET() {
   const session = await getSysaSession()
   if (!session) return Response.json({ error: "Unauthorized." }, { status: 401 })
 
-  return Response.json({ account: await getSysaAccount(session) })
+  return Response.json({ account: await getSysaAccount(session), sessions: await listSysaSessions(session.tokenHash) })
 }
 
 export async function PATCH(req: Request) {
@@ -22,9 +22,19 @@ export async function PATCH(req: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: Request) {
   const session = await getSysaSession()
   if (!session) return Response.json({ error: "Unauthorized." }, { status: 401 })
-  await revokeOtherSysaSessions(session)
-  return Response.json({ ok: true })
+  const sessionId = new URL(req.url).searchParams.get("id")
+
+  try {
+    if (sessionId) {
+      await revokeSysaSession(sessionId, session.tokenHash)
+    } else {
+      await revokeOtherSysaSessions(session)
+    }
+    return Response.json({ ok: true, sessions: await listSysaSessions(session.tokenHash) })
+  } catch (error) {
+    return Response.json({ error: error instanceof Error ? error.message : "Session could not be ended." }, { status: 400 })
+  }
 }

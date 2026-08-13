@@ -1,6 +1,7 @@
 "use client"
 
 import { FormEvent, useState } from "react"
+import { useRouter } from "next/navigation"
 import { ChevronDown, ChevronUp, ClipboardCheck } from "lucide-react"
 import Select from "@/components/Select"
 
@@ -35,6 +36,7 @@ function formatDate(value?: string) {
 }
 
 export default function TranscriptLabelForm({ transcriptId, initialLabels }: { transcriptId: string; initialLabels: ClinicianLabels | null }) {
+  const router = useRouter()
   const [expanded, setExpanded] = useState(true)
   const [confirmedAsd, setConfirmedAsd] = useState(initialLabels?.confirmed_asd || "")
   const [referralNeeded, setReferralNeeded] = useState(initialLabels?.referral_needed || "")
@@ -72,6 +74,7 @@ export default function TranscriptLabelForm({ transcriptId, initialLabels }: { t
       if (!res.ok) throw new Error(data.error || "Labels could not be saved.")
       setMessage("Review saved.")
       setSavedMeta({ name: "You", at: new Date().toISOString() })
+      router.refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : "Labels could not be saved.")
     } finally {

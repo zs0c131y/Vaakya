@@ -4,15 +4,12 @@ const { spawn } = require('node:child_process')
 
 const env = { ...process.env }
 
-;(async() => {
-  // If running the web server then prerender pages
-  if (process.argv.slice(-3).join(' ') === 'npm run start') {
-    await exec('npx next build --experimental-build-mode generate')
-  }
-
-  // launch application
-  await exec(process.argv.slice(2).join(' '))
-})()
+// The image is built before deployment. Starting it must not rebuild pages:
+// that delays health checks and makes runtime startup depend on build tooling.
+exec(process.argv.slice(2).join(' ')).catch((error) => {
+  console.error(error)
+  process.exitCode = 1
+})
 
 function exec(command) {
   const child = spawn(command, { shell: true, stdio: 'inherit', env })

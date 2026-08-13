@@ -3,6 +3,7 @@
 import { Download } from "lucide-react"
 import { useState } from "react"
 import { formatTranscript, safeTranscriptFileName } from "@/lib/transcript"
+import type { IsaaOutcome } from "@/lib/isaa"
 import type { ScreeningAnalysis } from "@/lib/screening"
 
 type TranscriptMessage = {
@@ -15,6 +16,7 @@ type Transcript = {
   title?: string
   createdAt?: Date | number
   messages?: TranscriptMessage[]
+  isaa?: { outcome?: Partial<IsaaOutcome> } | null
 }
 
 export default function DownloadTranscriptButton({

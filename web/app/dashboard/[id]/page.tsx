@@ -5,6 +5,7 @@ import BalancedReviewColumns from "@/components/BalancedReviewColumns"
 import CaseAuditTrail from "@/components/CaseAuditTrail"
 import DashboardSidebar from "@/components/DashboardSidebar"
 import DownloadTranscriptButton from "@/components/DownloadTranscriptButton"
+import QuestionnaireSeverityBadge from "@/components/QuestionnaireSeverityBadge"
 import TranscriptLabelForm, { type ClinicianLabels } from "@/components/TranscriptLabelForm"
 import { requireCurrentUser } from "@/lib/auth"
 import { getCaseAuditEvents, recordCaseAudit, reviewerAuditActor } from "@/lib/case-audit"
@@ -12,7 +13,17 @@ import { logServerError } from "@/lib/logging"
 import { getVaakyaDb } from "@/lib/mongodb"
 import { quoteSupportsDomainEvidence, type ScreeningAnalysis, type ScreeningDomain } from "@/lib/screening"
 import { recommendationLabel, scoreBreakdown } from "@/lib/transcript"
-import { ISAA_DOMAINS, ISAA_QUESTIONS, isaaAnswerLabel, type IsaaAnswer, type IsaaDomain } from "@/lib/isaa"
+import {
+  ISAA_DOMAINS,
+  ISAA_QUESTIONS,
+  ISAA_SEVERITY_GUIDANCE,
+  isaaAnswerLabel,
+  isaaRecommendationLabel,
+  resolveIsaaSeverityLevel,
+  type IsaaAnswer,
+  type IsaaDomain,
+  type IsaaOutcome,
+} from "@/lib/isaa"
 import type { Metadata } from "next"
 
 export const dynamic = "force-dynamic"
@@ -45,7 +56,7 @@ type TranscriptDoc = {
 type IsaaRecord = {
   intake?: { relationship?: string; name?: string; email?: string; phone?: string; ageYears?: number; gender?: string }
   answers?: Record<number, IsaaAnswer>
-  outcome?: { recommendation?: string; reason?: string; evidence?: { label: string; items: string[] }[]; totalScore?: number; maxScore?: number; completed?: boolean }
+  outcome?: Partial<IsaaOutcome>
 }
 
 const DOMAIN_LABELS: Record<ScreeningDomain, string> = {
@@ -132,6 +143,8 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   const visibleTitle = isResearcher ? researchView?.title || "Research record" : transcript.title || "Untitled screening"
   const visibleMessages = messages
   const isaa = isResearcher ? researchView?.isaa : transcript.isaa
+  const questionnaireSeverity = resolveIsaaSeverityLevel(isaa?.outcome)
+  const questionnaireGuidance = questionnaireSeverity ? ISAA_SEVERITY_GUIDANCE[questionnaireSeverity] : null
   const questionnaireItems = ISAA_QUESTIONS.filter((question) => isaa?.answers?.[question.id] !== undefined).map((question) => ({
     ...question,
     value: isaa?.answers?.[question.id] || 0,
@@ -155,6 +168,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
               transcript={{
                 ...downloadableTranscript,
                 title: visibleTitle,
+                isaa,
                 messages: visibleMessages.map((message) => ({
                   role: message.role,
                   content: message.content,
@@ -315,9 +329,30 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
               ) : (
                 isaa?.outcome ? (
                   <div className="panel p-4">
-                    <p className="text-xs font-bold text-taupe">Screening guidance</p>
-                    <p className="mt-1 font-sans text-xl font-extrabold text-espresso">{isaa.outcome.recommendation === "prompt_attention" ? "Prompt clinical attention" : isaa.outcome.recommendation === "clinical_discussion" ? "Clinical discussion" : "Observe and review"}</p>
-                    <p className="mt-3 text-sm leading-6 text-taupe-dark">{isaa.outcome.reason}</p>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-bold text-taupe">Screening guidance</p>
+                        <p className="mt-1 font-sans text-xl font-extrabold text-espresso">
+                          {isaaRecommendationLabel(isaa.outcome.recommendation)}
+                        </p>
+                      </div>
+                      <QuestionnaireSeverityBadge
+                        level={questionnaireSeverity}
+                        showPending
+                      />
+                    </div>
+                    <p className="mt-3 text-sm leading-6 text-taupe-dark">{questionnaireGuidance?.summary || isaa.outcome.reason}</p>
+                    <p className="mt-2 text-xs leading-5 text-taupe">This is a questionnaire concern level, not a clinician-assigned autism severity rating.</p>
+                    {questionnaireGuidance && (
+                      <div className="mt-4 rounded-el bg-oat p-3">
+                        <p className="text-xs font-extrabold text-espresso">Guidance shown to the caregiver</p>
+                        <dl className="mt-2 space-y-2 text-xs leading-5 text-taupe-dark">
+                          <div><dt className="font-extrabold text-espresso">At home</dt><dd>{questionnaireGuidance.homeSupport}</dd></div>
+                          <div><dt className="font-extrabold text-espresso">Professional follow-up</dt><dd>{questionnaireGuidance.professionalSupport}</dd></div>
+                          <div><dt className="font-extrabold text-espresso">Repeating</dt><dd>{questionnaireGuidance.repeatGuidance}</dd></div>
+                        </dl>
+                      </div>
+                    )}
                     <div className="mt-4 rounded-el bg-oat p-3"><p className="text-xs font-extrabold text-espresso">Areas considered</p><p className="mt-1 text-[11px] leading-4 text-taupe">The full responses are shown in the questionnaire panel.</p><div className="mt-3 flex flex-wrap gap-2">{(Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => { const count = questionnaireItems.filter((item) => item.domain === domain && item.value >= 3).length; return count ? <span key={domain} className="stamp">{ISAA_DOMAINS[domain]} · {count}</span> : null })}</div></div>
                   </div>
                 ) : <div className="panel p-6 text-center text-sm text-taupe">Screening guidance is not available for this record yet.</div>

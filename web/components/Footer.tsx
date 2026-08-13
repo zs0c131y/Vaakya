@@ -1,4 +1,5 @@
 import { ArrowUpRight, HeartHandshake, LockKeyhole } from "lucide-react"
+import Link from "next/link"
 import BrandMark from "@/components/BrandMark"
 
 const links = [
@@ -14,10 +15,10 @@ export default function Footer() {
       <div className="shell py-14">
         <div className="grid gap-10 border-b border-[rgba(255,248,242,0.12)] pb-12 lg:grid-cols-[1.4fr_0.6fr_0.7fr]">
           <div>
-            <a href="#" className="flex items-center gap-2.5">
+            <Link href="/" className="flex items-center gap-2.5">
               <BrandMark className="h-10 w-10" />
               <span className="font-display text-2xl text-[#F8FAFB]">Vaakya</span>
-            </a>
+            </Link>
             <p className="mt-5 max-w-md text-sm leading-6 text-[#A9B5BE]">
               Voice-first developmental screening support that turns caregiver observations into a clearer,
               explainable clinician handoff.

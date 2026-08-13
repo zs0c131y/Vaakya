@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react"
 import { useRouter } from "next/navigation"
 import { AlertCircle, CheckCircle2, KeyRound, Save, ShieldCheck, UserRound } from "lucide-react"
 import PasswordInput from "@/components/PasswordInput"
+import SessionsPanel from "@/components/SessionsPanel"
 
 type AccountSettingsFormProps = {
   name: string
@@ -183,6 +184,10 @@ export default function AccountSettingsForm({ name: initialName, email: initialE
             {passwordSuccess && <p className="note-ok" role="status"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{passwordSuccess}</p>}
             <div className="flex justify-end border-t border-line-faint pt-5"><button type="submit" disabled={savingPassword} className="btn-secondary disabled:opacity-60"><KeyRound size={16} />{savingPassword ? "Updating..." : "Update password"}</button></div>
           </form>
+        </section>
+
+        <section className="panel p-5 sm:p-7">
+          <SessionsPanel endpoint="/api/auth/sessions" label={roleLabel(role).toLowerCase()} />
         </section>
       </div>
 

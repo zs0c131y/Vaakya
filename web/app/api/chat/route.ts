@@ -1,6 +1,8 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+import { clientIp, clinicalPilotRateLimiter } from '@/lib/rate-limit'
+
 const UPSTREAM_TIMEOUT_MS = 45000
 // llama-3.3-70b-versatile has a 128k token context window.
 // 80 messages × ~300 tokens avg ≈ 24k tokens — well within the limit.
@@ -13,27 +15,8 @@ const MAX_MESSAGE_CHARS = 4000
 const MAX_CONVERSATION_CHARS = 60000
 const MAX_BODY_BYTES = 1024 * 1024
 
-const ipLimits = new Map<string, { count: number; resetAt: number }>()
 const RATE_LIMIT_WINDOW_MS = 60_000
 const RATE_LIMIT_MAX_REQUESTS = 20
-
-function getIp(req: Request): string {
-  const forwarded = req.headers.get('x-forwarded-for')
-  if (forwarded) return forwarded.split(',')[0].trim()
-  return req.headers.get('x-real-ip') || 'unknown'
-}
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now()
-  const entry = ipLimits.get(ip)
-  if (!entry || now > entry.resetAt) {
-    ipLimits.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS })
-    return true
-  }
-  if (entry.count >= RATE_LIMIT_MAX_REQUESTS) return false
-  entry.count++
-  return true
-}
 
 type HistoryMessage = { role: 'user' | 'assistant'; content: string }
 
@@ -172,11 +155,11 @@ SCOPE:
 - If they keep going off-topic, be friendly but firm.`
 
 export async function POST(req: Request) {
-  const ip = getIp(req)
-  if (!checkRateLimit(ip)) {
+  const limit = clinicalPilotRateLimiter.check(`chat:${clientIp(req)}`, RATE_LIMIT_MAX_REQUESTS, RATE_LIMIT_WINDOW_MS)
+  if (!limit.allowed) {
     return new Response(JSON.stringify({ error: 'Too many requests. Please wait a moment and try again.' }), {
       status: 429,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Retry-After': String(limit.retryAfterSeconds) },
     })
   }
 

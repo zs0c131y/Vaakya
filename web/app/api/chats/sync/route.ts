@@ -3,7 +3,7 @@ import { getAnonymousOwner } from "@/lib/anonymous-owner"
 import { hasActiveChatConsent } from "@/lib/consent"
 import { createResearchView } from "@/lib/deidentify"
 import { caregiverAuditActor, recordCaseAudit } from "@/lib/case-audit"
-import { isValidEmail, normalizePhoneNumber } from "@/lib/isaa"
+import { createIsaaOutcome, isValidEmail, normalizePhoneNumber, parseIsaaAnswers } from "@/lib/isaa"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -80,6 +80,8 @@ function cleanQuestionnaire(value: unknown) {
   const name = cleanText(contact.name, 120)
   const email = cleanText(contact.email, 254).toLowerCase()
   const phone = normalizePhoneNumber(cleanText(contact.phone, 40))
+  const answers = parseIsaaAnswers(questionnaire.answers)
+  const outcome = createIsaaOutcome(answers)
 
   // The caregiver flow persists a draft after each answer. Validate contact
   // details when present, but do not reject an otherwise valid incomplete draft.
@@ -87,7 +89,20 @@ function cleanQuestionnaire(value: unknown) {
     throw new Error("Please enter a valid email address and phone number.")
   }
 
-  const cleaned = boundedJson({ ...questionnaire, intake: { ...contact, name, email, phone } })
+  const submittedCompletedAt = typeof questionnaire.completedAt === "string" ? questionnaire.completedAt : ""
+  const completedAt = outcome.completed
+    ? Number.isNaN(Date.parse(submittedCompletedAt))
+      ? new Date().toISOString()
+      : new Date(submittedCompletedAt).toISOString()
+    : null
+  const cleaned = boundedJson({
+    ...questionnaire,
+    schemaVersion: "vaakya.isaa.v4",
+    intake: { ...contact, name, email, phone },
+    answers,
+    outcome,
+    completedAt,
+  })
   if (!cleaned) throw new Error("The questionnaire contains too much information to save.")
   return cleaned
 }

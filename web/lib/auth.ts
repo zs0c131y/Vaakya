@@ -5,6 +5,8 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { ObjectId, type Collection, type WithId } from "mongodb"
 import { getVaakyaDb } from "@/lib/mongodb"
+import { resolveIpLocation } from "@/lib/geoip"
+import { clientIp } from "@/lib/rate-limit"
 
 export type UserRole = "clinician" | "researcher" | "admin"
 
@@ -31,6 +33,26 @@ export type AuthSession = {
   kind: "user" | "sysa"
   expiresAt: Date
   createdAt: Date
+  userAgent?: string
+  ip?: string
+  location?: string
+}
+
+export type SessionSummary = {
+  id: string
+  createdAt: Date
+  expiresAt: Date
+  userAgent?: string
+  ip?: string
+  location?: string
+  current: boolean
+}
+
+function requestMeta(req?: Request) {
+  if (!req) return {}
+  const userAgent = req.headers.get("user-agent") || undefined
+  const ip = clientIp(req)
+  return { userAgent, ip: ip === "unknown" ? undefined : ip }
 }
 
 export type PasswordResetToken = {
@@ -175,9 +197,10 @@ async function setSessionCookie(name: string, value: string, expires: Date) {
   })
 }
 
-export async function createUserSession(user: WithId<ClinicianUser>) {
+export async function createUserSession(user: WithId<ClinicianUser>, req?: Request) {
   const token = randomBytes(32).toString("base64url")
   const expiresAt = sessionExpiry()
+  const meta = requestMeta(req)
   await (await sessionsCollection()).insertOne({
     tokenHash: hashToken(token),
     userId: user._id,
@@ -186,13 +209,16 @@ export async function createUserSession(user: WithId<ClinicianUser>) {
     kind: "user",
     expiresAt,
     createdAt: new Date(),
+    ...meta,
+    location: await resolveIpLocation(meta.ip),
   })
   await setSessionCookie(USER_SESSION_COOKIE, token, expiresAt)
 }
 
-export async function createSysaSession(email: string) {
+export async function createSysaSession(email: string, req?: Request) {
   const token = randomBytes(32).toString("base64url")
   const expiresAt = sessionExpiry()
+  const meta = requestMeta(req)
   await (await sessionsCollection()).insertOne({
     tokenHash: hashToken(token),
     email,
@@ -200,6 +226,8 @@ export async function createSysaSession(email: string) {
     kind: "sysa",
     expiresAt,
     createdAt: new Date(),
+    ...meta,
+    location: await resolveIpLocation(meta.ip),
   })
   await setSessionCookie(SYSA_SESSION_COOKIE, token, expiresAt)
 }
@@ -245,6 +273,30 @@ export async function revokeUserSessions(userId: ObjectId, exceptTokenHash?: str
   await (await sessionsCollection()).deleteMany(filter)
 }
 
+export async function listUserSessions(userId: ObjectId, currentTokenHash: string): Promise<SessionSummary[]> {
+  const sessions = await (await sessionsCollection())
+    .find({ userId, kind: "user", expiresAt: { $gt: new Date() } })
+    .sort({ createdAt: -1 })
+    .toArray()
+  return sessions.map((session) => ({
+    id: session._id.toString(),
+    createdAt: session.createdAt,
+    expiresAt: session.expiresAt,
+    userAgent: session.userAgent,
+    ip: session.ip,
+    location: session.location,
+    current: session.tokenHash === currentTokenHash,
+  }))
+}
+
+export async function revokeUserSession(userId: ObjectId, sessionId: string, currentTokenHash: string) {
+  if (!ObjectId.isValid(sessionId)) throw new Error("Invalid session.")
+  const session = await (await sessionsCollection()).findOne({ _id: new ObjectId(sessionId), userId, kind: "user" })
+  if (!session) throw new Error("Session not found.")
+  if (session.tokenHash === currentTokenHash) throw new Error("Cannot end the current session this way.")
+  await (await sessionsCollection()).deleteOne({ _id: session._id })
+}
+
 export async function getSysaSession() {
   const token = (await cookies()).get(SYSA_SESSION_COOKIE)?.value
   if (!token) return null
@@ -257,6 +309,30 @@ export async function getSysaSession() {
 
 export async function revokeOtherSysaSessions(session: WithId<AuthSession>) {
   await (await sessionsCollection()).deleteMany({ kind: "sysa", tokenHash: { $ne: session.tokenHash } })
+}
+
+export async function listSysaSessions(currentTokenHash: string): Promise<SessionSummary[]> {
+  const sessions = await (await sessionsCollection())
+    .find({ kind: "sysa", expiresAt: { $gt: new Date() } })
+    .sort({ createdAt: -1 })
+    .toArray()
+  return sessions.map((session) => ({
+    id: session._id.toString(),
+    createdAt: session.createdAt,
+    expiresAt: session.expiresAt,
+    userAgent: session.userAgent,
+    ip: session.ip,
+    location: session.location,
+    current: session.tokenHash === currentTokenHash,
+  }))
+}
+
+export async function revokeSysaSession(sessionId: string, currentTokenHash: string) {
+  if (!ObjectId.isValid(sessionId)) throw new Error("Invalid session.")
+  const session = await (await sessionsCollection()).findOne({ _id: new ObjectId(sessionId), kind: "sysa" })
+  if (!session) throw new Error("Session not found.")
+  if (session.tokenHash === currentTokenHash) throw new Error("Cannot end the current session this way.")
+  await (await sessionsCollection()).deleteOne({ _id: session._id })
 }
 
 export async function getSysaAccount(session: WithId<AuthSession>) {

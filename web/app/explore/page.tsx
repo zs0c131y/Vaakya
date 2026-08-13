@@ -217,7 +217,6 @@ export default function ExplorePage() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
   const scrollAreaRef = useRef<HTMLDivElement | null>(null)
-  const bottomRef = useRef<HTMLDivElement | null>(null)
   const titleGeneratedRef = useRef<Set<string>>(new Set())
   const latestChatRef = useRef<Chat | null>(null)
   const clientIdRef = useRef("")
@@ -831,6 +830,11 @@ export default function ExplorePage() {
         const chat = chats.find((item) => item.id === activeChatId)
         if (!chat) return
         const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" })
+        if (audioBlob.size > 12 * 1024 * 1024) {
+          stream.getTracks().forEach((track) => track.stop())
+          setShareMessage("This recording is too large to process. Please make a shorter recording or type your message.")
+          return
+        }
         const chatId = chat.id
         const userMsgId = createId()
         const aiMsgId = createId()
@@ -1169,7 +1173,7 @@ export default function ExplorePage() {
           {isRecording ? (
             <div className="flex h-8 items-center gap-2.5 px-1 text-crimson" role="status" aria-live="polite">
               <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-crimson" />
-              <span className="text-sm font-extrabold">Listening... {formatTime(recordingDuration)}</span>
+              <span className="text-sm font-extrabold">Listening... <span aria-hidden="true">{formatTime(recordingDuration)}</span></span>
               <span className="hidden text-xs font-semibold text-taupe sm:inline">tap the button again to finish</span>
             </div>
           ) : (
@@ -1483,7 +1487,7 @@ export default function ExplorePage() {
                     )}
                   </motion.article>
                 ))}
-                <div ref={bottomRef} className="h-2" />
+                <div className="h-2" />
               </div>
             </div>
 

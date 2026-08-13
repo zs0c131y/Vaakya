@@ -1,6 +1,7 @@
 import { consumePasswordResetToken, findPasswordResetToken, usersCollection } from "@/lib/auth"
 import { validatePassword } from "@/lib/password"
 import { logServerError } from "@/lib/logging"
+import { enforceClinicalPilotRateLimit } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -18,6 +19,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const limited = enforceClinicalPilotRateLimit(req, "password-reset", 5, 15 * 60_000)
+  if (limited) return limited
   try {
     const { token = "", password = "", name = "", email = "" } = await req.json()
     if (!token) {

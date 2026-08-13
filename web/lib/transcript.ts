@@ -6,6 +6,17 @@ import {
   type ScreeningScore,
 } from "@/lib/screening"
 import { deidentifiedSessionTitle, deidentifyText } from "@/lib/deidentify"
+import {
+  ISAA_QUESTIONNAIRE_DETAILS,
+  ISAA_SCORE_LEVELS,
+  ISAA_SEVERITY_DESCRIPTIONS,
+  ISAA_SEVERITY_GUIDANCE,
+  formatIsaaPercent,
+  isaaRecommendationLabel,
+  isaaSeverityLabel,
+  resolveIsaaSeverityLevel,
+  type IsaaOutcome,
+} from "@/lib/isaa"
 
 type TranscriptMessage = {
   role: "user" | "ai" | "assistant"
@@ -17,6 +28,7 @@ type TranscriptChat = {
   title?: string
   messages?: TranscriptMessage[]
   createdAt?: number | Date
+  isaa?: { outcome?: Partial<IsaaOutcome> } | null
 }
 
 type TranscriptOptions = {
@@ -111,11 +123,32 @@ export function scoreBreakdown(screening?: ScreeningAnalysis | null) {
 export function formatTranscriptHtml(chat: TranscriptChat, options: TranscriptOptions = {}) {
   const messages = chat.messages || []
   const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening || null
+  const questionnaireOutcome = chat.isaa?.outcome
+  const questionnaireSeverity = resolveIsaaSeverityLevel(questionnaireOutcome)
+  const questionnaireGuidance = questionnaireSeverity ? ISAA_SEVERITY_GUIDANCE[questionnaireSeverity] : null
+  const isQuestionnaire = Boolean(questionnaireOutcome)
+  const questionnairePercent = typeof questionnaireOutcome?.percentScore === "number"
+    ? formatIsaaPercent(questionnaireOutcome.percentScore)
+    : null
+  const scoreRanges = ISAA_SCORE_LEVELS.map((level) => `${level.label} ${level.range}`).join(" · ")
   const title = options.deidentified ? deidentifiedSessionTitle() : cleanText(chat.title) || "Vaakya transcript"
   const created = formatDate(chat.createdAt)
-  const status = latestScreening ? recommendationLabel(latestScreening.score.recommendation) : "Unscored"
-  const score = latestScreening ? `${latestScreening.score.total_score}/${latestScreening.score.max_score}` : "Not available"
-  const summaryItems = latestScreening ? scoreBreakdown(latestScreening) : []
+  const status = latestScreening
+    ? recommendationLabel(latestScreening.score.recommendation)
+    : questionnaireOutcome
+      ? isaaRecommendationLabel(questionnaireOutcome.recommendation)
+      : "Unscored"
+  const score = latestScreening
+    ? `${latestScreening.score.total_score}/${latestScreening.score.max_score}`
+    : typeof questionnaireOutcome?.totalScore === "number" && typeof questionnaireOutcome.maxScore === "number"
+      ? `${questionnaireOutcome.totalScore}/${questionnaireOutcome.maxScore}`
+      : "Not available"
+  const summaryItems = latestScreening
+    ? scoreBreakdown(latestScreening)
+    : (questionnaireOutcome?.evidence || []).map((entry) =>
+        `${entry.label}: ${entry.items.length} frequently reported pattern${entry.items.length === 1 ? "" : "s"}.`,
+      )
+  const summaryReason = latestScreening?.score.recommendation_reason || questionnaireGuidance?.summary || questionnaireOutcome?.reason
   const conversation = messages
     .filter((message) => cleanText(message.content))
     .map((message, index) => {
@@ -187,7 +220,7 @@ export function formatTranscriptHtml(chat: TranscriptChat, options: TranscriptOp
     .eyebrow { margin: 0 0 10px; color: var(--terra-deep); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
     h1 { margin: 0; color: var(--espresso); font-family: Georgia, serif; font-size: clamp(34px, 5vw, 52px); line-height: 1.08; font-weight: 500; }
     .lede { margin: 14px 0 0; max-width: 760px; color: var(--taupe); font-size: 15px; }
-    .meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 24px; }
     .meta { padding: 14px 16px; border: 1px solid var(--line-faint); border-radius: 14px; background: #fdfbf8; }
     .meta span { display: block; color: var(--taupe); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
     .meta strong { display: block; margin-top: 4px; color: var(--espresso); font-size: 16px; }
@@ -198,7 +231,17 @@ export function formatTranscriptHtml(chat: TranscriptChat, options: TranscriptOp
     .summary { padding: 22px 24px; }
     .status-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
     .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 7px 12px; background: var(--crimson-wash); color: var(--crimson); font-size: 13px; font-weight: 800; }
+    .severity-low { background: #e6f2ef; color: #2f766d; }
+    .severity-moderate { background: var(--peach); color: var(--terra-deep); }
+    .severity-high { background: var(--crimson-wash); color: var(--crimson); }
+    .severity-urgent { background: var(--crimson); color: #fff; }
     .score { border-radius: 999px; padding: 7px 12px; background: var(--peach); color: var(--terra-deep); font-weight: 800; }
+    .guidance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 18px; }
+    .guidance-card { padding: 14px; border: 1px solid var(--line-faint); border-radius: 12px; background: #fdfbf8; }
+    .guidance-card strong { color: var(--espresso); font-size: 13px; }
+    .guidance-card p { margin: 6px 0 0; color: var(--body); font-size: 13px; }
+    .score-explainer { margin-top: 14px; padding: 14px; border-radius: 12px; background: var(--oat); color: var(--body); font-size: 13px; }
+    .score-explainer strong { color: var(--espresso); }
     ul { margin: 0; padding-left: 22px; }
     li + li { margin-top: 6px; }
     .conversation { padding: 22px 24px; }
@@ -241,7 +284,7 @@ export function formatTranscriptHtml(chat: TranscriptChat, options: TranscriptOp
       <div class="mark">V</div>
       <div>
         <p class="brand-name">Vaakya</p>
-        <p class="brand-subtitle">Screening support transcript</p>
+        <p class="brand-subtitle">${isQuestionnaire ? "Questionnaire report" : "Screening support transcript"}</p>
       </div>
     </header>
 
@@ -253,32 +296,48 @@ export function formatTranscriptHtml(chat: TranscriptChat, options: TranscriptOp
         <div class="meta"><span>Created</span><strong>${escapeHtml(created)}</strong></div>
         <div class="meta"><span>Status</span><strong>${escapeHtml(status)}</strong></div>
         <div class="meta"><span>Score</span><strong>${escapeHtml(score)}</strong></div>
+        ${isQuestionnaire ? `<div class="meta"><span>Questionnaire severity</span><strong>${escapeHtml(isaaSeverityLabel(questionnaireSeverity))}</strong></div>` : ""}
       </div>
     </section>
 
     <section class="section">
       <div class="section-header">
         <h2>Structured screening summary</h2>
-        <p>Generated from the conversation for clinician-led review.</p>
+        <p>${isQuestionnaire ? "Generated from questionnaire responses for clinician-led review." : "Generated from the conversation for clinician-led review."}</p>
       </div>
       <div class="summary">
         <div class="status-row">
           <span class="badge">${escapeHtml(status)}</span>
           <span class="score">${escapeHtml(score)}</span>
+          ${questionnaireSeverity ? `<span class="badge severity-${questionnaireSeverity}">Questionnaire severity: ${escapeHtml(isaaSeverityLabel(questionnaireSeverity))}</span>` : ""}
         </div>
         ${
-          latestScreening?.score.recommendation_reason
-            ? `<p>${escapeHtml(latestScreening.score.recommendation_reason)}</p>`
+          summaryReason
+            ? `<p>${escapeHtml(summaryReason)}</p>`
             : "<p>No structured score has been generated for this session.</p>"
         }
+        ${questionnaireSeverity ? `<p>${escapeHtml(ISAA_SEVERITY_DESCRIPTIONS[questionnaireSeverity])} This is a questionnaire concern level, not a diagnosis or a clinician-assigned autism severity rating.</p>` : ""}
+        ${questionnaireGuidance ? `
+          <div class="guidance-grid">
+            <div class="guidance-card"><strong>What can help at home</strong><p>${escapeHtml(questionnaireGuidance.homeSupport)}</p></div>
+            <div class="guidance-card"><strong>When to speak with a professional</strong><p>${escapeHtml(questionnaireGuidance.professionalSupport)}</p></div>
+            <div class="guidance-card"><strong>When to repeat</strong><p>${escapeHtml(questionnaireGuidance.repeatGuidance)}</p></div>
+          </div>
+          <div class="score-explainer">
+            <strong>How to read the score</strong>
+            <p>${questionnairePercent === null ? "A percentage was not available." : `${escapeHtml(`${questionnaireOutcome?.totalScore ?? 0}/${questionnaireOutcome?.maxScore ?? 0}`)} points equals ${questionnairePercent}.`} Each scored answer contributes 1–5 points; “Not applicable or not observed” is not scored. ${escapeHtml(scoreRanges)}. A frequent report of lost speech, self-injury, or another safety concern changes the result to Urgent regardless of percentage.</p>
+            <p>${escapeHtml(ISAA_QUESTIONNAIRE_DETAILS.duration)} when taken. ${escapeHtml(ISAA_QUESTIONNAIRE_DETAILS.format)} Compare percentages, concern levels, and reported patterns across sessions—not raw totals alone.</p>
+            <p>Autism is not something a child needs to be fixed or cured. When support is needed, practical strategies and appropriate therapies can help build skills and make daily life easier.</p>
+          </div>
+        ` : ""}
         ${summaryItems.length > 0 ? `<ul>${summaryItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : ""}
       </div>
     </section>
 
     <section class="section">
       <div class="section-header">
-        <h2>Conversation transcript</h2>
-        <p>Caregiver and Vaakya messages in order.</p>
+        <h2>${isQuestionnaire ? "Questionnaire responses" : "Conversation transcript"}</h2>
+        <p>${isQuestionnaire ? "Questions and caregiver responses in order." : "Caregiver and Vaakya messages in order."}</p>
       </div>
       <div class="conversation">
         ${conversation || "<p>No conversation messages were available.</p>"}

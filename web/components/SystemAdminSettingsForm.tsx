@@ -1,8 +1,9 @@
 "use client"
 
 import { FormEvent, useState } from "react"
-import { AlertCircle, CheckCircle2, KeyRound, LogOut, Save } from "lucide-react"
+import { AlertCircle, CheckCircle2, KeyRound, Save } from "lucide-react"
 import PasswordInput from "@/components/PasswordInput"
+import SessionsPanel from "@/components/SessionsPanel"
 
 type Account = { name: string; email: string; phone?: string }
 
@@ -16,7 +17,6 @@ export default function SystemAdminSettingsForm({ account, onSaved }: { account:
   const [error, setError] = useState("")
   const [success, setSuccess] = useState("")
   const [saving, setSaving] = useState(false)
-  const [endingOtherSessions, setEndingOtherSessions] = useState(false)
   const credentialsChanging = email.trim().toLowerCase() !== account.email.toLowerCase() || Boolean(password)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -48,22 +48,6 @@ export default function SystemAdminSettingsForm({ account, onSaved }: { account:
     }
   }
 
-  const endOtherSessions = async () => {
-    setError("")
-    setSuccess("")
-    setEndingOtherSessions(true)
-    try {
-      const res = await fetch("/api/sysa/session", { method: "DELETE" })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || "Other sessions could not be ended.")
-      setSuccess("Other administrator sessions have been ended.")
-    } catch (sessionError) {
-      setError(sessionError instanceof Error ? sessionError.message : "Other sessions could not be ended.")
-    } finally {
-      setEndingOtherSessions(false)
-    }
-  }
-
   return (
     <form onSubmit={submit} className="space-y-5 p-5 sm:p-6">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -80,10 +64,7 @@ export default function SystemAdminSettingsForm({ account, onSaved }: { account:
           <label className="block"><span className="field-label">Confirm new password</span><PasswordInput value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" wrapperClassName="field" inputClassName="field-input" /></label>
         </div>
       </div>
-      <div className="flex flex-col gap-3 rounded-el border border-line-faint bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div><p className="text-sm font-extrabold text-espresso">Signed-in sessions</p><p className="mt-1 text-xs leading-5 text-taupe">End other administrator sessions while keeping this session active.</p></div>
-        <button type="button" onClick={endOtherSessions} disabled={endingOtherSessions} className="btn-secondary shrink-0 disabled:opacity-60"><LogOut size={15} />{endingOtherSessions ? "Ending sessions..." : "End other sessions"}</button>
-      </div>
+      <SessionsPanel endpoint="/api/sysa/session" label="administrator" />
       {error && <p className="note-danger" role="alert"><AlertCircle size={16} className="mt-0.5 shrink-0" />{error}</p>}
       {success && <p className="note-ok" role="status"><CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[var(--sage)]" />{success}</p>}
       <div className="flex justify-end border-t border-line-faint pt-5"><button type="submit" disabled={saving} className="btn-primary disabled:opacity-60"><Save size={16} />{saving ? "Saving..." : "Save changes"}</button></div>

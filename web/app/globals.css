@@ -253,6 +253,7 @@ p { text-wrap: pretty; }
   .stamp-clay { background: var(--peach); color: var(--terra-deep); }
   .stamp-ok { background: var(--sage-wash); color: var(--sage); }
   .stamp-danger { background: var(--crimson-wash); color: var(--crimson); }
+  .stamp-urgent { background: var(--crimson); color: #fff; }
 
   .field-label {
     @apply block text-xs font-extrabold;

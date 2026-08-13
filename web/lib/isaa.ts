@@ -53,11 +53,35 @@ export const ISAA_ANSWER_OPTIONS = [[1,"Rarely","Up to about 20% of the time"],[
 // A 0 answer means the item does not apply to the child or the caregiver has not had
 // the chance to observe it. It carries no evidence, so it never closes a domain and
 // never counts toward scores or completion totals.
-export const ISAA_NOT_APPLICABLE_OPTION = { value: 0 as IsaaAnswer, label: "Not applicable or not observed", detail: "We'll ask about this area in a different way." }
+export const ISAA_NOT_APPLICABLE_OPTION = { value: 0 as IsaaAnswer, label: "Not applicable or not observed", detail: "This answer is not scored; we'll ask about this area another way." }
 export function isaaAnswerLabel(value: IsaaAnswer | undefined) {
   if (value === undefined) return "Not recorded"
   if (value === ISAA_NOT_APPLICABLE_OPTION.value) return ISAA_NOT_APPLICABLE_OPTION.label
   return ISAA_ANSWER_OPTIONS.find((option) => option.value === value)?.label || "Not recorded"
+}
+
+export function parseIsaaAnswers(value: unknown): Record<number, IsaaAnswer> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("The questionnaire answers could not be saved.")
+  }
+
+  const answers: Record<number, IsaaAnswer> = {}
+  const validQuestionIds = new Set(ISAA_QUESTIONS.map((question) => question.id))
+  for (const [rawId, rawAnswer] of Object.entries(value)) {
+    const questionId = Number(rawId)
+    if (
+      !Number.isInteger(questionId)
+      || !validQuestionIds.has(questionId)
+      || typeof rawAnswer !== "number"
+      || !Number.isInteger(rawAnswer)
+      || rawAnswer < 0
+      || rawAnswer > 5
+    ) {
+      throw new Error("The questionnaire contains an invalid answer.")
+    }
+    answers[questionId] = rawAnswer as IsaaAnswer
+  }
+  return answers
 }
 export type IsaaIntake = { relationship?: "parent" | "caregiver"; name?: string; email?: string; phone?: string; ageYears?: number; gender?: "girl" | "boy" | "another" | "prefer_not_to_say" }
 export function isValidEmail(value: string) {
@@ -74,8 +98,150 @@ export function normalizePhoneNumber(value: string) {
   return input.startsWith("+") ? `+${digits}` : digits
 }
 export type IsaaScoreBand = "not_in_asd" | "borderline_asd" | "traits_of_asd"
+export type IsaaSeverityLevel = "low" | "moderate" | "high" | "urgent"
+export type IsaaRecommendation = "clinical_discussion" | "observe_and_review" | "prompt_attention"
 export type IsaaDomainScore = { domain: IsaaDomain; label: string; score: number; maxScore: number; percent: number; answeredCount: number }
-export type IsaaOutcome = { recommendation: "clinical_discussion" | "observe_and_review" | "prompt_attention"; band: IsaaScoreBand; percentScore: number; urgent: boolean; reason: string; evidence: { domain: IsaaDomain; label: string; items: string[] }[]; domainScores: IsaaDomainScore[]; totalScore: number; maxScore: number; completed: boolean; confidence: "sufficient" | "more_information"; screenedQuestionIds: number[] }
+export type IsaaOutcome = {
+  recommendation: IsaaRecommendation
+  band: IsaaScoreBand
+  severityLevel: IsaaSeverityLevel | null
+  percentScore: number
+  urgent: boolean
+  reason: string
+  evidence: { domain: IsaaDomain; label: string; items: string[] }[]
+  domainScores: IsaaDomainScore[]
+  totalScore: number
+  maxScore: number
+  completed: boolean
+  confidence: "sufficient" | "more_information"
+  screenedQuestionIds: number[]
+}
+
+export const ISAA_SEVERITY_LABELS: Record<IsaaSeverityLevel, string> = {
+  low: "Low",
+  moderate: "Moderate",
+  high: "High",
+  urgent: "Urgent",
+}
+
+export const ISAA_SEVERITY_DESCRIPTIONS: Record<IsaaSeverityLevel, string> = {
+  low: "Fewer patterns stood out across the questions you answered.",
+  moderate: "Some patterns stood out and may benefit from added support.",
+  high: "Many patterns stood out, so a closer developmental check is recommended.",
+  urgent: "A reported loss of speech, self-injury, or another safety concern needs prompt follow-up.",
+}
+
+export type IsaaSeverityGuidance = {
+  title: string
+  summary: string
+  homeSupport: string
+  professionalSupport: string
+  repeatGuidance: string
+}
+
+export const ISAA_SEVERITY_GUIDANCE: Record<IsaaSeverityLevel, IsaaSeverityGuidance> = {
+  low: {
+    title: "Your answers show a lower level of concern",
+    summary: "Only a smaller number of the patterns we asked about stood out in your answers. That is reassuring, although a questionnaire cannot rule out every developmental concern.",
+    homeSupport: "Keep building connection through everyday talk and play, follow your child's interests, offer simple choices, and use calm, predictable routines. These everyday moments can strengthen communication, engagement, and daily skills.",
+    professionalSupport: "This result alone does not call for an urgent appointment. If something still worries you, continues over time, or affects daily life, mention it at your child's next routine visit or contact a qualified developmental professional.",
+    repeatGuidance: "There is no fixed repeat date. Repeat when you have observed a meaningful change or a clinician suggests it. If a new concern appears, ask for advice instead of waiting for another score.",
+  },
+  moderate: {
+    title: "Some patterns are worth watching and supporting",
+    summary: "Several answers stood out enough to place this result in the middle range. This does not confirm autism, and it is not an emergency.",
+    homeSupport: "Use everyday routines for extra talking, shared play, simple choices, and practising one skill at a time. Children can build skills with consistent support. If recommended after an evaluation, speech and language, occupational, or developmental therapy may help with specific needs.",
+    professionalSupport: "There is no need to panic. A routine appointment is a sensible next step if these patterns continue or affect communication, play, learning, sleep, eating, or family life. Take this summary with you.",
+    repeatGuidance: "Repeat after enough time to observe a real change or after trying an agreed support plan. Do not keep retaking the questionnaire instead of discussing an ongoing concern.",
+  },
+  high: {
+    title: "A closer developmental check would be helpful",
+    summary: "Many of the patterns covered by this questionnaire appeared often in your answers. A high result still does not diagnose autism or predict your child's future.",
+    homeSupport: "While you arrange an appointment, keep routines calm and predictable, use clear language, follow your child's lead in play, and notice what makes daily activities easier. Whatever explains these patterns, the right support can improve communication, coping, and daily skills.",
+    professionalSupport: "You do not need to panic, but please book an appointment soon with your child's doctor or a qualified developmental professional. They can look at the whole picture and recommend support or therapy suited to your child's needs.",
+    repeatGuidance: "Do not wait for a lower repeat score before seeking advice. Repeat only if a clinician recommends it or to track an agreed support plan.",
+  },
+  urgent: {
+    title: "Please follow up promptly",
+    summary: "One of your answers described a loss of words or speech, self-injury, or another safety concern. This does not diagnose autism, but that specific change or safety issue needs prompt attention.",
+    homeSupport: "Stay close to your child, reduce immediate hazards, and note when and where the change or behaviour happens so you can share clear examples with a clinician. The right support can help your child communicate needs, cope more safely, and build daily skills.",
+    professionalSupport: "Try not to panic, but contact your child's doctor or another qualified clinician promptly. If your child is in immediate danger or has a serious injury, contact local emergency services now.",
+    repeatGuidance: "Do not wait to repeat the questionnaire. Seek advice about the specific concern first, and repeat later only if a clinician suggests it.",
+  },
+}
+
+export const ISAA_SCORE_LEVELS = [
+  { level: "low", label: "Low", range: "Below 31%", minimum: 0, meaning: "Fewer of the listed patterns were reported often." },
+  { level: "moderate", label: "Moderate", range: "31% to under 71%", minimum: 31, meaning: "Some patterns were reported often enough to stand out." },
+  { level: "high", label: "High", range: "71% and above", minimum: 71, meaning: "Many patterns were reported often enough to stand out." },
+] as const satisfies ReadonlyArray<{
+  level: Exclude<IsaaSeverityLevel, "urgent">
+  label: string
+  range: string
+  minimum: number
+  meaning: string
+}>
+
+export const ISAA_QUESTIONNAIRE_DETAILS = {
+  duration: "Usually 5–10 minutes",
+  format: "The questions adapt to your answers, so the exact number can vary.",
+  observation: "Answer from what you usually notice across everyday situations, rather than one unusually good or difficult day.",
+  repeat: "There is no fixed repeat schedule. Repeat when there has been a meaningful change or a clinician suggests it; do not wait to repeat if a new concern appears.",
+} as const
+
+export const ISAA_RECOMMENDATION_LABELS: Record<IsaaRecommendation, string> = {
+  clinical_discussion: "Clinical discussion",
+  observe_and_review: "Observe and review",
+  prompt_attention: "Prompt clinical attention",
+}
+
+type IsaaSeveritySource = {
+  severityLevel?: IsaaSeverityLevel | string | null
+  completed?: boolean
+  urgent?: boolean
+  band?: IsaaScoreBand | string
+  percentScore?: number
+  recommendation?: IsaaRecommendation | string
+}
+
+export function resolveIsaaSeverityLevel(outcome?: IsaaSeveritySource | null): IsaaSeverityLevel | null {
+  if (!outcome || outcome.completed === false) return null
+  if (outcome.severityLevel && Object.prototype.hasOwnProperty.call(ISAA_SEVERITY_LABELS, outcome.severityLevel)) {
+    return outcome.severityLevel as IsaaSeverityLevel
+  }
+  if (outcome.urgent) return "urgent"
+  if (outcome.band === "traits_of_asd") return "high"
+  if (outcome.band === "borderline_asd") return "moderate"
+  if (outcome.band === "not_in_asd") return "low"
+  if (typeof outcome.percentScore === "number" && Number.isFinite(outcome.percentScore)) {
+    if (outcome.percentScore >= ISAA_SCORE_LEVELS[2].minimum) return "high"
+    if (outcome.percentScore >= ISAA_SCORE_LEVELS[1].minimum) return "moderate"
+    return "low"
+  }
+  if (outcome.recommendation === "prompt_attention") return "high"
+  if (outcome.recommendation === "clinical_discussion") return "moderate"
+  if (outcome.recommendation === "observe_and_review") return "low"
+  return null
+}
+
+export function isaaSeverityLabel(level?: IsaaSeverityLevel | null) {
+  return level ? ISAA_SEVERITY_LABELS[level] : "Pending"
+}
+
+export function formatIsaaPercent(value: number) {
+  if (!Number.isFinite(value)) return "0%"
+  const clamped = Math.min(100, Math.max(0, value))
+  const displayed = Math.floor((clamped + Number.EPSILON) * 10) / 10
+  return `${Number.isInteger(displayed) ? displayed : displayed.toFixed(1)}%`
+}
+
+export function isaaRecommendationLabel(value?: IsaaRecommendation | string | null) {
+  if (!value) return "Not available"
+  if (Object.prototype.hasOwnProperty.call(ISAA_RECOMMENDATION_LABELS, value)) {
+    return ISAA_RECOMMENDATION_LABELS[value as IsaaRecommendation]
+  }
+  return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase())
+}
 // Per-domain score, on the same "percent of max possible for items actually
 // answered" basis as the overall percentScore, so the two are comparable.
 export function isaaDomainScores(answers: Record<number, IsaaAnswer>): IsaaDomainScore[] {
@@ -90,8 +256,8 @@ export function isaaDomainScores(answers: Record<number, IsaaAnswer>): IsaaDomai
 // items, so bands are applied to the percentage of the max possible score for
 // the items actually answered, not the raw total.
 export function isaaScoreBand(percentScore: number): IsaaScoreBand {
-  if (percentScore >= 71) return "traits_of_asd"
-  if (percentScore >= 31) return "borderline_asd"
+  if (percentScore >= ISAA_SCORE_LEVELS[2].minimum) return "traits_of_asd"
+  if (percentScore >= ISAA_SCORE_LEVELS[1].minimum) return "borderline_asd"
   return "not_in_asd"
 }
 const CORE = [1,4,15,16,20,24,30,31,29]
@@ -143,14 +309,21 @@ export function createIsaaOutcome(answers: Record<number, IsaaAnswer>): IsaaOutc
   // A safety flag (speech loss or self-injury risk) always pins the result to the
   // most urgent tier, even if the overall score alone would land lower.
   const recommendation = urgent || band === "traits_of_asd" ? "prompt_attention" : band === "borderline_asd" ? "clinical_discussion" : "observe_and_review"
-  const reason = urgent
-    ? "A response points to a change in your child's speech, or a safety concern, that is worth checking on soon."
-    : band === "traits_of_asd"
-      ? "The overall score suggests traits associated with the autism spectrum."
-      : band === "borderline_asd"
-        ? "The overall score falls in the borderline range of the autism spectrum."
-        : "The overall score does not currently suggest a clear pattern within the autism spectrum."
-  return { recommendation, band: urgent ? "traits_of_asd" : band, percentScore, urgent, reason, evidence, domainScores: isaaDomainScores(answers), totalScore, maxScore, completed, confidence: completed ? "sufficient" : "more_information", screenedQuestionIds: Object.keys(answers).map(Number).sort((a,b) => a-b) }
+  const severityLevel: IsaaSeverityLevel | null = completed
+    ? urgent
+      ? "urgent"
+      : band === "traits_of_asd"
+        ? "high"
+        : band === "borderline_asd"
+          ? "moderate"
+          : "low"
+    : null
+  const reason = completed && severityLevel
+    ? ISAA_SEVERITY_GUIDANCE[severityLevel].summary
+    : urgent
+      ? "The questionnaire is still in progress, but a reported loss of speech, self-injury, or another safety concern is important to follow up."
+      : "The questionnaire is still in progress, so the current score should not be treated as a final result."
+  return { recommendation, band: urgent ? "traits_of_asd" : band, severityLevel, percentScore, urgent, reason, evidence, domainScores: isaaDomainScores(answers), totalScore, maxScore, completed, confidence: completed ? "sufficient" : "more_information", screenedQuestionIds: Object.keys(answers).map(Number).sort((a,b) => a-b) }
 }
 export function isaaMessages(answers: Record<number, IsaaAnswer>, intake?: IsaaIntake) {
   const intakeMessages = intake ? [["relationship", "Are you the child's parent or caregiver?", intake.relationship === "parent" ? "Parent" : "Caregiver"], ["name", "What is your name?", intake.name], ["email", "What is your email address?", intake.email], ["phone", "What is your phone number?", intake.phone], ["age", "How old is your child?", intake.ageYears ? `${intake.ageYears} years` : undefined], ["gender", "What is your child's gender?", intake.gender?.replaceAll("_", " ")]].flatMap(([key, question, answer]) => answer ? [{ id:`isaa-intake-question-${key}`, role:"ai" as const, type:"text" as const, content:question }, { id:`isaa-intake-answer-${key}`, role:"user" as const, type:"text" as const, content:answer }] : []) : []

@@ -17,6 +17,7 @@ type ChatTranscriptDocument = {
   insertedAt?: Date
   deletedAt?: Date
   sessionType?: "chat" | "isaa_questionnaire"
+  isaa?: unknown
 }
 
 type ChatDeletionDocument = {

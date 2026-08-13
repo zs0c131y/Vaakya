@@ -64,6 +64,21 @@ describe("createResearchView", () => {
     expect(view.isaa).toEqual({ intake: { relationship: "parent", ageYears: 4, gender: "girl" } })
   })
 
+  it("preserves the questionnaire outcome and severity in the research view", () => {
+    const view = createResearchView({
+      messages: [],
+      isaa: {
+        intake: { name: "Priya Nair", ageYears: 4 },
+        outcome: { recommendation: "prompt_attention", severityLevel: "high" },
+      },
+    })
+
+    expect(view.isaa).toEqual({
+      intake: { relationship: undefined, ageYears: 4, gender: undefined },
+      outcome: { recommendation: "prompt_attention", severityLevel: "high" },
+    })
+  })
+
   it("gives the record a neutral title", () => {
     expect(createResearchView({ messages: [] }).title).toBe("Research record")
   })

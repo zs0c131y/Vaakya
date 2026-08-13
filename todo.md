@@ -1,39 +1,28 @@
-# Security TODO
+# Release Readiness
 
-## Deferred Critical Items
+## Completed in the clinical-pilot baseline
 
-1. Dashboard access scoping
-   - Current reviewer dashboard queries can list and open transcripts globally for authenticated reviewer users.
-   - Revisit when the product model moves beyond the current chatbot-style flow.
-   - Decide the intended authorization boundary before implementing: shared clinical queue, assigned reviewer, organization/team scope, or admin-only global access.
-   - Enforce the decision in MongoDB queries and mutation routes, not only in UI rendering.
+- Shared reviewer workspace access is the approved authorization model. Active clinicians, researchers, and administrators access the common queue; researcher views are de-identified; clinical labels remain restricted to clinicians and administrators.
+- In-process pilot rate limits protect chat, transcription, screening analysis, follow-up generation, title generation, sign-in, and password-reset routes. The limiter is bounded and covered by unit tests.
+- Health checks, Fly configuration, HSTS, CSP reporting, unprivileged Docker runtime, image health checks, production dependency updates, and accurate project documentation are in place.
+- Review refresh, recording accessibility, recording-size validation, and home navigation defects are resolved.
 
-2. Rate limiting coverage and durability
-   - The only rate limit today is an in-memory per-IP map on `/api/chat`. It resets on deploy, breaks under multi-instance deployment, never prunes stale IPs, and can false-positive behind carrier-grade NAT.
-   - No limits exist on `/api/auth/login`, `/api/auth/forgot`, `/api/auth/reset-password`, `/api/auth/sysa/login`, `/api/chat/transcribe`, `/api/screening/analyze`, `/api/chat/followups`, or `/api/chat/title`.
-   - Move to a distributed store (e.g. Redis/Upstash) or edge-level limiting, and add credential-attack backoff on all auth endpoints. The transcribe endpoint is an unauthenticated Groq Whisper proxy and needs the strictest limit.
+## Public-launch gates
 
-3. Observability
-   - Logging is `console.error` JSON only. No error tracking (e.g. Sentry), no metrics, no alerting.
-   - Add a `/api/health` endpoint and configure Fly/Railway health checks against it.
-   - Add CSP `report-uri`/`report-to` so policy violations are visible.
+1. **Distributed rate limiting and monitored telemetry**
+   - The current limiter is intentionally limited to the clinician-supervised pilot and does not coordinate across instances.
+   - Configure a durable rate-limit provider and an external log/error-monitoring service with ownership and alerting before public access or horizontal scaling.
 
-Context: items 1–2 are deferred because the app is currently operating as a chatbot-style experience, and users are not expected to submit personal information at this stage.
+2. **Clinical validation and governance**
+   - Complete the approved pilot protocol, clinician training, escalation procedures, and clinical validation before presenting any output as more than clinician review support.
+   - Obtain appropriate ethics, privacy, legal, and child-data reviews for the intended jurisdiction and operating model.
 
-## Hardening Backlog
+3. **Data lifecycle operations**
+   - Verify backup, restore, export, retention, and deletion procedures across database backups, provider logs, and disaster-recovery systems. Application TTL indexes do not manage those systems.
 
-4. HSTS — middleware sets `upgrade-insecure-requests` via CSP but never sends a `Strict-Transport-Security` header.
-5. Docker image runs as root and defines no `HEALTHCHECK`; `fly.toml` has `min_machines_running = 0`, so cold starts (Next.js boot + Mongo SRV resolution + index setup) hit the first request after idle.
-6. Dependency vulnerabilities — `npm audit` reports 2 moderate + 1 high; review and remediate.
-7. Sysa bootstrap credentials — env-based fallback compares passwords with `===`; prefer the managed-account path and consider removing the env fallback once a managed account exists.
-8. README vs implementation — the README describes a Python/FastAPI/PyTorch classifier with SHAP/LIME and fine-tuned Whisper; the shipped system is Groq-hosted LLM + Whisper with rule-based scoring. Align the docs (or build the model) before external review.
-9. Regulatory/compliance — DPDP Act 2023 duties for children's data, documented data-retention enforcement (365-day transcript TTL exists; backups/DR for Mongo do not), and clinical validation before any severity claims are surfaced to users.
+4. **Credential lifecycle**
+   - Migrate system-administrator access fully to managed accounts and remove environment-based bootstrap credentials once a managed account is established.
 
-## UX Polish Backlog
+## Future product decisions
 
-10. After a successful label save in `TranscriptLabelForm`, the review-status card stays stale until manual reload (needs `router.refresh()`).
-11. Recording indicator live-region announces the timer every second to screen readers; mark the timer `aria-hidden`.
-12. No retry affordance for a failed voice transcription; no client-side recording size/length guard before the server's 12 MB limit.
-13. Brand links in `Navbar`/`Footer` use `href="#"`; the "Read the consent notice" CTA does not reliably show the notice; follow-up preference copy mentions "browser settings" but the control lives in the app's data-and-privacy dialog.
-14. Terminology/copy drift — "Log out" vs "Sign out", "Get report" vs "Download report", "…" vs "...", "super-admin" jargon in sysa toasts, raw lowercase role strings in the audit trail.
-15. Orphaned/dead code removed recently (`Impact.tsx`, `next-rate-limit`); keep an eye on `LogoutButton`'s unused default export and the unused `bottomRef` in the explore page.
+- Revisit reviewer access if the pilot requires case assignment, organisation tenancy, or restricted clinical teams; the present shared-workspace model must not be reused for those workflows without server-side access controls.

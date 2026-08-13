@@ -11,19 +11,28 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Clock3,
+  Info,
   LoaderCircle,
   ShieldCheck,
 } from "lucide-react"
 import BrandMark from "@/components/BrandMark"
 import Dialog from "@/components/Dialog"
+import QuestionnaireResultExplanation from "@/components/QuestionnaireResultExplanation"
+import QuestionnaireSeverityBadge from "@/components/QuestionnaireSeverityBadge"
 import {
   ISAA_ANSWER_OPTIONS,
   ISAA_DOMAINS,
   ISAA_NOT_APPLICABLE_OPTION,
+  ISAA_QUESTIONNAIRE_DETAILS,
   ISAA_QUESTIONS,
+  ISAA_SEVERITY_GUIDANCE,
   createIsaaOutcome,
+  formatIsaaPercent,
   isValidEmail,
+  isaaAnswerLabel,
   isaaMessages,
+  isaaSeverityLabel,
   nextIsaaQuestionId,
   normalizePhoneNumber,
   type IsaaAnswer,
@@ -426,7 +435,7 @@ export default function PrototypePage() {
             sessionType: "isaa_questionnaire",
             messages: isaaMessages(next.answers, next.intake),
             isaa: {
-              schemaVersion: "vaakya.isaa.v3",
+              schemaVersion: "vaakya.isaa.v4",
               intake: next.intake,
               answers: next.answers,
               outcome: nextOutcome,
@@ -532,24 +541,15 @@ export default function PrototypePage() {
 
   if (!ready) return <QuestionnaireSkeleton />
 
-  const resultTitle =
-    outcome.recommendation === "prompt_attention"
-      ? "Your child may have traits of ASD"
-      : outcome.recommendation === "clinical_discussion"
-        ? "Your child may be borderline of the ASD spectrum"
-        : "Your child does not appear to be in the ASD umbrella"
-  const resultCopy =
-    outcome.recommendation === "prompt_attention"
-      ? outcome.urgent
-        ? "A response you shared points to a change in speech or a safety concern that is worth checking on soon, alongside traits associated with the autism spectrum. Kindly visit a physician for further consultation and an accurate diagnosis. If your child may be in immediate danger, seek emergency care now."
-        : "The information you shared suggests traits associated with the autism spectrum. Kindly visit a physician for further consultation and an accurate diagnosis."
-      : outcome.recommendation === "clinical_discussion"
-        ? "The information you shared suggests some traits that may fall in the borderline range of the autism spectrum. Kindly visit a physician for further consultation and an accurate diagnosis."
-        : "The information you shared today does not suggest a clear pattern within the autism spectrum. Kindly continue observing your child's development, and visit a physician for further consultation if you have any concerns."
+  const resultGuidance = outcome.severityLevel ? ISAA_SEVERITY_GUIDANCE[outcome.severityLevel] : null
+  const formattedPercentScore = formatIsaaPercent(outcome.percentScore)
+  const resultScoreCopy = outcome.urgent
+    ? `Your answers add up to ${outcome.totalScore} out of ${outcome.maxScore} points (${formattedPercentScore}). The result is Urgent because you reported a loss of speech, self-injury, or another safety concern; that specific flag takes priority over the percentage.`
+    : `Your answers add up to ${outcome.totalScore} out of ${outcome.maxScore} points (${formattedPercentScore}). This places the questionnaire in the ${isaaSeverityLabel(outcome.severityLevel).toLowerCase()} concern range.`
   const resultTone =
-    outcome.recommendation === "prompt_attention"
+    outcome.severityLevel === "urgent" || outcome.severityLevel === "high"
       ? "border-crimson/25 bg-crimson-wash"
-      : outcome.recommendation === "clinical_discussion"
+      : outcome.severityLevel === "moderate"
         ? "border-terra/20 bg-peach-light"
         : "border-sage/25 bg-sage-wash"
 
@@ -575,6 +575,15 @@ export default function PrototypePage() {
                 <p className="mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-white/80">
                   Screening support, not a diagnosis
                 </p>
+                <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold text-white/75">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5">
+                    <Clock3 size={13} aria-hidden="true" />
+                    {ISAA_QUESTIONNAIRE_DETAILS.duration}
+                  </span>
+                  <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5">
+                    Adaptive questions
+                  </span>
+                </div>
               </div>
 
               <StageList currentStage={currentStage} />
@@ -782,11 +791,16 @@ export default function PrototypePage() {
                   </section>
                 ) : (
                   <section key={screenKey} className="fade-up mx-auto max-w-2xl" aria-labelledby="current-step-heading">
-                    <span className="stamp stamp-ok">Screening complete</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="stamp stamp-ok">Questionnaire complete</span>
+                      <QuestionnaireSeverityBadge level={outcome.severityLevel} prefix="Concern level" />
+                    </div>
                     <div className={`mt-5 rounded-card border p-5 sm:p-6 ${resultTone}`}>
                       <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.1em] text-espresso">
-                        {outcome.recommendation === "prompt_attention" ? (
+                        {outcome.severityLevel === "urgent" || outcome.severityLevel === "high" ? (
                           <AlertTriangle size={17} className="shrink-0 text-crimson" />
+                        ) : outcome.severityLevel === "moderate" ? (
+                          <Info size={17} className="shrink-0 text-terra" />
                         ) : (
                           <CheckCircle2 size={17} className="shrink-0 text-sage" />
                         )}
@@ -798,71 +812,20 @@ export default function PrototypePage() {
                         tabIndex={-1}
                         className="mt-3 font-display text-2xl leading-snug text-espresso outline-none sm:text-3xl"
                       >
-                        {resultTitle}
+                        {resultGuidance?.title || "Your questionnaire summary"}
                       </h2>
-                      <p className="mt-3 text-sm leading-6 text-taupe-dark">{resultCopy}</p>
-                    </div>
-
-                    <div className="mt-7 border-t border-line-faint pt-7">
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="font-sans text-base font-extrabold text-espresso">Score summary</h3>
-                        <p className="text-xs font-bold text-taupe">
-                          Total score: {outcome.totalScore}/{outcome.maxScore} ({Math.round(outcome.percentScore)}%)
-                        </p>
-                      </div>
-                      <div
-                        className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-oat"
-                        role="progressbar"
-                        aria-label="Total score"
-                        aria-valuenow={Math.round(outcome.percentScore)}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                      >
-                        <div
-                          className={`h-full rounded-full ${
-                            outcome.band === "traits_of_asd"
-                              ? "bg-crimson"
-                              : outcome.band === "borderline_asd"
-                                ? "bg-terra"
-                                : "bg-sage"
-                          }`}
-                          style={{ width: `${Math.min(100, Math.round(outcome.percentScore))}%` }}
-                        />
-                      </div>
-
-                      <div className="mt-6 grid gap-4">
-                        {outcome.domainScores
-                          .filter((entry) => entry.answeredCount > 0)
-                          .map((entry) => (
-                            <div key={entry.domain}>
-                              <div className="flex items-center justify-between gap-3">
-                                <span className="text-sm font-extrabold text-espresso">{entry.label}</span>
-                                <span className="text-xs font-bold text-taupe">
-                                  {entry.score}/{entry.maxScore}
-                                </span>
-                              </div>
-                              <div
-                                className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-oat"
-                                role="progressbar"
-                                aria-label={`${entry.label} score`}
-                                aria-valuenow={Math.round(entry.percent)}
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                              >
-                                <div
-                                  className="h-full rounded-full bg-terra"
-                                  style={{ width: `${Math.min(100, Math.round(entry.percent))}%` }}
-                                />
-                              </div>
-                            </div>
-                          ))}
+                      <p className="mt-3 text-sm leading-6 text-taupe-dark">{resultGuidance?.summary}</p>
+                      <div className="mt-4 rounded-el border border-line-faint bg-card/70 px-4 py-3">
+                        <p className="text-xs leading-5 text-taupe-dark">{resultScoreCopy}</p>
                       </div>
                     </div>
 
+                    <QuestionnaireResultExplanation outcome={outcome} />
+
                     <div className="mt-7 border-t border-line-faint pt-7">
-                      <h3 className="font-sans text-base font-extrabold text-espresso">What we heard</h3>
+                      <h3 className="font-sans text-base font-extrabold text-espresso">What stood out in your answers</h3>
                       <p className="mt-2 text-sm leading-6 text-taupe">
-                        {outcome.reason} These answers helped us suggest the next step. This screening result is not a diagnosis and does not replace a clinical evaluation.
+                        These are the questions where you answered Frequently, Mostly, or Almost always. Use them as conversation starters, not conclusions about your child.
                       </p>
 
                       {outcome.evidence.length ? (
@@ -870,17 +833,24 @@ export default function PrototypePage() {
                           {outcome.evidence.map((entry) => (
                             <div key={entry.domain} className="rounded-el border border-line-faint bg-oat p-4">
                               <p className="text-sm font-extrabold text-espresso">{entry.label}</p>
-                              <ul className="mt-2 space-y-1.5 text-sm leading-5 text-taupe-dark">
-                                {entry.items.slice(0, 3).map((item) => (
-                                  <li key={item} className="ml-4 list-disc pl-1">{item}</li>
-                                ))}
+                              <ul className="mt-3 space-y-2.5 text-sm leading-5 text-taupe-dark">
+                                {entry.items.slice(0, 3).map((item) => {
+                                  const questionItem = ISAA_QUESTIONS.find((candidate) => candidate.prompt === item)
+                                  const answerLabel = questionItem ? isaaAnswerLabel(session.answers[questionItem.id]) : "Reported often"
+                                  return (
+                                    <li key={item} className="flex flex-col items-start gap-1.5 sm:flex-row sm:gap-2.5">
+                                      <span className="stamp shrink-0">{answerLabel}</span>
+                                      <span>{item}</span>
+                                    </li>
+                                  )
+                                })}
                               </ul>
                             </div>
                           ))}
                         </div>
                       ) : (
                         <p className="mt-4 rounded-el border border-line-faint bg-oat px-4 py-3 text-sm leading-6 text-taupe">
-                          No frequently reported patterns need to be highlighted in this summary.
+                          None of the listed patterns were reported frequently enough to appear in this section.
                         </p>
                       )}
                     </div>
@@ -930,6 +900,19 @@ export default function PrototypePage() {
           </p>
           <div className="mt-5 rounded-el border border-sage/20 bg-sage-wash px-4 py-3 text-sm leading-6 text-ink-body">
             This questionnaire provides screening guidance, not a diagnosis, and does not replace a clinical evaluation.
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <div className="rounded-el border border-line-faint bg-oat px-4 py-3">
+              <p className="flex items-center gap-2 text-xs font-extrabold text-espresso">
+                <Clock3 size={15} className="text-terra" aria-hidden="true" />
+                {ISAA_QUESTIONNAIRE_DETAILS.duration}
+              </p>
+              <p className="mt-1 text-xs leading-5 text-taupe">{ISAA_QUESTIONNAIRE_DETAILS.format}</p>
+            </div>
+            <div className="rounded-el border border-line-faint bg-oat px-4 py-3">
+              <p className="text-xs font-extrabold text-espresso">Answer from everyday life</p>
+              <p className="mt-1 text-xs leading-5 text-taupe">{ISAA_QUESTIONNAIRE_DETAILS.observation}</p>
+            </div>
           </div>
           <div className="note-warn mt-3 flex items-start gap-2.5">
             <AlertTriangle size={16} className="mt-1 shrink-0 text-terra-deep" />

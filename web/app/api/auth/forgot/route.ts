@@ -2,11 +2,14 @@ import { createPasswordResetToken, usersCollection } from "@/lib/auth"
 import { passwordResetLinkEmail, sendMail } from "@/lib/mail"
 import { getVaakyaDb } from "@/lib/mongodb"
 import { appOrigin } from "@/lib/url"
+import { enforceClinicalPilotRateLimit } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 export async function POST(req: Request) {
+  const limited = enforceClinicalPilotRateLimit(req, "forgot-password", 3, 15 * 60_000)
+  if (limited) return limited
   try {
     const { email = "" } = await req.json()
     const normalizedEmail = String(email).trim().toLowerCase()

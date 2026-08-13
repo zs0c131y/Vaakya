@@ -1,116 +1,31 @@
-# VAAKYA  
-### Explainable Voice AI for Early Autism Screening
+# Vaakya
 
-VAAKYA is a research-focused, voice-based AI screening assistant designed to support early Autism Spectrum Disorder (ASD) risk assessment in Indian contexts.
+Vaakya is a clinician-supervised pilot application that helps caregivers record developmental observations and helps authorised clinicians organise those observations for review. It is not a diagnostic service, an emergency service, or a validated clinical decision system.
 
-The system converts caregiver speech into structured behavioral indicators, maps them to **DSM-5** and **ISAA** criteria, predicts ASD likelihood and severity levels (Level 1–3), and provides transparent explanations using Explainable AI (XAI).
+The shipped application is a Next.js web service. It offers a consent-led caregiver conversation, optional voice transcription, structured observation extraction, a deterministic review-support score, a shared clinician review queue, de-identified researcher views, clinician labels, audit events, and time-limited sharing.
 
-> ⚠️ **Disclaimer:** This system is a preliminary screening aid and does not provide medical diagnosis. Clinical consultation is required for formal evaluation.
+## Documentation
 
----
+- [Architecture and data flow](docs/architecture.md)
+- [Local setup and verification](docs/development.md)
+- [Clinical-pilot operating guide](docs/clinical-pilot.md)
+- [Privacy, security, and retention](docs/privacy-security.md)
+- [Fly.io deployment and release checklist](docs/operations.md)
 
-## 🎯 Objectives
+## Quick start
 
-- Develop robust Speech-to-Text (STT) for caregiver narratives  
-- Extract behavioral indicators using NLP  
-- Map unstructured speech to ISAA & DSM-5 diagnostic criteria  
-- Train an explainable ASD risk classifier  
-- Generate caregiver-friendly explanations (NLG + TTS)  
-- Conduct pilot validation in clinical settings  
+Install dependencies and configure the required environment variables from `web/.env.example`, then run:
 
----
-
-## 🧠 System Architecture
-
-1. **Voice Input**
-2. **Speech-to-Text (STT)**
-3. **NLP Behavioral Feature Extraction**
-4. **Transformer-based Classification**
-5. **Explainable AI (SHAP + LIME)**
-6. **Natural Language Response Generation (NLG + TTS)**
-
----
-
-## 🛠 Tech Stack
-
-**Backend**
-- Python
-- FastAPI
-- PyTorch
-- Hugging Face Transformers
-- spaCy
-
-**Speech Processing**
-- Whisper (fine-tuned ASR)
-- Hybrid STT pipeline
-
-**Explainability**
-- SHAP
-- LIME
-
-**Infrastructure**
-- Docker
-- AWS / Cloud storage
-- DVC (Dataset Version Control)
-
----
-
-## 🔐 Ethics & Data Governance
-
-- Institutional Ethics Committee (IEC) approvals
-- Anonymized transcripts and encrypted storage
-- Bias and fairness evaluation
-- Limited data retention policies
-- Transparent user disclaimers
-
----
-
-## 📊 Research Contributions
-
-- Speech-based ASD screening framework
-- Mapping of caregiver narratives to ISAA criteria
-- Explainable AI integration in healthcare screening
-- Potential publication of anonymized dataset (subject to consent)
-
----
-
-## 🚧 Project Status
-
-Research & prototype development phase.
-
----
-
-## 📁 Project Layout
-
-- `web/` - Next.js application for the public site, screening chat, reviewer dashboard, and administration tools.
-- `web/app/` - App routes and API endpoints.
-- `web/components/` - Shared React components.
-- `web/lib/` - Server and client utilities.
-- `web/scripts/` - Local development helpers.
-- `data/` - Local research datasets and generated records. This folder is ignored by git.
-- `web/logs/` - Local development logs. This folder is ignored by git.
-
-To run the web app locally, use:
-
-```bash
+```powershell
 cd web
+npm ci
 npm run dev
 ```
 
-The dev script keeps reloads stable by stopping duplicate local dev servers and clearing stale development output before startup.
+Before submitting a change, run `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build` from `web/`.
 
-For faster restarts without clearing `.next`, use `npm run dev:fast`.
+## Current boundaries
 
-For file-based logs, use `npm run dev:logged`; output is written to ignored files under `web/logs/`.
+The application uses a hosted language model and hosted speech transcription; it does not include the Python/FastAPI, fine-tuned Whisper, SHAP, or LIME stack described in older project materials. Structured outputs are aids for clinician review and must not be treated as a diagnosis, clinical severity assessment, or independently validated screening result.
 
----
-
-## 🤝 Collaboration
-
-We welcome collaboration with:
-- Pediatric clinics  
-- Child development researchers  
-- AI ethics specialists  
-- Public health institutions  
-
-For partnership inquiries, please contact the project team.
+The repository is suitable for a clinician-supervised pilot only. An unrestricted public release requires completed clinical validation and protocol approvals, privacy/legal review, tested backup and disaster recovery procedures, a distributed rate-limit provider, and external error monitoring.

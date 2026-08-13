@@ -40,9 +40,13 @@ FROM base
 # Copy built application
 COPY --from=build /app /app
 
+RUN groupadd --system vaakya && useradd --system --gid vaakya --home-dir /app --shell /usr/sbin/nologin vaakya && chown -R vaakya:vaakya /app
+USER vaakya
+
 # Entrypoint sets up the container.
 ENTRYPOINT [ "/app/docker-entrypoint.js" ]
 
 # Start the server by default, this can be overwritten at runtime
 EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 CMD [ "npm", "run", "start" ]

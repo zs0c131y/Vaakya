@@ -79,7 +79,7 @@ export default function Navbar({
             : "border border-transparent bg-transparent"
         }`}
       >
-        <a href="#" className="flex min-w-0 items-center gap-2.5" aria-label="Vaakya home">
+        <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label="Vaakya home">
           <BrandMark className="h-10 w-10" />
           <span className="min-w-0 leading-tight">
             <span className="block font-display text-[1.35rem] font-semibold leading-none text-espresso">Vaakya</span>
@@ -87,7 +87,7 @@ export default function Navbar({
               Screening support
             </span>
           </span>
-        </a>
+        </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
           {links.map((link) => (

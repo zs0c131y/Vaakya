@@ -27,10 +27,21 @@ import {
   X,
 } from "lucide-react"
 import PasswordInput from "@/components/PasswordInput"
+import QuestionnaireSeverityBadge from "@/components/QuestionnaireSeverityBadge"
 import Select from "@/components/Select"
 import BrandMark from "@/components/BrandMark"
 import SystemAdminSettingsForm from "@/components/SystemAdminSettingsForm"
-import { ISAA_DOMAINS, ISAA_QUESTIONS, isaaAnswerLabel, type IsaaAnswer, type IsaaDomain } from "@/lib/isaa"
+import {
+  ISAA_DOMAINS,
+  ISAA_QUESTIONS,
+  ISAA_SEVERITY_GUIDANCE,
+  isaaAnswerLabel,
+  isaaRecommendationLabel,
+  resolveIsaaSeverityLevel,
+  type IsaaAnswer,
+  type IsaaDomain,
+  type IsaaOutcome,
+} from "@/lib/isaa"
 import {
   Sidebar,
   SidebarDivider,
@@ -79,7 +90,7 @@ type SysaChat = {
   insertedAt?: string
   deletedAt?: string
   sessionType?: "chat" | "isaa_questionnaire"
-  isaa?: { answers?: Record<number, IsaaAnswer> }
+  isaa?: { answers?: Record<number, IsaaAnswer>; outcome?: Partial<IsaaOutcome> }
 }
 
 type SysaAccount = {
@@ -156,6 +167,34 @@ function parseCsv(text: string) {
   row.push(field.trim())
   if (row.some(Boolean)) rows.push(row)
   return rows
+}
+
+function QuestionnaireOutcomeSummary({ outcome }: { outcome?: Partial<IsaaOutcome> }) {
+  if (!outcome) return null
+  const severity = resolveIsaaSeverityLevel(outcome)
+  const guidance = severity ? ISAA_SEVERITY_GUIDANCE[severity] : null
+
+  return (
+    <section className="rounded-el border border-line-faint bg-oat p-4" aria-label="Questionnaire outcome">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wide text-taupe-light">Screening guidance</p>
+          <p className="mt-1 text-base font-extrabold text-espresso">
+            {isaaRecommendationLabel(outcome.recommendation)}
+          </p>
+        </div>
+        <QuestionnaireSeverityBadge level={severity} showPending />
+      </div>
+      {(guidance?.summary || outcome.reason) && <p className="mt-3 text-sm leading-6 text-taupe-dark">{guidance?.summary || outcome.reason}</p>}
+      <p className="mt-2 text-xs leading-5 text-taupe">This is a questionnaire concern level, not a clinician-assigned autism severity rating.</p>
+      {guidance && (
+        <div className="mt-3 rounded-el border border-line-faint bg-card px-3 py-2.5 text-xs leading-5 text-taupe-dark">
+          <p><strong className="font-extrabold text-espresso">Professional follow-up:</strong> {guidance.professionalSupport}</p>
+          <p className="mt-1"><strong className="font-extrabold text-espresso">Repeating:</strong> {guidance.repeatGuidance}</p>
+        </div>
+      )}
+    </section>
+  )
 }
 
 function Skeleton() {
@@ -1129,6 +1168,13 @@ export default function SysaPage() {
                           <p className="mt-0.5 text-xs font-semibold text-taupe">
                             {chat.sessionType === "isaa_questionnaire" ? "Questionnaire session" : "Screening conversation"}
                           </p>
+                          {chat.sessionType === "isaa_questionnaire" && (
+                            <QuestionnaireSeverityBadge
+                              level={resolveIsaaSeverityLevel(chat.isaa?.outcome)}
+                              showPending={Boolean(chat.isaa?.outcome)}
+                              className="mt-2"
+                            />
+                          )}
                           {chat.deletedAt && <span className="stamp mt-2">Deleted by user</span>}
                         </div>
                       </div>
@@ -1536,6 +1582,7 @@ export default function SysaPage() {
             <div className="min-h-0 flex-1 overscroll-contain overflow-y-auto px-4 py-5 sm:px-6">
               {chatViewTarget.sessionType === "isaa_questionnaire" ? (
                 <div className="space-y-5">
+                  <QuestionnaireOutcomeSummary outcome={chatViewTarget.isaa?.outcome} />
                   {(Object.keys(ISAA_DOMAINS) as IsaaDomain[]).map((domain) => {
                     const entries = ISAA_QUESTIONS.filter((question) => question.domain === domain && chatViewTarget.isaa?.answers?.[question.id] !== undefined)
                     if (!entries.length) return null

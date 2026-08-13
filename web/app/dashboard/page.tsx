@@ -2,9 +2,10 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowUpRight, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react"
 import DashboardSidebar from "@/components/DashboardSidebar"
+import QuestionnaireSeverityBadge from "@/components/QuestionnaireSeverityBadge"
 import { requireCurrentUser } from "@/lib/auth"
 import { getVaakyaDb } from "@/lib/mongodb"
-import type { IsaaAnswer } from "@/lib/isaa"
+import { resolveIsaaSeverityLevel, type IsaaAnswer, type IsaaOutcome } from "@/lib/isaa"
 
 export const metadata: Metadata = {
   title: "Review workspace",
@@ -35,7 +36,7 @@ type TranscriptDoc = {
   sessionType?: "chat" | "isaa_questionnaire"
   isaa?: IsaaRecord
 }
-type IsaaRecord = { answers?: Record<number, IsaaAnswer>; outcome?: { recommendation?: string } }
+type IsaaRecord = { answers?: Record<number, IsaaAnswer>; outcome?: Partial<IsaaOutcome> }
 
 function formatDate(date?: Date) {
   if (!date) return "Unknown"
@@ -252,6 +253,7 @@ export default async function DashboardPage({
                   const messages = presentation?.messages || []
                   const score = latestScore({ ...transcript, messages })
                   const questionnaireOutcome = isResearcher ? transcript.researchView?.isaa?.outcome : transcript.isaa?.outcome
+                  const questionnaireSeverity = resolveIsaaSeverityLevel(questionnaireOutcome)
                   const questionnaireResponseCount = Object.keys(isResearcher ? transcript.researchView?.isaa?.answers || {} : transcript.isaa?.answers || {}).length
                   const guidance = score?.recommendation || questionnaireOutcome?.recommendation
                   const userMessages = messages.filter((message) => message.role === "user").length
@@ -283,6 +285,14 @@ export default async function DashboardPage({
                         <span className={scoreBadgeClass(guidance === "clinical_discussion" ? "developmental_check" : guidance === "prompt_attention" ? "prompt_referral" : guidance)}>
                           {guidance === "clinical_discussion" ? "Clinical discussion" : guidance === "prompt_attention" ? "Prompt clinical attention" : labelRecommendation(guidance)}
                         </span>
+                        {transcript.sessionType === "isaa_questionnaire" && (
+                          <div className="mt-1.5">
+                            <QuestionnaireSeverityBadge
+                              level={questionnaireSeverity}
+                              showPending={Boolean(questionnaireOutcome)}
+                            />
+                          </div>
+                        )}
                         {score && (
                           <p className="mt-1 text-[11px] font-semibold text-taupe-light">
                             score {score.total_score}/{score.max_score}

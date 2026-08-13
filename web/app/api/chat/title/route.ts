@@ -1,6 +1,8 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+import { enforceClinicalPilotRateLimit } from '@/lib/rate-limit'
+
 type TitleMessage = { role: 'user' | 'assistant'; content: string }
 
 function cleanText(value: unknown, max = 1000) {
@@ -17,6 +19,8 @@ function cleanMessages(value: unknown): TitleMessage[] {
 }
 
 export async function POST(req: Request) {
+  const limited = enforceClinicalPilotRateLimit(req, 'title', 12)
+  if (limited) return limited
   try {
     const { firstMessage, firstReply, messages: rawMessages } = await req.json()
     const messages = cleanMessages(rawMessages)

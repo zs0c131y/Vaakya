@@ -1,6 +1,8 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+import { clientIp, clinicalPilotRateLimiter } from '@/lib/rate-limit'
+
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024
 const ALLOWED_AUDIO_TYPES = new Set([
   'audio/mpeg',
@@ -12,6 +14,13 @@ const ALLOWED_AUDIO_TYPES = new Set([
 ])
 
 export async function POST(req: Request) {
+  const limit = clinicalPilotRateLimiter.check(`transcribe:${clientIp(req)}`, 6, 60_000)
+  if (!limit.allowed) {
+    return new Response(JSON.stringify({ error: 'Too many transcription requests. Please wait before trying again.' }), {
+      status: 429,
+      headers: { 'Content-Type': 'application/json', 'Retry-After': String(limit.retryAfterSeconds) },
+    })
+  }
   try {
     const contentLength = Number(req.headers.get('content-length') || 0)
     if (Number.isFinite(contentLength) && contentLength > MAX_AUDIO_BYTES + 256 * 1024) {

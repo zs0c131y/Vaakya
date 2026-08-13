@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server"
 const SENSITIVE_PATHS = ["/dashboard", "/sysa", "/share/", "/login", "/change-password", "/forgot-password", "/reset-password"]
 const isDevelopment = process.env.NODE_ENV === "development"
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers)
   const nonce = crypto.randomUUID().replace(/-/g, "")
   requestHeaders.set("x-csp-nonce", nonce)
@@ -24,10 +24,17 @@ export function middleware(request: NextRequest) {
       "frame-ancestors 'none'",
       "form-action 'self'",
       "upgrade-insecure-requests",
+      "report-uri /api/csp-report",
+      "report-to vaakya-csp",
     ].join("; "),
   )
   response.headers.set("X-Content-Type-Options", "nosniff")
   response.headers.set("X-Frame-Options", "DENY")
+  response.headers.set(
+    "Report-To",
+    JSON.stringify({ group: "vaakya-csp", max_age: 10886400, endpoints: [{ url: new URL("/api/csp-report", request.url).toString() }] }),
+  )
+  if (!isDevelopment) response.headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
   response.headers.set("Permissions-Policy", "camera=(), geolocation=(), payment=(), usb=()")
   response.headers.set("Cross-Origin-Opener-Policy", "same-origin")

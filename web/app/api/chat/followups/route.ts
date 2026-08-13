@@ -1,4 +1,5 @@
 import type { ScreeningAnalysis } from "@/lib/screening"
+import { enforceClinicalPilotRateLimit } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -78,6 +79,8 @@ function sanitizeSuggestions(value: unknown): FollowUpSuggestion[] {
 }
 
 export async function POST(req: Request) {
+  const limited = enforceClinicalPilotRateLimit(req, "followups", 12)
+  if (limited) return limited
   try {
     const { messages: rawMessages = [], screening = null } = (await req.json()) as {
       messages?: unknown

@@ -8,6 +8,7 @@ import {
 } from "@/lib/screening"
 import { hasActiveChatConsent } from "@/lib/consent"
 import { logServerError } from "@/lib/logging"
+import { enforceClinicalPilotRateLimit } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -140,6 +141,8 @@ function sanitizeRegressionFlags(extraction: LlamaScreeningExtraction, conversat
 }
 
 export async function POST(req: Request) {
+  const limited = enforceClinicalPilotRateLimit(req, "screening-analysis", 12)
+  if (limited) return limited
   try {
     if (!(await hasActiveChatConsent())) {
       return Response.json({ error: "Consent is required before analysis can be saved." }, { status: 403 })
