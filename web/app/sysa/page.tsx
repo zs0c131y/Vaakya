@@ -7,6 +7,7 @@ import {
   AlertCircle,
   AlertTriangle,
   CheckCircle2,
+  Download,
   Inbox,
   Info,
   Key,
@@ -92,6 +93,7 @@ type SysaChat = {
   deletedAt?: string
   sessionType?: "chat" | "isaa_questionnaire"
   isaa?: { answers?: Record<number, IsaaAnswer>; outcome?: Partial<IsaaOutcome> }
+  clinicianLabels?: { labeledAt?: string } | null
 }
 
 type SysaAccount = {
@@ -593,6 +595,7 @@ export default function SysaPage() {
       openRequests: requests.length,
       chats: chats.length,
       admins: users.filter((user) => user.role === "admin").length,
+      labeledChats: chats.filter((chat) => chat.clinicianLabels?.labeledAt).length,
     }),
     [users, requests, chats],
   )
@@ -1119,6 +1122,15 @@ export default function SysaPage() {
                 <div className="flex gap-1 rounded-full bg-oat-deep p-1">
                   {([ ["all", "All"], ["questionnaire", "Questionnaires"], ["chat", "Chats"] ] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setChatFilter(value)} className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${chatFilter === value ? "bg-card text-espresso shadow-sm" : "text-taupe hover:text-espresso"}`}>{label}</button>)}
                 </div>
+                <a
+                  href="/api/sysa/classifier-export"
+                  className={`btn-secondary h-9 px-3 text-xs ${stats.labeledChats === 0 ? "pointer-events-none opacity-50" : ""}`}
+                  aria-disabled={stats.labeledChats === 0}
+                  title={stats.labeledChats === 0 ? "No clinician-labeled sessions yet" : `Export ${stats.labeledChats} clinician-labeled session${stats.labeledChats === 1 ? "" : "s"} as JSONL`}
+                >
+                  <Download size={14} />
+                  Export training data ({stats.labeledChats})
+                </a>
                 <span className="stamp stamp-danger">Permanent removal</span>
               </div>
 
@@ -1164,6 +1176,7 @@ export default function SysaPage() {
                               className="mt-2"
                             />
                           )}
+                          {chat.clinicianLabels?.labeledAt && <span className="stamp stamp-ok mt-2">Labeled</span>}
                           {chat.deletedAt && <span className="stamp mt-2">Deleted by user</span>}
                         </div>
                       </div>

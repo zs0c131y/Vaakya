@@ -16,6 +16,7 @@ type ChatTranscriptDocument = {
   deletedAt?: Date
   sessionType?: "chat" | "isaa_questionnaire"
   isaa?: unknown
+  clinicianLabels?: { labeledAt?: Date } | null
 }
 
 export async function GET() {
@@ -40,6 +41,7 @@ export async function GET() {
             deletedAt: 1,
             sessionType: 1,
             "isaa.outcome": 1,
+            "clinicianLabels.labeledAt": 1,
             messageCount: { $size: { $ifNull: ["$messages", []] } },
           },
         },
