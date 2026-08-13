@@ -23,9 +23,11 @@ Caregiver-facing titles, explanations, at-home support, professional follow-up, 
 - **Clinician:** shared review queue, record detail, labels, audit trail, and identified export.
 - **Researcher:** shared review queue and de-identified records/export; cannot save clinical labels.
 - **Administrator:** clinician capabilities plus workspace administration.
-- **System administrator:** separate administration session for account and operational management.
+- **System administrator:** separate administration session for account and operational management, plus the labeled-data export described in [Clinician-labeled data export](data-export.md).
 
 This is a deliberate shared-workspace model. It is not case assignment or organisation-level tenancy; do not use it where those boundaries are required.
+
+Every account (workspace or system-admin) can view and end its own signed-in sessions, including device and best-effort location, from its own settings page. Account settings also include a self-selected avatar color, purely cosmetic and stored per account.
 
 ## Retention
 

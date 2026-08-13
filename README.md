@@ -11,6 +11,7 @@ The shipped application is a Next.js web service. It offers a consent-led caregi
 - [Clinical-pilot operating guide](docs/clinical-pilot.md)
 - [Privacy, security, and retention](docs/privacy-security.md)
 - [Fly.io deployment and release checklist](docs/operations.md)
+- [Clinician-labeled data export](docs/data-export.md)
 
 ## Quick start
 
