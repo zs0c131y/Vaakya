@@ -4,7 +4,7 @@ import { accountSetupEmail, sendMail } from "@/lib/mail"
 import { appOrigin } from "@/lib/url"
 
 export const runtime = "nodejs"
-const roles: UserRole[] = ["clinician", "researcher", "admin"]
+const roles: UserRole[] = ["clinician", "admin"]
 
 export async function POST(req: Request) {
   if (!(await isSysaAuthenticated())) return Response.json({ error: "Unauthorized." }, { status: 401 })
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     if (!/^\S+@\S+\.\S+$/.test(email)) { results.push({ email, ok: false, error: "A valid email address is required." }); continue }
     if (submittedEmails.has(email)) { results.push({ email, ok: false, error: "This email appears more than once in the file." }); continue }
     submittedEmails.add(email)
-    if (!roles.includes(role)) { results.push({ email, ok: false, error: "Role must be clinician, researcher, or admin." }); continue }
+    if (!roles.includes(role)) { results.push({ email, ok: false, error: "Role must be clinician or admin." }); continue }
     try {
       const now = new Date()
       const user = await users.insertOne({

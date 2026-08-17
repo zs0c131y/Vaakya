@@ -92,7 +92,7 @@ export default function LoginPage() {
         </div>
 
         <p className="relative mt-10 max-w-lg text-xs leading-5 text-[#A9B5BE]">
-          Access is limited to authorized clinicians, researchers, and administrators.
+          Access is limited to authorized clinicians and administrators.
         </p>
       </section>
 
@@ -109,7 +109,7 @@ export default function LoginPage() {
             <p className="eyebrow">Reviewer workspace</p>
             <h2 className="mt-4 font-display text-[2.1rem] text-espresso">Welcome back</h2>
             <p className="mt-2 text-sm leading-6 text-taupe">
-              Sign in with your authorized clinician, researcher, or administrator account.
+              Sign in with your authorized clinician or administrator account.
             </p>
           </div>
 

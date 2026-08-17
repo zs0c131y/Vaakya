@@ -9,7 +9,7 @@ import { resolveIpLocation } from "@/lib/geoip"
 import { clientIp } from "@/lib/rate-limit"
 import { isAvatarColorId } from "@/lib/avatar-colors"
 
-export type UserRole = "clinician" | "researcher" | "admin"
+export type UserRole = "clinician" | "admin"
 
 export type ClinicianUser = {
   email: string
@@ -21,6 +21,10 @@ export type ClinicianUser = {
   passwordChangedAt?: Date
   passwordChangeSkippedAt?: Date
   active: boolean
+  // Defaults to true when absent. Set to false to let an account review
+  // cases without being able to save a clinical label — used for test/demo
+  // accounts that should behave like a reviewer without labeling authority.
+  canLabel?: boolean
   createdAt: Date
   updatedAt: Date
   lastLoginAt?: Date

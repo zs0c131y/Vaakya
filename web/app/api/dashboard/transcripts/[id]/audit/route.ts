@@ -21,8 +21,8 @@ export async function POST(_request: Request, context: RouteContext) {
       caseId: id,
       action: "exported",
       actor: reviewerAuditActor(user),
-      reason: user.role === "researcher" ? "Downloaded a de-identified research transcript." : "Downloaded the case transcript.",
-      metadata: { deidentified: user.role === "researcher" },
+      reason: "Downloaded the case transcript.",
+      metadata: { deidentified: false },
     })
     return Response.json({ ok: true })
   } catch (error) {

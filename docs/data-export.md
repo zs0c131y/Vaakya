@@ -68,19 +68,19 @@ see there's something to export before downloading.
 }
 ```
 
-`answers`/`outcome`/`messages`/`latest_screening` all come from the same `researchView` field the
-researcher-facing UI already uses (see [Privacy, security, and retention](privacy-security.md)), so
-this export inherits the same de-identification: caregiver name, email, and phone are stripped from
-the ISAA intake, and email/phone/URL/handle/name patterns are scrubbed from conversational message
-content and screening evidence quotes before they ever reach `researchView`.
+`answers`/`outcome`/`messages`/`latest_screening` all come from the same `researchView` field stored
+on every transcript (see [Privacy, security, and retention](privacy-security.md)), so this export is
+de-identified: caregiver name, email, and phone are stripped from the ISAA intake, and
+email/phone/URL/handle/name patterns are scrubbed from conversational message content and screening
+evidence quotes before they ever reach `researchView`.
 
 ## Access control
 
 The endpoint checks `isSysaAuthenticated()` and returns `401` for any other caller — it is not
-reachable by clinician, researcher, or admin (workspace) accounts, only the separate system-admin
-session. This is a bulk, cross-account export of every labeled case in the system, which is a
-materially different exposure than a single clinician reviewing their own queue, so it is scoped
-more narrowly than ordinary reviewer access.
+reachable by clinician or admin (workspace) accounts, only the separate system-admin session. This is
+a bulk, cross-account export of every labeled case in the system, which is a materially different
+exposure than a single clinician reviewing their own queue, so it is scoped more narrowly than
+ordinary reviewer access.
 
 ## Known limitations
 

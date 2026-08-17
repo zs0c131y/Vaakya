@@ -74,7 +74,6 @@ export default async function DashboardPage({
   const { user } = await requireCurrentUser()
   const { view, type, q, page } = await searchParams
   const showReviewed = view === "reviewed"
-  const isResearcher = user.role === "researcher"
   const searchQuery = q?.trim().slice(0, 100) || ""
   const requestedPage = Number.parseInt(page || "1", 10)
   const pageNumber = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1
@@ -87,15 +86,10 @@ export default async function DashboardPage({
     : { ...notDeleted, "clinicianLabels.labeledAt": { $exists: false } }
   const searchFilter: Filter<TranscriptDoc> | null = searchQuery
     ? {
-        $or: isResearcher
-          ? [
-              { "researchView.title": { $regex: escapeRegex(searchQuery), $options: "i" } },
-              { "researchView.messages.content": { $regex: escapeRegex(searchQuery), $options: "i" } },
-            ]
-          : [
-              { title: { $regex: escapeRegex(searchQuery), $options: "i" } },
-              { "messages.content": { $regex: escapeRegex(searchQuery), $options: "i" } },
-            ],
+        $or: [
+          { title: { $regex: escapeRegex(searchQuery), $options: "i" } },
+          { "messages.content": { $regex: escapeRegex(searchQuery), $options: "i" } },
+        ],
       }
     : null
   const filteredView: Filter<TranscriptDoc> = {
@@ -110,12 +104,7 @@ export default async function DashboardPage({
     activeShares,
   ] = await Promise.all([
     transcriptsCollection
-      .find(
-        filteredView,
-        isResearcher
-          ? { projection: { _id: 1, researchView: 1, sessionType: 1, updatedAt: 1, createdAt: 1, "clinicianLabels.labeledAt": 1 } }
-          : undefined,
-      )
+      .find(filteredView)
       .sort({ updatedAt: -1 })
       .skip((pageNumber - 1) * PAGE_SIZE)
       .limit(PAGE_SIZE)
@@ -248,19 +237,18 @@ export default async function DashboardPage({
                   {searchQuery && <Link href={filterHref(showReviewed ? "reviewed" : undefined, type)} className="btn-secondary mt-5">Clear search</Link>}
                 </div>
               ) : (
-                transcripts.map((transcript, index) => {
-                  const presentation = isResearcher ? transcript.researchView : transcript
-                  const messages = presentation?.messages || []
+                transcripts.map((transcript) => {
+                  const messages = transcript.messages || []
                   const score = latestScore({ ...transcript, messages })
-                  const questionnaireOutcome = isResearcher ? transcript.researchView?.isaa?.outcome : transcript.isaa?.outcome
+                  const questionnaireOutcome = transcript.isaa?.outcome
                   const questionnaireSeverity = resolveIsaaSeverityLevel(questionnaireOutcome)
-                  const questionnaireResponseCount = Object.keys(isResearcher ? transcript.researchView?.isaa?.answers || {} : transcript.isaa?.answers || {}).length
+                  const questionnaireResponseCount = Object.keys(transcript.isaa?.answers || {}).length
                   const guidance = score?.recommendation || questionnaireOutcome?.recommendation
                   const userMessages = messages.filter((message) => message.role === "user").length
                   const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
                   const firstCaregiverMessage =
                     messages.find((message) => message.role === "user")?.content || "No caregiver message available."
-                  const visibleTitle = presentation?.title || (isResearcher ? `Research record ${index + 1}` : "Untitled screening")
+                  const visibleTitle = transcript.title || "Untitled screening"
                   const visibleExcerpt = firstCaregiverMessage
                   return (
                     <Link

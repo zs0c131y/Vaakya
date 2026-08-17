@@ -20,6 +20,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  ShieldOff,
   Trash2,
   Upload,
   UserRoundCheck,
@@ -60,8 +61,9 @@ type SysaUser = {
   email: string
   name: string
   phone?: string
-  role: "clinician" | "researcher" | "admin"
+  role: "clinician" | "admin"
   active: boolean
+  canLabel?: boolean
   createdAt: string
   updatedAt?: string
   lastLoginAt?: string
@@ -105,7 +107,6 @@ type SysaAccount = {
 
 const ROLE_OPTIONS = [
   { value: "clinician", label: "Clinician" },
-  { value: "researcher", label: "Researcher" },
   { value: "admin", label: "Admin" },
 ]
 
@@ -122,7 +123,6 @@ function initials(name: string) {
 
 function roleAvatarClass(role: string) {
   if (role === "admin") return "bg-peach text-terra-deep"
-  if (role === "researcher") return "bg-sage-wash text-sage"
   return "bg-oat-deep text-taupe-dark"
 }
 
@@ -235,6 +235,8 @@ export default function SysaPage() {
   const [actionBusy, setActionBusy] = useState("")
   const [query, setQuery] = useState("")
   const [chatFilter, setChatFilter] = useState<ChatFilter>("all")
+  const [selectedChatIds, setSelectedChatIds] = useState<string[]>([])
+  const [chatsBulkDeleteOpen, setChatsBulkDeleteOpen] = useState(false)
   const [newUser, setNewUser] = useState({ name: "", email: "", phone: "", password: "", role: "clinician" })
   const [detailTarget, setDetailTarget] = useState<SysaUser | null>(null)
   const [profileDraft, setProfileDraft] = useState({ name: "", email: "", phone: "" })
@@ -304,7 +306,7 @@ export default function SysaPage() {
 
   useEffect(() => {
     const modalOpen = Boolean(
-      bulkInviteOpen || createOpen || detailTarget || deleteTarget || chatViewTarget || chatDeleteTarget || resetTarget,
+      bulkInviteOpen || createOpen || detailTarget || deleteTarget || chatViewTarget || chatDeleteTarget || chatsBulkDeleteOpen || resetTarget,
     )
     if (!modalOpen) return
 
@@ -335,6 +337,7 @@ export default function SysaPage() {
         else if (deleteTarget) setDeleteTarget(null)
         else if (chatViewTarget) setChatViewTarget(null)
         else if (chatDeleteTarget) setChatDeleteTarget(null)
+        else if (chatsBulkDeleteOpen) setChatsBulkDeleteOpen(false)
         else if (resetTarget) setResetTarget(null)
         return
       }
@@ -365,7 +368,7 @@ export default function SysaPage() {
       document.body.style.paddingRight = previousPaddingRight
       previousFocus?.focus()
     }
-  }, [bulkInviteOpen, chatDeleteTarget, chatViewTarget, createOpen, deleteTarget, detailTarget, resetTarget])
+  }, [bulkInviteOpen, chatDeleteTarget, chatViewTarget, chatsBulkDeleteOpen, createOpen, deleteTarget, detailTarget, resetTarget])
 
   const login = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -547,6 +550,32 @@ export default function SysaPage() {
     }
   }
 
+  const deleteSelectedChats = async () => {
+    if (selectedChatIds.length < 1) return
+
+    setActionBusy("bulk-delete-chats")
+    setError("")
+    setMessage("")
+    try {
+      const res = await fetch("/api/sysa/chats/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selectedChatIds }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || "Chats could not be deleted.")
+      const deletedIds = new Set(selectedChatIds)
+      setChats((current) => current.filter((item) => !deletedIds.has(item._id)))
+      setMessage(`${data.deleted ?? selectedChatIds.length} chat${(data.deleted ?? selectedChatIds.length) === 1 ? "" : "s"} deleted.`)
+      setSelectedChatIds([])
+      setChatsBulkDeleteOpen(false)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Chats could not be deleted.")
+    } finally {
+      setActionBusy("")
+    }
+  }
+
   const openChat = async (chat: SysaChat) => {
     setActionBusy(`open:${chat._id}`)
     setError("")
@@ -586,6 +615,21 @@ export default function SysaPage() {
         (!q || String(chat.title || "").toLowerCase().includes(q) || String(chat.ownerClientId || "").toLowerCase().includes(q) || String(chat.chatId || "").toLowerCase().includes(q) || chat._id.toLowerCase().includes(q)),
     )
   }, [chats, query, chatFilter])
+
+  useEffect(() => {
+    const visibleIds = new Set(filteredChats.map((chat) => chat._id))
+    setSelectedChatIds((current) => current.filter((id) => visibleIds.has(id)))
+  }, [filteredChats])
+
+  const allVisibleChatsSelected = filteredChats.length > 0 && filteredChats.every((chat) => selectedChatIds.includes(chat._id))
+
+  const toggleChatSelected = (id: string) => {
+    setSelectedChatIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]))
+  }
+
+  const toggleAllVisibleChatsSelected = () => {
+    setSelectedChatIds(allVisibleChatsSelected ? [] : filteredChats.map((chat) => chat._id))
+  }
 
   const stats = useMemo(
     () => ({
@@ -1122,6 +1166,16 @@ export default function SysaPage() {
                 <div className="flex gap-1 rounded-full bg-oat-deep p-1">
                   {([ ["all", "All"], ["questionnaire", "Questionnaires"], ["chat", "Chats"] ] as const).map(([value, label]) => <button key={value} type="button" onClick={() => setChatFilter(value)} className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${chatFilter === value ? "bg-card text-espresso shadow-sm" : "text-taupe hover:text-espresso"}`}>{label}</button>)}
                 </div>
+                {selectedChatIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setChatsBulkDeleteOpen(true)}
+                    className="inline-flex h-9 items-center justify-center gap-2 rounded-el border border-crimson/30 bg-card px-3 text-xs font-bold text-crimson transition hover:bg-crimson-wash"
+                  >
+                    <Trash2 size={14} />
+                    Delete selected ({selectedChatIds.length})
+                  </button>
+                )}
                 <a
                   href="/api/sysa/classifier-export"
                   className={`btn-secondary h-9 px-3 text-xs ${stats.labeledChats === 0 ? "pointer-events-none opacity-50" : ""}`}
@@ -1134,7 +1188,16 @@ export default function SysaPage() {
                 <span className="stamp stamp-danger">Permanent removal</span>
               </div>
 
-              <div className="hidden grid-cols-[minmax(0,1fr)_120px_170px_170px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
+              <div className="hidden grid-cols-[28px_minmax(0,1fr)_120px_170px_170px] gap-3 border-b border-line-faint bg-oat px-5 py-2.5 text-[11px] font-bold uppercase tracking-wide text-taupe-light lg:grid">
+                <span className="flex items-center">
+                  <input
+                    type="checkbox"
+                    aria-label="Select all shown chats"
+                    checked={allVisibleChatsSelected}
+                    onChange={toggleAllVisibleChatsSelected}
+                    className="h-4 w-4 rounded border-line accent-terra"
+                  />
+                </span>
                 <span>Chat</span>
                 <span>Messages</span>
                 <span>Updated</span>
@@ -1152,8 +1215,17 @@ export default function SysaPage() {
                   filteredChats.map((chat) => (
                     <div
                       key={chat._id}
-                      className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/30 lg:grid-cols-[minmax(0,1fr)_170px] lg:items-center lg:gap-3"
+                      className="grid gap-4 px-5 py-4 transition-colors hover:bg-peach-light/30 lg:grid-cols-[28px_minmax(0,1fr)_170px] lg:items-center lg:gap-3"
                     >
+                      <span className="flex items-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${chat.title || "saved chat"}`}
+                          checked={selectedChatIds.includes(chat._id)}
+                          onChange={() => toggleChatSelected(chat._id)}
+                          className="h-4 w-4 rounded border-line accent-terra"
+                        />
+                      </span>
                       <button
                         type="button"
                         aria-label={`Open ${chat.title || "saved chat"}`}
@@ -1212,7 +1284,7 @@ export default function SysaPage() {
       {bulkInviteOpen && (
         <div className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm" onClick={() => { setBulkInviteOpen(false); setBulkInviteError(""); setBulkInviteFile(null); setBulkInvitePreview(null) }}>
           <form role="dialog" aria-modal="true" aria-labelledby="bulk-invite-title" onClick={(event) => event.stopPropagation()} onSubmit={sendBulkInvites} className="w-full max-w-xl rounded-card bg-card p-6 shadow-lift">
-            <div className="flex items-start justify-between gap-4"><div><h2 id="bulk-invite-title" className="text-lg font-extrabold text-espresso">Bulk invite reviewers</h2><p className="mt-1 text-sm leading-6 text-taupe">Upload a CSV with exactly two columns: email and role. Roles can be clinician, researcher, or admin.</p></div><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError(""); setBulkInviteFile(null); setBulkInvitePreview(null) }} className="grid h-9 w-9 place-items-center rounded-el text-taupe hover:bg-oat" aria-label="Close bulk invite"><X size={16} /></button></div>
+            <div className="flex items-start justify-between gap-4"><div><h2 id="bulk-invite-title" className="text-lg font-extrabold text-espresso">Bulk invite reviewers</h2><p className="mt-1 text-sm leading-6 text-taupe">Upload a CSV with exactly two columns: email and role. Roles can be clinician or admin.</p></div><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError(""); setBulkInviteFile(null); setBulkInvitePreview(null) }} className="grid h-9 w-9 place-items-center rounded-el text-taupe hover:bg-oat" aria-label="Close bulk invite"><X size={16} /></button></div>
             <label className="mt-5 block"><span className="field-label">Invitation CSV</span><span className="mt-1 flex items-center gap-3"><span className="btn-secondary inline-flex items-center gap-2"><Upload size={16} />Choose file</span><span className="truncate text-sm text-taupe">{bulkInviteFile ? bulkInviteFile.name : "No file chosen"}</span><input type="file" accept=".csv,text/csv" onChange={selectBulkInviteFile} className="sr-only" required /></span></label>
             {bulkInvitePreview ? (
               <div className="mt-3 overflow-hidden rounded-el border border-line-faint">
@@ -1232,7 +1304,7 @@ export default function SysaPage() {
                 </div>
               </div>
             ) : (
-              <div className="mt-3 rounded-el bg-oat px-4 py-3 text-sm leading-6 text-taupe"><p className="font-bold text-espresso">Expected format</p><code className="mt-1 block font-mono text-xs">email,role<br />asha@example.com,clinician<br />ravi@example.com,researcher</code></div>
+              <div className="mt-3 rounded-el bg-oat px-4 py-3 text-sm leading-6 text-taupe"><p className="font-bold text-espresso">Expected format</p><code className="mt-1 block font-mono text-xs">email,role<br />asha@example.com,clinician<br />ravi@example.com,admin</code></div>
             )}
             {bulkInviteError && <p className="note-danger mt-4"><AlertCircle size={16} className="mt-0.5 shrink-0" />{bulkInviteError}</p>}
             <div className="mt-5 flex justify-end gap-2"><button type="button" onClick={() => { setBulkInviteOpen(false); setBulkInviteError(""); setBulkInviteFile(null); setBulkInvitePreview(null) }} className="btn-secondary">Cancel</button><button type="submit" disabled={actionBusy === "bulk" || !bulkInvitePreview} className="btn-primary disabled:opacity-60">{actionBusy === "bulk" ? "Sending..." : "Send invitations"}</button></div>
@@ -1393,6 +1465,9 @@ export default function SysaPage() {
                 {detailTarget.passwordChangeRecommended && (
                   <span className="stamp stamp-danger">Password prompt pending</span>
                 )}
+                {detailTarget.canLabel === false && (
+                  <span className="stamp stamp-danger">Cannot label cases</span>
+                )}
               </div>
             </div>
 
@@ -1436,6 +1511,7 @@ export default function SysaPage() {
                   <dl className="mt-3 space-y-3">
                     {[
                       { label: "Status", value: detailTarget.active ? "Active" : "Inactive" },
+                      { label: "Case labeling", value: detailTarget.canLabel === false ? "Restricted" : "Allowed" },
                       { label: "Password prompt", value: detailTarget.passwordChangeRecommended ? "Pending" : "Not active" },
                       { label: "Prompt skipped", value: formatDateTime(detailTarget.passwordChangeSkippedAt) },
                     ].map((item) => (
@@ -1463,6 +1539,20 @@ export default function SysaPage() {
               >
                 {detailTarget.active ? <UserRoundX size={15} /> : <UserRoundCheck size={15} />}
                 {detailTarget.active ? "Disable account" : "Reactivate account"}
+              </button>
+              <button
+                type="button"
+                title="Toggle whether this account can save clinical labels"
+                onClick={() => updateUser(detailTarget._id, { canLabel: detailTarget.canLabel === false })}
+                disabled={actionBusy === detailTarget._id}
+                className={`inline-flex h-10 items-center justify-center gap-2 rounded-el border px-4 text-sm font-bold transition disabled:opacity-50 ${
+                  detailTarget.canLabel === false
+                    ? "border-sage/30 bg-card text-sage hover:bg-sage-wash"
+                    : "border-crimson/30 bg-card text-crimson hover:bg-crimson-wash"
+                }`}
+              >
+                <ShieldOff size={15} />
+                {detailTarget.canLabel === false ? "Allow case labeling" : "Restrict from case labeling"}
               </button>
               <button type="button" onClick={() => setResetTarget(detailTarget)} className="btn-secondary h-10">
                 Reset password
@@ -1703,6 +1793,67 @@ export default function SysaPage() {
                   className="inline-flex h-11 items-center justify-center rounded-el bg-crimson px-5 text-sm font-bold text-[#FFF8F2] transition hover:bg-[#8f3232] disabled:opacity-50 sm:min-w-32"
                 >
                   {actionBusy === chatDeleteTarget._id ? "Deleting..." : "Delete saved chat"}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {chatsBulkDeleteOpen && (
+        <div
+          className="fixed inset-0 z-30 grid place-items-center bg-espresso/40 px-5 backdrop-blur-sm"
+          onClick={() => setChatsBulkDeleteOpen(false)}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="bulk-delete-chats-title"
+            aria-describedby="bulk-delete-chats-description"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-md overflow-hidden rounded-card bg-card shadow-lift"
+          >
+            <div className="border-b border-crimson/15 bg-crimson-wash px-6 py-5">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-el bg-card text-crimson">
+                    <AlertTriangle size={19} />
+                  </span>
+                  <div>
+                    <h2 id="bulk-delete-chats-title" className="text-lg font-extrabold text-crimson">
+                      Delete {selectedChatIds.length} selected {selectedChatIds.length === 1 ? "chat" : "chats"}
+                    </h2>
+                    <p className="mt-0.5 text-[11px] font-bold uppercase tracking-wide text-crimson/70">
+                      Permanent action
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setChatsBulkDeleteOpen(false)}
+                  className="grid h-9 w-9 place-items-center rounded-el text-crimson transition hover:bg-card/60"
+                  aria-label="Close dialog"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+            </div>
+            <div className="px-6 py-5">
+              <p id="bulk-delete-chats-description" className="text-sm leading-6 text-taupe">
+                This will permanently remove the selected saved chats — both questionnaire and conversational
+                sessions — and any related share access. This action cannot be undone.
+              </p>
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" onClick={() => setChatsBulkDeleteOpen(false)} className="btn-secondary sm:min-w-28">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={deleteSelectedChats}
+                  disabled={actionBusy === "bulk-delete-chats"}
+                  className="inline-flex h-11 items-center justify-center rounded-el bg-crimson px-5 text-sm font-bold text-[#FFF8F2] transition hover:bg-[#8f3232] disabled:opacity-50 sm:min-w-32"
+                >
+                  {actionBusy === "bulk-delete-chats" ? "Deleting..." : `Delete ${selectedChatIds.length} ${selectedChatIds.length === 1 ? "chat" : "chats"}`}
                 </button>
               </div>
             </div>

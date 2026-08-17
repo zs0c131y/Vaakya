@@ -13,7 +13,7 @@ type AccountSettingsFormProps = {
   name: string
   email: string
   phone?: string
-  role: "clinician" | "researcher" | "admin"
+  role: "clinician" | "admin"
   avatarColor?: string
   lastLoginAt?: string
   passwordChangedAt?: string
@@ -25,7 +25,7 @@ function formatDate(value?: string) {
 }
 
 function roleLabel(role: AccountSettingsFormProps["role"]) {
-  return role === "admin" ? "Administrator" : role === "researcher" ? "Researcher" : "Clinician"
+  return role === "admin" ? "Administrator" : "Clinician"
 }
 
 function initials(name: string) {

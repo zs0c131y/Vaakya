@@ -23,7 +23,7 @@ Use the system only under an approved pilot protocol with participating clinicia
 
 ## Safety boundaries
 
-Urgent medical or safety concerns require the clinician's established escalation process, not the application alone. Never represent the application score or generated language as a clinical diagnosis. Do not use de-identified researcher views to re-identify a caregiver or child.
+Urgent medical or safety concerns require the clinician's established escalation process, not the application alone. Never represent the application score or generated language as a clinical diagnosis. Do not use the de-identified research view or classifier-export data to re-identify a caregiver or child.
 
 ## Pilot release gates
 

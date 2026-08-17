@@ -7,7 +7,7 @@ import { validatePassword } from "@/lib/password"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-const roles: UserRole[] = ["clinician", "researcher", "admin"]
+const roles: UserRole[] = ["clinician", "admin"]
 
 function serializeUser(user: WithId<ClinicianUser> | null) {
   if (!user) return null
@@ -47,6 +47,7 @@ export async function PATCH(req: Request, context: RouteContext) {
       update.phone = phone
     }
     if (typeof body.active === "boolean") update.active = body.active
+    if (typeof body.canLabel === "boolean") update.canLabel = body.canLabel
     if (roles.includes(body.role)) update.role = body.role
 
     const hasPassword = typeof body.password === "string" && body.password.length > 0

@@ -5,7 +5,7 @@ import { appOrigin } from "@/lib/url"
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-const roles: UserRole[] = ["clinician", "researcher", "admin"]
+const roles: UserRole[] = ["clinician", "admin"]
 
 export async function GET() {
   if (!(await isSysaAuthenticated())) return Response.json({ error: "Unauthorized." }, { status: 401 })

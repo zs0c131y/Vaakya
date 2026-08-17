@@ -2,7 +2,7 @@
 
 Vaakya is a clinician-supervised pilot application that helps caregivers record developmental observations and helps authorised clinicians organise those observations for review. It is not a diagnostic service, an emergency service, or a validated clinical decision system.
 
-The shipped application is a Next.js web service. It offers a consent-led caregiver conversation, optional voice transcription, structured observation extraction, a deterministic review-support score, a shared clinician review queue, de-identified researcher views, clinician labels, audit events, and time-limited sharing.
+The shipped application is a Next.js web service. It offers a consent-led caregiver conversation, optional voice transcription, structured observation extraction, a deterministic review-support score, a shared clinician review queue, clinician labels, audit events, and time-limited sharing.
 
 ## Documentation
 

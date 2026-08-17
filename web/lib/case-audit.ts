@@ -11,14 +11,14 @@ export type CaseAuditEvent = {
     type: "caregiver" | "reviewer"
     id?: string
     name: string
-    role: "clinician" | "researcher" | "admin" | "caregiver"
+    role: "clinician" | "admin" | "caregiver"
   }
   reason: string
   metadata?: Record<string, string | number | boolean>
   createdAt: Date
 }
 
-export function reviewerAuditActor(user: { _id: { toString(): string }; name: string; role: "clinician" | "researcher" | "admin" }) {
+export function reviewerAuditActor(user: { _id: { toString(): string }; name: string; role: "clinician" | "admin" }) {
   return { type: "reviewer" as const, id: user._id.toString(), name: user.name, role: user.role }
 }
 

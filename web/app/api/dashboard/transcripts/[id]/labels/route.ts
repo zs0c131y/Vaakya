@@ -20,8 +20,8 @@ type ChatTranscriptDocument = {
 
 export async function PATCH(req: Request, context: RouteContext) {
   const { user } = await requireCurrentUser()
-  if (user.role === "researcher") {
-    return Response.json({ error: "Clinical labels can only be saved by clinician reviewers." }, { status: 403 })
+  if (user.canLabel === false) {
+    return Response.json({ error: "This account cannot save clinical labels." }, { status: 403 })
   }
 
   try {

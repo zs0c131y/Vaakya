@@ -97,32 +97,27 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   const { id: rawId } = await params
   const id = decodeURIComponent(rawId)
   const db = await getVaakyaDb()
-  const isResearcher = user.role === "researcher"
   const transcript = await db.collection<TranscriptDoc>("chat_transcripts").findOne(
     { _id: id, deletedAt: { $exists: false } },
-    isResearcher
-      ? { projection: { _id: 1, researchView: 1, sessionType: 1, updatedAt: 1, createdAt: 1, "clinicianLabels.labeledAt": 1 } }
-      : undefined,
   )
 
   if (!transcript) notFound()
 
-  const canLabel = user.role === "clinician" || user.role === "admin"
+  const canLabel = (user.role === "clinician" || user.role === "admin") && user.canLabel !== false
   try {
     await recordCaseAudit(db, {
       caseId: transcript._id,
       action: "viewed",
       actor: reviewerAuditActor(user),
       reason: "Opened the case review record.",
-      metadata: { deidentifiedView: isResearcher },
+      metadata: { deidentifiedView: false },
     })
   } catch (error) {
     logServerError("case_audit_view_record_failed", error)
   }
   const auditEvents = canLabel ? await getCaseAuditEvents(db, transcript._id) : []
 
-  const researchView = isResearcher ? transcript.researchView : null
-  const messages = isResearcher ? researchView?.messages || [] : transcript.messages || []
+  const messages = transcript.messages || []
   const latestScreening = [...messages].reverse().find((message) => message.screening)?.screening || null
   const score = latestScreening?.score || null
   const extraction = latestScreening?.extraction || null
@@ -130,7 +125,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
     ? Object.entries(extraction.red_flags).filter(([, value]) => value)
     : []
   const downloadableTranscript = {
-    title: isResearcher ? researchView?.title : transcript.title,
+    title: transcript.title,
     createdAt: transcript.createdAt?.getTime(),
     messages: messages.map((message) => ({
       role: message.role,
@@ -140,9 +135,9 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
   }
   const caregiverTurns = messages.filter((message) => message.role === "user").length
   const reviewed = Boolean(transcript.clinicianLabels?.labeledAt)
-  const visibleTitle = isResearcher ? researchView?.title || "Research record" : transcript.title || "Untitled screening"
+  const visibleTitle = transcript.title || "Untitled screening"
   const visibleMessages = messages
-  const isaa = isResearcher ? researchView?.isaa : transcript.isaa
+  const isaa = transcript.isaa
   const questionnaireSeverity = resolveIsaaSeverityLevel(isaa?.outcome)
   const questionnaireGuidance = questionnaireSeverity ? ISAA_SEVERITY_GUIDANCE[questionnaireSeverity] : null
   const questionnaireItems = ISAA_QUESTIONS.filter((question) => isaa?.answers?.[question.id] !== undefined).map((question) => ({
@@ -164,7 +159,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
             </Link>
             <DownloadTranscriptButton
               transcriptId={transcript._id}
-              deidentified={isResearcher}
+              deidentified={false}
               transcript={{
                 ...downloadableTranscript,
                 title: visibleTitle,
@@ -186,9 +181,7 @@ export default async function TranscriptDetailPage({ params }: { params: Promise
                   {visibleTitle}
                 </h1>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-taupe">
-                  {isResearcher
-                    ? "Review this privacy-protected screening record and its review status."
-                    : transcript.sessionType === "isaa_questionnaire" ? "Review the caregiver’s questionnaire responses, outcome, and clinician label in one place." : "Review the caregiver narrative, triage signals, and clinician label in one place."}
+                  {transcript.sessionType === "isaa_questionnaire" ? "Review the caregiver’s questionnaire responses, outcome, and clinician label in one place." : "Review the caregiver narrative, triage signals, and clinician label in one place."}
                 </p>
               </div>
               <div className="grid gap-2 sm:grid-cols-3 xl:w-[520px] 2xl:w-[560px]">

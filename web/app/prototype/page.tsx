@@ -40,6 +40,7 @@ import {
 } from "@/lib/isaa"
 
 const KEY = "vaakya-isaa-prototype-v2"
+const CONSENT_KEY = "vaakya-isaa-consent-v1"
 
 type Saved = {
   id: string
@@ -378,7 +379,12 @@ export default function PrototypePage() {
       localStorage.removeItem(KEY)
       const stored = sessionStorage.getItem(KEY)
       const savedSession = stored ? (JSON.parse(stored) as Saved) : null
+      // Consent itself (unlike the draft answers) carries no personal detail,
+      // so it is remembered in localStorage and does not need to be asked
+      // again on a new tab or a restarted questionnaire.
+      const previouslyConsented = localStorage.getItem(CONSENT_KEY) === "accepted"
       const next = savedSession?.id ? savedSession : empty()
+      if (previouslyConsented && !next.consented) next.consented = true
       setSession(next)
       setConsent(!next.consented)
     } catch {
@@ -468,6 +474,12 @@ export default function PrototypePage() {
       setError("Consent could not be recorded. Please try again.")
       setSaving(false)
       return
+    }
+
+    try {
+      localStorage.setItem(CONSENT_KEY, "accepted")
+    } catch {
+      // Storage can be unavailable (private browsing); consent still applies for this tab.
     }
 
     const next = { ...session, consented: true }
@@ -825,7 +837,7 @@ export default function PrototypePage() {
                     <div className="mt-7 border-t border-line-faint pt-7">
                       <h3 className="font-sans text-base font-extrabold text-espresso">What stood out in your answers</h3>
                       <p className="mt-2 text-sm leading-6 text-taupe">
-                        These are the questions where you answered Frequently, Mostly, or Almost always. Use them as conversation starters, not conclusions about your child.
+                        These are the patterns behind your result, based on the items you answered Frequently, Mostly, or Almost always. Use them as conversation starters, not conclusions about your child.
                       </p>
 
                       {outcome.evidence.length ? (
@@ -838,9 +850,9 @@ export default function PrototypePage() {
                                   const questionItem = ISAA_QUESTIONS.find((candidate) => candidate.prompt === item)
                                   const answerLabel = questionItem ? isaaAnswerLabel(session.answers[questionItem.id]) : "Reported often"
                                   return (
-                                    <li key={item} className="flex flex-col items-start gap-1.5 sm:flex-row sm:gap-2.5">
+                                    <li key={item} className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2.5">
                                       <span className="stamp shrink-0">{answerLabel}</span>
-                                      <span>{item}</span>
+                                      <span>{questionItem?.reason ?? item}</span>
                                     </li>
                                   )
                                 })}
