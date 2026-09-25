@@ -1,7 +1,8 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ArrowRight, ClipboardCheck, LockKeyhole, MessageSquareText, Radar, ShieldAlert, Workflow } from "lucide-react"
+import { ClipboardCheck, LockKeyhole, MessageSquareText, Radar, ShieldAlert, Workflow } from "lucide-react"
+import ScreeningMenu from "@/components/ScreeningMenu"
 
 const principles = [
   {
@@ -57,13 +58,9 @@ export default function Differentiators() {
                 Vaakya should feel modern, but never overconfident. It helps you understand what has been shared,
                 what remains unclear, and when a clinician’s guidance is important.
               </p>
-              <a
-                href="/explore"
-                className="mt-8 inline-flex h-12 items-center gap-2 rounded-el bg-peach px-6 text-sm font-bold text-espresso transition hover:bg-peach-light"
-              >
-                Begin screening
-                <ArrowRight size={15} />
-              </a>
+              <div className="mt-8">
+                <ScreeningMenu className="inline-flex h-12 items-center gap-2 rounded-el bg-peach px-6 text-sm font-bold text-espresso transition hover:bg-peach-light" />
+              </div>
             </motion.div>
 
             <div className="grid gap-px bg-[rgba(255,248,242,0.08)] sm:grid-cols-2">

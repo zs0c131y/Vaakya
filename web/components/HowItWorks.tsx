@@ -1,7 +1,8 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ArrowRight, ClipboardList, Mic, NotebookPen } from "lucide-react"
+import { ClipboardList, Mic, NotebookPen } from "lucide-react"
+import ScreeningMenu from "@/components/ScreeningMenu"
 
 const steps = [
   {
@@ -79,9 +80,7 @@ export default function HowItWorks() {
             <p className="text-sm font-extrabold text-espresso">Start with one observation. You can add context as you go.</p>
             <p className="mt-1 text-xs leading-5 text-taupe-dark">No preparation is required, and the session remains screening support—not a diagnosis.</p>
           </div>
-          <a href="/explore" className="inline-flex shrink-0 items-center gap-2 text-sm font-extrabold text-terra-deep hover:underline">
-            Begin screening <ArrowRight size={15} />
-          </a>
+          <ScreeningMenu className="inline-flex shrink-0 items-center gap-2 text-sm font-extrabold text-terra-deep hover:underline" align="right" />
         </motion.div>
       </div>
     </section>

@@ -1,7 +1,8 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ArrowRight, Building2, GraduationCap, Mail, ShieldCheck, Stethoscope } from "lucide-react"
+import { Building2, GraduationCap, Mail, ShieldCheck, Stethoscope } from "lucide-react"
+import ScreeningMenu from "@/components/ScreeningMenu"
 
 const partners = [
   { icon: Stethoscope, title: "Developmental clinics", text: "Evaluate intake quality and handoff usefulness." },
@@ -68,10 +69,7 @@ export default function Partnership() {
               Contact our team
               <Mail size={15} />
             </a>
-            <a href="/explore" className="btn-secondary">
-              Begin screening
-              <ArrowRight size={15} />
-            </a>
+            <ScreeningMenu className="btn-secondary" />
           </div>
         </motion.div>
       </div>

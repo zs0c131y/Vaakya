@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowUpRight, ChevronRight, Menu, X } from "lucide-react"
+import { ChevronRight, Menu, X } from "lucide-react"
 import BrandMark from "@/components/BrandMark"
+import ScreeningMenu from "@/components/ScreeningMenu"
 
 const links = [
   { label: "Why Vaakya", href: "#problem" },
@@ -108,10 +109,7 @@ export default function Navbar({
           >
             {isAuthenticated ? "Open workspace" : "Reviewer sign in"}
           </Link>
-          <Link href="/explore" className="btn-primary h-10 px-4">
-            Begin screening
-            <ArrowUpRight size={15} />
-          </Link>
+          <ScreeningMenu className="btn-primary h-10 px-4" align="right" />
         </div>
 
         <button
@@ -165,10 +163,7 @@ export default function Navbar({
               </nav>
 
               <div className="grid gap-2 border-t border-line-faint bg-oat p-3 sm:grid-cols-2">
-                <Link href="/explore" onClick={closeMenu} className="btn-primary w-full">
-                  Begin screening
-                  <ArrowUpRight size={15} />
-                </Link>
+                <ScreeningMenu className="btn-primary w-full" inline onSelect={closeMenu} />
                 <Link href={isAuthenticated ? dashboardHref : "/login"} onClick={closeMenu} className="btn-secondary w-full">
                   {isAuthenticated ? "Open workspace" : "Reviewer sign in"}
                 </Link>
