@@ -291,7 +291,7 @@ export function formatTranscriptHtml(chat: TranscriptChat, options: TranscriptOp
     <section class="hero">
       <p class="eyebrow">Session record</p>
       <h1>${escapeHtml(title)}</h1>
-      <p class="lede">Vaakya organizes caregiver observations for screening support. This transcript is not a diagnosis or clinical evaluation.</p>
+      <p class="lede">Vaakya organizes caregiver observations. It is a research preview, so any assessment in this transcript may be inaccurate and should be confirmed by a clinician.</p>
       <div class="meta-grid">
         <div class="meta"><span>Created</span><strong>${escapeHtml(created)}</strong></div>
         <div class="meta"><span>Status</span><strong>${escapeHtml(status)}</strong></div>
@@ -316,7 +316,7 @@ export function formatTranscriptHtml(chat: TranscriptChat, options: TranscriptOp
             ? `<p>${escapeHtml(summaryReason)}</p>`
             : "<p>No structured score has been generated for this session.</p>"
         }
-        ${questionnaireSeverity ? `<p>${escapeHtml(ISAA_SEVERITY_DESCRIPTIONS[questionnaireSeverity])} This is a questionnaire concern level, not a diagnosis or a clinician-assigned autism severity rating.</p>` : ""}
+        ${questionnaireSeverity ? `<p>${escapeHtml(ISAA_SEVERITY_DESCRIPTIONS[questionnaireSeverity])} This is a questionnaire concern level, not a clinician-assigned severity rating. Vaakya is a research preview, so it may be inaccurate.</p>` : ""}
         ${questionnaireGuidance ? `
           <div class="guidance-grid">
             <div class="guidance-card"><strong>What can help at home</strong><p>${escapeHtml(questionnaireGuidance.homeSupport)}</p></div>

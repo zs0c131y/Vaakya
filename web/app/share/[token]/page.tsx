@@ -241,7 +241,7 @@ export default async function SharedChatPage({ params }: SharePageProps) {
             </div>
 
             <div className="border-t border-line-faint bg-oat/80 px-6 py-4 text-center text-xs leading-5 text-taupe sm:px-10">
-              Vaakya supports screening conversations. It does not provide a diagnosis or replace clinical evaluation.
+              Vaakya is a research preview, so its assessments may be inaccurate. A clinician should confirm them.
             </div>
           </section>
         </main>
@@ -310,9 +310,9 @@ export default async function SharedChatPage({ params }: SharePageProps) {
                 <ShieldCheck size={18} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <h2 className="font-sans text-sm font-extrabold text-espresso">Screening, not diagnosis</h2>
+                <h2 className="font-sans text-sm font-extrabold text-espresso">Research preview</h2>
                 <p className="mt-1.5 text-sm leading-6 text-ink-body">
-                  This conversation organizes reported observations. It cannot confirm or rule out a condition and should be considered alongside clinical history and a qualified clinician&apos;s evaluation.
+                  This assessment is based only on what the caregiver reported and may be inaccurate. It should be read alongside clinical history and confirmed by a qualified clinician.
                 </p>
               </div>
             </div>

@@ -60,7 +60,7 @@ DomainEvidence is:
 
 Rules:
 - Extract only what the caregiver actually said or what can be directly inferred from the conversation.
-- Do not diagnose autism.
+- Record evidence only. Do not put a diagnosis or condition name in any field of this output; conclusions are handled elsewhere.
 - Detect the caregiver's language or languages used in the encounter. If the caregiver switches languages, record that naturally in encounter.language, for example "Hindi and English" or "code-switched Kannada and English".
 - Do not treat caregiver multilingual speech, child multilingual exposure, or code-switching as a developmental concern by itself.
 - If age is unknown, keep age_relevance as "unknown" unless the statement is age-independent, such as regression or safety risk.

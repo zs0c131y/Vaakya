@@ -585,7 +585,7 @@ export default function PrototypePage() {
                   Share what you have noticed in everyday life. Your answers help organize concerns for a care professional.
                 </p>
                 <p className="mt-4 inline-flex rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-bold text-white/80">
-                  Screening support, not a diagnosis
+                  Research preview
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold text-white/75">
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5">
@@ -887,7 +887,7 @@ export default function PrototypePage() {
 
         <p className="mx-auto mt-5 flex max-w-2xl items-start justify-center gap-2 text-center text-xs leading-5 text-taupe">
           <ShieldCheck size={15} className="mt-0.5 shrink-0 text-sage" />
-          Your responses support a clinical conversation. They do not confirm or rule out any diagnosis.
+          Vaakya is a research preview, so this assessment may be inaccurate. Please have a clinician confirm it.
         </p>
       </div>
 
@@ -911,7 +911,7 @@ export default function PrototypePage() {
             With your permission, we will securely save the contact details and responses you share so a qualified care professional can review them if needed. Direct contact details are removed before information is used for research.
           </p>
           <div className="mt-5 rounded-el border border-sage/20 bg-sage-wash px-4 py-3 text-sm leading-6 text-ink-body">
-            This questionnaire provides screening guidance, not a diagnosis, and does not replace a clinical evaluation.
+            This questionnaire gives you an assessment. Vaakya is a research preview, so it may be inaccurate, and a clinician should confirm it.
           </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <div className="rounded-el border border-line-faint bg-oat px-4 py-3">

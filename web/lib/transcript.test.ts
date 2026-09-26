@@ -17,7 +17,7 @@ describe("formatTranscript", () => {
 
     expect(html).toContain("Questionnaire severity")
     expect(html).toContain("Urgent")
-    expect(html).toContain("not a diagnosis or a clinician-assigned autism severity rating")
+    expect(html).toContain("not a clinician-assigned severity rating")
     expect(html).toContain("What can help at home")
     expect(html).toContain("When to speak with a professional")
     expect(html).toContain("When to repeat")

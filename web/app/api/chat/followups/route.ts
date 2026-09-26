@@ -30,7 +30,7 @@ Rules:
 - If a detail was already answered, do not suggest asking it again.
 - Keep labels short and specific.
 - Keep messages one sentence.
-- Never diagnose or imply a diagnosis.`
+- Write suggestions as questions or observations the caregiver would send, not as statements about the child's condition.`
 
 function cleanText(value: unknown, max = MAX_CONTENT_CHARS) {
   return String(value || "").replace(/\s+/g, " ").trim().slice(0, max)

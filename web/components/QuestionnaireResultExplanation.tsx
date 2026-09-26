@@ -146,7 +146,7 @@ export default function QuestionnaireResultExplanation({ outcome }: { outcome: I
         <div className="mt-3 rounded-el border border-crimson/20 bg-crimson-wash px-4 py-3">
           <p className="text-xs font-extrabold text-crimson">When the result becomes Urgent</p>
           <p className="mt-1 text-xs leading-5 text-taupe-dark">
-            A frequent report of lost words or speech, self-injury, or another safety concern changes the result to Urgent regardless of the percentage. That flag is about prompt follow-up, not an autism diagnosis.
+            A frequent report of lost words or speech, self-injury, or another safety concern changes the result to Urgent regardless of the percentage. That flag is about prompt follow-up.
           </p>
         </div>
 
@@ -200,7 +200,7 @@ export default function QuestionnaireResultExplanation({ outcome }: { outcome: I
             ))}
         </div>
         <p className="mt-4 text-xs leading-5 text-taupe">
-          Area scores show where patterns appeared more often. They help organize a conversation; they do not diagnose a condition or measure your child&apos;s abilities.
+          Area scores show where patterns appeared more often. They show which areas contributed most to the result. They do not measure your child&apos;s abilities. Vaakya is a research preview, so this assessment may be inaccurate and a clinician should confirm it.
         </p>
       </section>
     </>
