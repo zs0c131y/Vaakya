@@ -6,23 +6,23 @@ import { Clock3, FileQuestion, Languages, Route, ShieldCheck } from "lucide-reac
 const realities = [
   {
     icon: FileQuestion,
-    title: "Concerns arrive as a story",
-    text: "Speech, routines, sleep, play, school, and sensory responses rarely fit neatly into a single form.",
+    title: "It rarely fits in a form",
+    text: "Speech, sleep, play, school, how they react to noise or change. It all gets mixed together when you try to explain it.",
   },
   {
     icon: Clock3,
-    title: "Useful detail fades with time",
-    text: "When access to specialist care is delayed, early observations can remain scattered or undocumented.",
+    title: "Details slip away",
+    text: "Appointments can be weeks or months off, and by then it is hard to remember what you saw and when.",
   },
   {
     icon: Languages,
-    title: "Context is multilingual",
-    text: "Caregivers naturally move between languages and familiar expressions that standard questionnaires may not capture.",
+    title: "You may not think in one language",
+    text: "Most of us switch between languages at home. Questionnaires usually don't.",
   },
   {
     icon: Route,
-    title: "Families need a responsible next step",
-    text: "Guidance should help people prepare for care without creating alarm, certainty, or false reassurance.",
+    title: "You need to know what to do next",
+    text: "Something calm and honest, that neither scares you nor tells you everything is fine.",
   },
 ]
 
@@ -40,11 +40,11 @@ export default function Problem() {
           >
             <p className="eyebrow">Why Vaakya exists</p>
             <h2 className="section-title max-w-xl">
-              Important context is often lost <em>before</em> the appointment.
+              A lot gets forgotten <em>before</em> the appointment.
             </h2>
             <p className="section-lead">
-              Vaakya improves the quality of the first handoff: fewer rigid forms, more careful listening, and a
-              clear boundary between screening support and diagnosis.
+              Vaakya lets you talk it through instead of ticking boxes, so the clinician hears the full picture
+              from the first visit.
             </p>
 
             <div className="mt-8 flex max-w-lg items-start gap-3 rounded-[18px] border border-sage/15 bg-sage-wash px-4 py-4">
@@ -52,9 +52,9 @@ export default function Problem() {
                 <ShieldCheck size={16} />
               </span>
               <div>
-                <p className="text-xs font-extrabold text-espresso">A deliberate clinical boundary</p>
+                <p className="text-xs font-extrabold text-espresso">What happens next</p>
                 <p className="mt-1 text-xs leading-5 text-taupe-dark">
-                  The service organizes observations and supports preparation. Qualified professionals remain responsible for evaluation.
+                  Vaakya tells you what it sees in what you shared. A clinician then confirms it and plans next steps.
                 </p>
               </div>
             </div>

@@ -5,9 +5,9 @@ import { Building2, GraduationCap, Mail, ShieldCheck, Stethoscope } from "lucide
 import ScreeningMenu from "@/components/ScreeningMenu"
 
 const partners = [
-  { icon: Stethoscope, title: "Developmental clinics", text: "Evaluate intake quality and handoff usefulness." },
-  { icon: GraduationCap, title: "Research labs", text: "Design labeling protocols, validation sets, and bias tests." },
-  { icon: Building2, title: "Public health teams", text: "Explore scalable early-screening workflows." },
+  { icon: Stethoscope, title: "Developmental clinics", text: "Tell us if the summaries actually help at intake." },
+  { icon: GraduationCap, title: "Research labs", text: "Help us check the labelling, test the results and look for bias." },
+  { icon: Building2, title: "Public health teams", text: "Try early screening across a wider community." },
 ]
 
 export default function Partnership() {
@@ -23,11 +23,11 @@ export default function Partnership() {
         >
           <p className="eyebrow eyebrow-bare justify-center">Pilot partners</p>
           <h2 className="section-title">
-            Help build screening support on <em>responsible evidence.</em>
+            Help us build this <em>on solid evidence.</em>
           </h2>
           <p className="section-lead mx-auto">
-            We work with clinical and research partners to review screening workflows, strengthen evidence
-            quality, and keep caregiver data governed responsibly.
+            We&apos;re working with clinicians and researchers to test how Vaakya performs, and to make sure
+            families&apos; information is handled properly.
           </p>
         </motion.div>
 
@@ -60,16 +60,16 @@ export default function Partnership() {
           <div className="flex items-start gap-3">
             <ShieldCheck size={19} className="mt-1 shrink-0 text-terra" />
             <p className="max-w-xl text-[15px] leading-7 text-ink-body">
-              Every partnership begins with clear consent, privacy, retention, secure access, and clinician
-              review responsibilities.
+              Every partnership starts by agreeing on consent, privacy, how long data is kept, who can see it,
+              and who reviews it.
             </p>
           </div>
           <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
             <a href="mailto:hello@vaakya.ai" className="btn-primary">
-              Contact our team
+              Get in touch
               <Mail size={15} />
             </a>
-            <ScreeningMenu className="btn-secondary" />
+            <ScreeningMenu className="btn-secondary" align="right" />
           </div>
         </motion.div>
       </div>

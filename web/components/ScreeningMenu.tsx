@@ -5,8 +5,8 @@ import Link from "next/link"
 import { ChevronDown, ClipboardList, MessageCircle } from "lucide-react"
 
 const options = [
-  { label: "Chat", description: "Describe what you’ve noticed in conversation.", href: "/explore", icon: MessageCircle },
-  { label: "Questionnaire", description: "Answer a guided set of questions.", href: "/prototype", icon: ClipboardList },
+  { label: "Chat", description: "Talk it through, one message at a time.", href: "/explore", icon: MessageCircle },
+  { label: "Questionnaire", description: "Answer a set of questions step by step.", href: "/prototype", icon: ClipboardList },
 ]
 
 type ScreeningMenuProps = {
@@ -74,7 +74,7 @@ export default function ScreeningMenu({
           className={`${
             inline
               ? "mt-2"
-              : `absolute top-full z-50 mt-2 w-72 ${align === "right" ? "right-0" : "left-0"}`
+              : `absolute top-full z-50 mt-2 w-72 max-w-[calc(100vw-2rem)] ${align === "right" ? "right-0" : "left-0"}`
           } grid gap-1 rounded-2xl border border-line bg-white p-2 text-left shadow-lift`}
         >
           {options.map(({ label: optionLabel, description, href, icon: Icon }) => (

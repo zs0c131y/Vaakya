@@ -77,7 +77,7 @@ const WELCOME_MESSAGE: Message = {
   role: "ai",
   type: "text",
   status: "done",
-  content: "Tell me what you have noticed. I will help organize it into clear observations, not a diagnosis.",
+  content: "Tell me what you've noticed, in your own words. I'll help you make sense of it.",
 }
 
 const recommendationText: Record<ScreeningAnalysis["score"]["recommendation"], string> = {
@@ -669,7 +669,7 @@ export default function ExplorePage() {
         body: JSON.stringify({ message: text, history }),
       })
       if (!res.ok) {
-        throw await responseError(res, "The assistant could not be reached. Please check your connection and try again.")
+        throw await responseError(res, "Couldn't reach Vaakya. Check your connection and try again.")
       }
 
       const full = await readStream(res, (chunk) => appendAiChunk(chatId, aiMsgId, chunk))
@@ -696,7 +696,7 @@ export default function ExplorePage() {
         generateTitle(completedChat)
       }
     } catch (err) {
-      failAiMessage(chatId, aiMsgId, errorMessage(err, "The assistant is temporarily unavailable. Please try again."))
+      failAiMessage(chatId, aiMsgId, errorMessage(err, "Vaakya is unavailable right now. Please try again in a moment."))
     } finally {
       setIsLoading(false)
       inputRef.current?.focus()
@@ -758,7 +758,7 @@ export default function ExplorePage() {
         })
       }
     } catch (err) {
-      failAiMessage(activeChat.id, messageId, errorMessage(err, "The assistant could not complete the response. Please try again."))
+      failAiMessage(activeChat.id, messageId, errorMessage(err, "Something went wrong with that reply. Please try again."))
     } finally {
       setIsLoading(false)
       inputRef.current?.focus()
@@ -798,7 +798,7 @@ export default function ExplorePage() {
     localStorage.removeItem(FOLLOW_UP_ACTION_KEY)
     setFollowUpAction(null)
     setPendingFollowUp("")
-    setShareMessage("Suggestion preference reset. You can choose again next time.")
+    setShareMessage("Done. We'll ask again next time.")
   }
 
   const handleFollowUpClick = (question: string) => {
@@ -832,7 +832,7 @@ export default function ExplorePage() {
         const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" })
         if (audioBlob.size > 12 * 1024 * 1024) {
           stream.getTracks().forEach((track) => track.stop())
-          setShareMessage("This recording is too large to process. Please make a shorter recording or type your message.")
+          setShareMessage("That recording is too long. Try a shorter one, or type it instead.")
           return
         }
         const chatId = chat.id
@@ -863,7 +863,7 @@ export default function ExplorePage() {
           const txData = await txRes.json()
 
           if (!txRes.ok || !txData.text) {
-            const errMsg = txData.error || "Could not transcribe audio. Please type your message."
+            const errMsg = txData.error || "We couldn't make out that recording. Please try again or type it instead."
             updateChat(chatId, (current) => ({
               ...current,
               messages: current.messages
@@ -935,7 +935,7 @@ export default function ExplorePage() {
       if (timerRef.current) clearInterval(timerRef.current)
       timerRef.current = setInterval(() => setRecordingDuration((value) => value + 1), 1000)
     } catch {
-      setShareMessage("Microphone access is unavailable. Check your browser permission or type your message instead.")
+      setShareMessage("We can't use your microphone. Check your browser settings, or type instead.")
     }
   }
 
@@ -957,7 +957,7 @@ export default function ExplorePage() {
       setShowConsent(false)
       setTimeout(() => inputRef.current?.focus(), 50)
     } catch {
-      setConsentError("We could not save your consent. Please try again.")
+      setConsentError("We couldn't save your choice. Please try again.")
     } finally {
       setConsentSaving(false)
     }
@@ -1016,7 +1016,7 @@ export default function ExplorePage() {
       return next
     })
     setChatToDelete(null)
-    setShareMessage("Screening session deleted.")
+    setShareMessage("Conversation deleted.")
     setChats((prev) => {
       const next = prev.filter((chat) => chat.id !== chatId)
       if (next.length === 0) {
@@ -1049,7 +1049,7 @@ export default function ExplorePage() {
       await navigator.clipboard.writeText(url)
       setShareMessage("Share link copied.")
     } catch {
-      setShareMessage("The share link is ready, but it could not be copied. Try again from a secure browser window.")
+      setShareMessage("Your link is ready, but we couldn't copy it. Please copy it manually.")
     }
   }
 
@@ -1070,7 +1070,7 @@ export default function ExplorePage() {
         body: JSON.stringify({ clientId, chat: activeChat }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok || !data.shareUrl || !data.token) throw new Error(data.error || "Share link could not be created.")
+      if (!res.ok || !data.shareUrl || !data.token) throw new Error(data.error || "We couldn't create the link. Please try again.")
       const share = { token: data.token as string, shareUrl: data.shareUrl as string }
       setShareByChat((prev) => ({ ...prev, [activeChat.id]: share }))
       await copyShareUrl(share.shareUrl)
@@ -1102,7 +1102,7 @@ export default function ExplorePage() {
       })
       setShareMessage("Share link revoked.")
     } catch (error) {
-      setShareMessage(error instanceof Error ? error.message : "Share link could not be revoked.")
+      setShareMessage(error instanceof Error ? error.message : "We couldn't turn off the link. Please try again.")
     } finally {
       setShareBusy(false)
     }
@@ -1174,7 +1174,7 @@ export default function ExplorePage() {
             <div className="flex h-8 items-center gap-2.5 px-1 text-crimson" role="status" aria-live="polite">
               <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-crimson" />
               <span className="text-sm font-extrabold">Listening... <span aria-hidden="true">{formatTime(recordingDuration)}</span></span>
-              <span className="hidden text-xs font-semibold text-taupe sm:inline">tap the button again to finish</span>
+              <span className="hidden text-xs font-semibold text-taupe sm:inline">tap again when you&apos;re done</span>
             </div>
           ) : (
             <textarea
@@ -1183,8 +1183,8 @@ export default function ExplorePage() {
               onChange={(event) => setInputText(event.target.value)}
               onKeyDown={handleKeyDown}
               disabled={!consentAccepted}
-              aria-label="Describe what you have noticed"
-              placeholder={consentAccepted ? "Type what you have noticed…" : "Review the privacy notice to begin"}
+              aria-label="Tell us what you've noticed"
+              placeholder={consentAccepted ? "Type what you've noticed…" : "Read the privacy notice to begin"}
               rows={1}
               className="block max-h-24 min-h-[24px] w-full resize-none bg-transparent px-1 py-0 text-[15px] leading-6 text-espresso outline-none placeholder:text-taupe focus:outline-none focus-visible:outline-none disabled:cursor-not-allowed"
             />
@@ -1203,7 +1203,7 @@ export default function ExplorePage() {
       <p className="mt-2 text-center text-xs font-semibold leading-5 text-taupe">
         {latestScreening
           ? `Latest saved status: ${recommendationText[latestScreening.score.recommendation]} (${latestScreening.score.total_score}/${latestScreening.score.max_score})`
-          : "Screening support, not a diagnosis. Review the data notice before sharing personal information."}
+          : "Read the privacy notice before sharing personal details."}
       </p>
     </div>
   )
@@ -1401,8 +1401,7 @@ export default function ExplorePage() {
                 What have you <em>noticed</em> today?
               </h1>
               <p className="mx-auto mt-3 max-w-md text-center text-sm leading-6 text-taupe">
-                Tap the microphone and speak naturally — or type. Vaakya will help organize it into clear
-                observations, not a diagnosis.
+                Tap the microphone and speak naturally — or type. Vaakya will help you make sense of it.
               </p>
               <div className="mx-auto mt-8 max-w-3xl">{composer}</div>
               <div className="mx-auto mt-10 max-w-3xl">
@@ -1446,7 +1445,7 @@ export default function ExplorePage() {
                       <div className="max-w-[88%] rounded-card rounded-tl-md border border-crimson/25 bg-crimson-wash px-4 py-3 sm:max-w-[78%]">
                         <p className="flex items-start gap-2 text-sm leading-6 text-crimson">
                           <AlertCircle size={15} className="mt-1 shrink-0" />
-                          {message.content || "The response could not be completed."}
+                          {message.content || "This reply didn't finish."}
                         </p>
                         <button type="button" onClick={() => handleRetry(message.id)} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-card px-3.5 py-1.5 text-xs font-bold text-crimson shadow-sm">
                           <RefreshCw size={11} />
@@ -1581,7 +1580,7 @@ export default function ExplorePage() {
                 </button>
               </div>
 
-              <h2 id="follow-up-preference-title" className="mt-4 font-display text-2xl leading-tight text-espresso">Choose how suggestions work</h2>
+              <h2 id="follow-up-preference-title" className="mt-4 font-display text-2xl leading-tight text-espresso">What should happen when you tap a suggestion?</h2>
               <p id="follow-up-preference-description" className="mt-2 text-sm leading-6 text-taupe">
                 Choose whether a suggested question is sent immediately or placed in the message box for review. You can change this preference later in your browser settings.
               </p>
@@ -1614,27 +1613,27 @@ export default function ExplorePage() {
                   <span className="grid h-11 w-11 place-items-center rounded-el bg-peach text-terra-deep sm:h-12 sm:w-12">
                     <LockKeyhole size={20} />
                   </span>
-                  <button type="button" onClick={() => setShowConsent(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-el text-taupe transition hover:bg-oat hover:text-espresso" aria-label="Close notice">
+                  <button type="button" onClick={() => setShowConsent(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-el text-taupe transition hover:bg-oat hover:text-espresso" aria-label="Close">
                     <X size={16} />
                   </button>
                 </div>
 
                 <h2 id="data-notice-title" className="mt-4 font-display text-2xl leading-tight text-espresso sm:text-[1.7rem]">
-                  {consentAccepted ? "Data and privacy notice" : "Review how your information is used"}
+                  {consentAccepted ? "Your privacy" : "Before you begin"}
                 </h2>
                 <p id="data-notice-description" className="mt-2 text-sm leading-6 text-taupe">
-                  Vaakya organizes caregiver observations for screening support. It does not diagnose autism
-                  or replace clinical evaluation.
+                  Vaakya helps you make sense of what you&apos;ve noticed about your child. A clinician should
+                  confirm the result.
                 </p>
               </div>
 
               <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-7">
                 <ul className="space-y-2.5">
                   {[
-                    { icon: FileText, text: "What is recorded: the text you enter, voice transcripts, structured observations, screening guidance, and session timestamps." },
-                    { icon: AudioLines, text: "Why it is used: to respond during this session, create your summary, and support careful improvement and validation of the service." },
-                    { icon: ShieldCheck, text: "Who can access it: only authorized reviewers with an appropriate clinical, research, or administrative responsibility." },
-                    { icon: LockKeyhole, text: "Sharing is off by default. A separate confirmation is required before a share link is created." },
+                    { icon: FileText, text: "What we keep: what you type or say, the summary Vaakya writes from it, and when the conversation took place." },
+                    { icon: AudioLines, text: "Why: to reply to you, write your summary, and help us check and improve Vaakya." },
+                    { icon: ShieldCheck, text: "Who can see it: only reviewers whose work requires it, such as clinicians, researchers and administrators." },
+                    { icon: LockKeyhole, text: "Nothing is shared unless you choose to. We'll ask you again before creating any link." },
                   ].map((item) => (
                     <li key={item.text} className="flex items-start gap-3 rounded-el bg-oat px-4 py-2.5">
                       <item.icon size={16} className="mt-1 shrink-0 text-terra" />
@@ -1644,15 +1643,15 @@ export default function ExplorePage() {
                 </ul>
 
                 <div className="note-warn mt-4">
-                  Do not share emergency concerns here — contact local medical services or a clinician for
-                  urgent safety issues.
+                  If your child might be in danger, don&apos;t use this chat. Call your local emergency number or
+                  contact a clinician right away.
                 </div>
                 {followUpAction && (
                   <div className="mt-4 flex flex-col gap-3 rounded-el border border-line-faint bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-xs font-extrabold text-espresso">Suggestion preference</p>
+                      <p className="text-xs font-extrabold text-espresso">Suggested replies</p>
                       <p className="mt-1 text-xs leading-5 text-taupe">
-                        Suggestions currently {followUpAction === "send" ? "send immediately" : "open in the message box"}.
+                        Tapping a suggestion currently {followUpAction === "send" ? "sends it straight away" : "puts it in the message box for you to edit"}.
                       </p>
                     </div>
                     <button type="button" onClick={resetFollowUpPreference} className="btn-secondary h-10 shrink-0 px-4 text-xs">
@@ -1665,14 +1664,14 @@ export default function ExplorePage() {
               <div className="shrink-0 border-t border-line-faint bg-card px-5 py-4 sm:px-7">
                 {consentAccepted ? (
                   <button type="button" onClick={() => setShowConsent(false)} className="btn-primary h-12 w-full text-base">
-                    Close notice
+                    Close
                     <CheckCircle2 size={17} />
                   </button>
                 ) : (
                   <div className="flex flex-col gap-3">
                     {consentError && <p className="note-danger" role="alert">{consentError}</p>}
                     <button type="button" onClick={acceptConsent} disabled={consentSaving} className="btn-primary h-12 w-full text-base">
-                      {consentSaving ? "Saving your choice…" : "Agree and continue"}
+                      {consentSaving ? "Saving…" : "Agree and continue"}
                       <CheckCircle2 size={17} />
                     </button>
                     <Link href="/" className="btn-secondary w-full">

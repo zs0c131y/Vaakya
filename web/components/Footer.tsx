@@ -4,9 +4,9 @@ import BrandMark from "@/components/BrandMark"
 
 const links = [
   { label: "How it works", href: "#how-it-works" },
-  { label: "Safety & trust", href: "#ethics" },
+  { label: "Privacy", href: "#ethics" },
   { label: "Pilot partners", href: "#partnership" },
-  { label: "Begin screening", href: "/explore" },
+  { label: "Start talking", href: "/explore" },
 ]
 
 export default function Footer() {
@@ -20,17 +20,17 @@ export default function Footer() {
               <span className="font-display text-2xl text-[#F8FAFB]">Vaakya</span>
             </Link>
             <p className="mt-5 max-w-md text-sm leading-6 text-[#A9B5BE]">
-              Voice-first developmental screening support that turns caregiver observations into a clearer,
-              explainable clinician handoff.
+              Talk through your concerns about your child&apos;s development and get a clear summary to bring to a
+              clinician.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               <span className="inline-flex items-center gap-2 rounded-full bg-[rgba(255,248,242,0.08)] px-3.5 py-1.5 text-xs font-bold text-peach">
                 <HeartHandshake size={13} />
-                Consent-led
+                Your consent first
               </span>
               <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3.5 py-1.5 text-xs font-bold text-[#C7D0D7]">
                 <LockKeyhole size={13} />
-                Private, access-controlled records
+                Private records
               </span>
             </div>
           </div>
@@ -58,14 +58,14 @@ export default function Footer() {
               <ArrowUpRight size={13} />
             </a>
             <p className="mt-5 text-sm leading-6 text-[#A9B5BE]">
-              Clinical and research collaborations for responsible screening workflows.
+              Clinicians and researchers who want to work with us are welcome to write.
             </p>
           </div>
         </div>
 
         <div className="flex flex-col gap-2 pt-6 text-xs font-semibold text-[#82919D] sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Vaakya</p>
-          <p>Preliminary screening support — no diagnosis or emergency-care function</p>
+          <p>Not for emergencies.</p>
         </div>
       </div>
     </footer>

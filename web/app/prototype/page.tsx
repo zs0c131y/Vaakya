@@ -65,7 +65,7 @@ const intakeSteps: IntakeStep[] = [
     key: "relationship",
     title: "Are you the child’s parent or caregiver?",
     label: "Your relationship to the child",
-    helper: "This helps the care team understand who shared these observations.",
+    helper: "So the clinician knows who these observations are from.",
     kind: "choice",
     options: [
       { value: "parent", label: "Parent" },
@@ -76,7 +76,7 @@ const intakeSteps: IntakeStep[] = [
     key: "name",
     title: "What is your name?",
     label: "Your full name",
-    helper: "We will use this only if a member of the care team needs to contact you.",
+    helper: "We'll only use this if the care team needs to reach you.",
     kind: "text",
     placeholder: "Enter your full name",
   },
@@ -84,7 +84,7 @@ const intakeSteps: IntakeStep[] = [
     key: "email",
     title: "What is your email address?",
     label: "Email address",
-    helper: "We will use this only if we need to contact you about your child’s care.",
+    helper: "We'll only use this if we need to reach you about your child's care.",
     kind: "text",
     placeholder: "name@example.com",
   },
@@ -108,7 +108,7 @@ const intakeSteps: IntakeStep[] = [
     key: "gender",
     title: "What is your child’s gender?",
     label: "Child’s gender",
-    helper: "Choose the option that feels most appropriate.",
+    helper: "Pick whichever fits best.",
     kind: "choice",
     options: [
       { value: "girl", label: "Girl" },
@@ -121,8 +121,8 @@ const intakeSteps: IntakeStep[] = [
 
 const questionnaireStages = [
   { title: "Basic details", description: "A little context about you and your child" },
-  { title: "Your observations", description: "Questions that adapt to what you share" },
-  { title: "Next-step guidance", description: "A clear summary to discuss with a clinician" },
+  { title: "Your observations", description: "Questions that follow your answers" },
+  { title: "What to do next", description: "A short summary to take to a clinician" },
 ]
 
 const createId = () =>
@@ -928,7 +928,7 @@ export default function PrototypePage() {
           </div>
           <div className="note-warn mt-3 flex items-start gap-2.5">
             <AlertTriangle size={16} className="mt-1 shrink-0 text-terra-deep" />
-            <span>This is not an emergency service. If a child may be in immediate danger, seek emergency care now.</span>
+            <span>Vaakya is not an emergency service. If a child may be in danger, call your local emergency number now.</span>
           </div>
           {error && (
             <p className="note-danger mt-3" role="alert">

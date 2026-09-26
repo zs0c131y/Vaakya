@@ -16,10 +16,10 @@ import {
 import BrandMark from "@/components/BrandMark"
 
 const assurances = [
-  { icon: AudioLines, title: "Speak or type", text: "Use everyday language" },
-  { icon: MessageSquareText, title: "Observation-led", text: "Your context stays central" },
-  { icon: FileCheck2, title: "Explainable notes", text: "See what shaped the summary" },
-  { icon: Stethoscope, title: "Clinician-led", text: "Formal evaluation stays human" },
+  { icon: AudioLines, title: "Speak or type", text: "However it comes out" },
+  { icon: MessageSquareText, title: "Your words first", text: "What you saw is the starting point" },
+  { icon: FileCheck2, title: "Notes you can trace", text: "See what each point came from" },
+  { icon: Stethoscope, title: "A clinician confirms", text: "Take the result to one" },
 ]
 
 function ProductPreview() {
@@ -116,17 +116,17 @@ export default function Hero({
             </p>
 
             <h1 className="mt-7 max-w-2xl text-[2.75rem] leading-[1.03] sm:text-[3.8rem] lg:text-[4.1rem] xl:text-[4.55rem]">
-              Make the first conversation <em>count.</em>
+              Say what you&apos;ve noticed. <em>We&apos;ll help you organise it.</em>
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-7 text-taupe-dark sm:text-lg sm:leading-8">
-              Share developmental concerns in your own words. Vaakya turns everyday observations into a clear,
-              explainable summary you can take to a qualified clinician.
+              Tell us about your child the way you would tell a friend. Vaakya listens, asks a few questions,
+              and tells you what it sees, with a summary to bring to a clinician.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <a href="/explore" className="btn-primary h-[52px] px-7 text-[15px]">
-                Begin a screening conversation
+                Start talking
                 <ArrowRight size={17} />
               </a>
               <a href={isAuthenticated ? dashboardHref : "/login"} className="btn-secondary h-[52px] px-7 text-[15px]">
@@ -136,7 +136,7 @@ export default function Hero({
 
             <div className="mt-7 flex items-start gap-2.5 text-xs font-semibold leading-5 text-taupe">
               <ShieldCheck size={16} className="mt-0.5 shrink-0 text-sage" />
-              <p>Preliminary screening support only. Vaakya does not diagnose or replace professional evaluation.</p>
+              <p>Bring the result to a clinician to confirm it and plan next steps.</p>
             </div>
           </motion.div>
 

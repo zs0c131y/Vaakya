@@ -6,33 +6,33 @@ import { Eye, HeartHandshake, KeyRound, Lock, Scale, UserCheck } from "lucide-re
 const safeguards = [
   {
     icon: UserCheck,
-    title: "Your permission comes first",
-    text: "You choose whether your screening information may be kept to help improve Vaakya.",
+    title: "You decide",
+    text: "Whether we can keep your conversation to improve Vaakya is up to you.",
   },
   {
     icon: Eye,
-    title: "Clear about how information is used",
-    text: "We explain how consented information may help us improve screening support.",
+    title: "No surprises",
+    text: "If you agree, we tell you how your information may be used.",
   },
   {
     icon: Lock,
-    title: "Your information is protected",
-    text: "We handle screening information with care and protect who can see it.",
+    title: "Kept private",
+    text: "We limit who can see what you share.",
   },
   {
     icon: KeyRound,
-    title: "Only the right people can help",
-    text: "Access is limited according to each person’s role and responsibility.",
+    title: "Only the people who need it",
+    text: "Access depends on someone's role in your care.",
   },
   {
     icon: Eye,
-    title: "Clear, reviewable information",
-    text: "Care teams can understand the observations behind a screening recommendation.",
+    title: "Nothing hidden",
+    text: "A clinician can see exactly what you said that led to each point in the summary.",
   },
   {
     icon: Scale,
-    title: "Fairness matters",
-    text: "We review how the service works for families with different languages, ages, and backgrounds.",
+    title: "Works for everyone",
+    text: "We check how well Vaakya works for families of different languages, ages and backgrounds.",
   },
 ]
 
@@ -54,16 +54,15 @@ export default function Ethics() {
             </span>
             <div>
               <p className="font-display text-xl font-semibold text-espresso sm:text-2xl">
-                Vaakya is a screening assistant, not a diagnostic tool.
+                Vaakya gives you an answer. A clinician confirms it.
               </p>
               <p className="mt-1.5 max-w-2xl text-[15px] leading-7 text-taupe-dark">
-                We protect your data and help you prepare for a medical professional. Formal evaluation always
-                belongs to qualified clinicians.
+                Take the result to a qualified clinician for a full assessment. What you share stays private.
               </p>
             </div>
           </div>
           <a href="/explore" className="btn-secondary shrink-0 bg-card">
-            Read the consent notice
+            How we use your information
           </a>
         </div>
       </motion.div>
@@ -76,13 +75,12 @@ export default function Ethics() {
           transition={{ duration: 0.45 }}
           className="mb-10 max-w-2xl"
         >
-          <p className="eyebrow">Consent & governance</p>
+          <p className="eyebrow">Your privacy</p>
           <h2 className="section-title">
-            Privacy needs to be <em>visible</em> before the first message.
+            You should know what happens to your words <em>before you say them.</em>
           </h2>
           <p className="section-lead">
-            The experience states what is collected, why it is collected, and how consent, retention, secure
-            access, and human review shape responsible use.
+            Before you start, we explain what we collect, why, how long we keep it, and who can see it.
           </p>
         </motion.div>
 

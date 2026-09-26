@@ -7,33 +7,33 @@ import ScreeningMenu from "@/components/ScreeningMenu"
 const principles = [
   {
     icon: MessageSquareText,
-    title: "Natural intake first",
-    copy: "The caregiver does not need to know clinical terminology before starting.",
+    title: "Talk normally",
+    copy: "You don't need to know any clinical terms to begin.",
   },
   {
     icon: Workflow,
-    title: "Guided with care",
-    copy: "Vaakya asks gentle follow-up questions to better understand what you are seeing day to day.",
+    title: "Gentle questions",
+    copy: "Vaakya asks about what daily life looks like, so the picture is clearer.",
   },
   {
     icon: ShieldAlert,
-    title: "Bounded guidance",
-    copy: "Responses avoid diagnosis and focus on what to observe, document, and discuss with a clinician.",
+    title: "Straight answers",
+    copy: "It tells you what the patterns point to, and what to watch for and ask about.",
   },
   {
     icon: Radar,
-    title: "Red-flag sensitive",
-    copy: "Regression, safety risk, and major impairment are surfaced as prompt clinical attention signals.",
+    title: "Serious signs get flagged",
+    copy: "Loss of skills, safety worries or major difficulties are pointed out so you can seek help sooner.",
   },
   {
     icon: ClipboardCheck,
-    title: "Improving with care",
-    copy: "With permission, reviewed information can help us make screening support more useful for families.",
+    title: "Gets better over time",
+    copy: "If you agree, what you share can be reviewed to make Vaakya more useful for other families.",
   },
   {
     icon: LockKeyhole,
-    title: "Private by design",
-    copy: "We are clear about who can access information and why, so families can feel informed and supported.",
+    title: "Your privacy",
+    copy: "You can see who has access to your information and why.",
   },
 ]
 
@@ -50,13 +50,13 @@ export default function Differentiators() {
               transition={{ duration: 0.45 }}
               className="p-8 text-peach-light sm:p-10 lg:p-12"
             >
-              <p className="eyebrow text-peach">Our product stance</p>
+              <p className="eyebrow text-peach">What we believe</p>
               <h2 className="mt-5 max-w-xl text-[2rem] leading-[1.12] text-[#F8FAFB] sm:text-[2.65rem]">
-                Trust comes from <em className="text-peach">showing the boundary</em>, not hiding it.
+                We&apos;d rather <em className="text-peach">be clear about our limits</em> than overpromise.
               </h2>
               <p className="mt-5 max-w-lg text-[15px] leading-7 text-[#C7D0D7]">
-                Vaakya should feel modern, but never overconfident. It helps you understand what has been shared,
-                what remains unclear, and when a clinician’s guidance is important.
+                Vaakya helps you see what you&apos;ve shared, what is still unclear, and when it&apos;s time to
+                talk to a clinician.
               </p>
               <div className="mt-8">
                 <ScreeningMenu className="inline-flex h-12 items-center gap-2 rounded-el bg-peach px-6 text-sm font-bold text-espresso transition hover:bg-peach-light" />

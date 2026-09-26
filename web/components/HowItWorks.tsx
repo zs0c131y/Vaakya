@@ -2,26 +2,25 @@
 
 import { motion } from "framer-motion"
 import { ClipboardList, Mic, NotebookPen } from "lucide-react"
-import ScreeningMenu from "@/components/ScreeningMenu"
 
 const steps = [
   {
     icon: Mic,
     step: "01",
-    title: "Share what you have noticed",
-    text: "Speak naturally or type. You do not need clinical language, a prepared timeline, or a completed form.",
+    title: "Tell us what you've noticed",
+    text: "Speak or type, in whatever words come to you. No medical terms, no timeline, no forms.",
   },
   {
     icon: NotebookPen,
     step: "02",
-    title: "Build a clearer picture",
-    text: "Vaakya groups the observations you share and asks focused follow-up questions when context is missing.",
+    title: "Answer a few questions",
+    text: "Vaakya sorts what you've said and asks about anything that's unclear, one question at a time.",
   },
   {
     icon: ClipboardList,
     step: "03",
-    title: "Prepare for the next conversation",
-    text: "Review an explainable summary and take the relevant observations to a qualified clinician.",
+    title: "Take it to the appointment",
+    text: "You get a clear result and a short summary that shows where each point came from, ready to share with a clinician.",
   },
 ]
 
@@ -39,11 +38,11 @@ export default function HowItWorks() {
           <div>
             <p className="eyebrow">How it works</p>
             <h2 className="section-title max-w-2xl">
-              From a concern to a <em>clearer handoff.</em>
+              From a worry to <em>something you can share.</em>
             </h2>
           </div>
           <p className="max-w-2xl text-[15px] leading-7 text-taupe-dark lg:justify-self-end lg:pb-1">
-            The experience stays simple for families while creating more useful context for the professionals who support them.
+            It stays simple for you, and gives the clinician more to work with.
           </p>
         </motion.div>
 
@@ -69,19 +68,6 @@ export default function HowItWorks() {
             </motion.article>
           ))}
         </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          className="mt-6 flex flex-col gap-4 rounded-[20px] border border-line-faint bg-peach-light px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7"
-        >
-          <div>
-            <p className="text-sm font-extrabold text-espresso">Start with one observation. You can add context as you go.</p>
-            <p className="mt-1 text-xs leading-5 text-taupe-dark">No preparation is required, and the session remains screening support—not a diagnosis.</p>
-          </div>
-          <ScreeningMenu className="inline-flex shrink-0 items-center gap-2 text-sm font-extrabold text-terra-deep hover:underline" align="right" />
-        </motion.div>
       </div>
     </section>
   )
