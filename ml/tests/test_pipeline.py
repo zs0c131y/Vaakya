@@ -43,24 +43,22 @@ class IsaaMirrorTests(unittest.TestCase):
             answers = isaa.administer(full)
             self.assertTrue(isaa.is_screening_complete(answers) or len(answers) == len(isaa.ITEM_IDS))
 
-    def test_known_unreachable_items(self) -> None:
-        # The app treats the highest answered id as the "most recent" answer, so whole domains are
-        # never asked. If this test fails, the app's flow changed: re-check the simulator and retrain.
+    def test_required_domains_cover_every_domain(self) -> None:
+        self.assertIn("const REQUIRED_DOMAINS = Object.keys(ISAA_DOMAINS)", self.source)
+        self.assertEqual(isaa.REQUIRED_DOMAINS, isaa.DOMAINS)
+
+    def test_every_finished_session_asks_every_domain(self) -> None:
         rng = np.random.default_rng(2)
+        for _ in range(3000):
+            full = {i: int(rng.integers(0, 6)) for i in isaa.ITEM_IDS}
+            full[isaa.SPEECH_LOSS_ITEM] = full[isaa.SELF_INJURY_ITEM] = 1  # avoid the urgent shortcut
+            answers = isaa.administer(full)
+            self.assertEqual({isaa.ITEM_DOMAINS[i - 1] for i in answers}, set(isaa.DOMAINS))
+            self.assertTrue({10, 37} <= set(answers))  # the emotional and cognitive core questions
 
-        def unreachable(lowest_answer: int) -> list[int]:
-            seen: set[int] = set()
-            for _ in range(3000):
-                seen |= set(isaa.administer({i: int(rng.integers(lowest_answer, 6)) for i in isaa.ITEM_IDS}))
-            return sorted(set(isaa.ITEM_IDS) - seen)
-
-        # Whatever the answers, the emotional and cognitive domains are never reached.
-        self.assertEqual(unreachable(0), [10, 11, 12, 13, 14, 37, 38, 39, 40])
-        # With no "not applicable" answers, more than half of the 40 items are never asked
-        # (22-23 in sampled runs; rare paths make the exact count sampling-dependent).
-        without_na = unreachable(1)
-        self.assertGreaterEqual(len(without_na), 20)
-        self.assertTrue({10, 11, 12, 13, 14, 37, 38, 39, 40} <= set(without_na))
+    def test_follows_up_the_most_recent_answer(self) -> None:
+        self.assertEqual(isaa.next_question_id({1: 1, 31: 4, 4: 3}), 5)
+        self.assertEqual(isaa.next_question_id({1: 1, 4: 3, 31: 4}), 32)
 
 
 class FeatureTests(unittest.TestCase):

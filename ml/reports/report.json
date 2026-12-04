@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-04T04:34:59+00:00",
+  "created_at": "2026-12-04T04:49:43+00:00",
   "generator": "vaakya.synthetic_isaa.v1",
   "seed": 7,
   "sizes": {
@@ -31,12 +31,12 @@
   },
   "isaa": {
     "thresholds": {
-      "screen": 0.155,
-      "balanced": 0.28
+      "screen": 0.1511,
+      "balanced": 0.35
     },
     "model_comparison": {
-      "logistic_regression_cal_auroc": 0.916,
-      "boosted_trees_cal_auroc": 0.9186
+      "logistic_regression_cal_auroc": 0.9159,
+      "boosted_trees_cal_auroc": 0.9184
     },
     "test": {
       "asd": {
@@ -44,37 +44,37 @@
         "prevalence": 0.3055,
         "model": {
           "auroc": 0.9179,
-          "auprc": 0.8622,
-          "brier": 0.0953,
-          "ece": 0.0092,
-          "beyond_app_score_auroc": 0.6107,
+          "auprc": 0.8632,
+          "brier": 0.0947,
+          "ece": 0.0103,
+          "beyond_app_score_auroc": 0.6755,
           "at_screen_threshold": {
-            "sensitivity": 0.9008,
-            "specificity": 0.7545,
-            "ppv": 0.6175,
-            "npv": 0.9453
+            "sensitivity": 0.9028,
+            "specificity": 0.7472,
+            "ppv": 0.6111,
+            "npv": 0.9459
           }
         },
         "app_rule": {
-          "auroc": 0.9025,
-          "auprc": 0.8244,
+          "auroc": 0.892,
+          "auprc": 0.8044,
           "beyond_app_score_auroc": 0.5,
           "at_app_flag": {
-            "sensitivity": 0.4212,
-            "specificity": 0.9128,
-            "ppv": 0.6799,
-            "npv": 0.7819
+            "sensitivity": 0.3902,
+            "specificity": 0.9131,
+            "ppv": 0.664,
+            "npv": 0.7729
           }
         }
       },
       "referral": {
-        "auroc": 0.7992,
-        "app_rule_auroc": 0.779
+        "auroc": 0.814,
+        "app_rule_auroc": 0.7894
       },
       "severity": {
         "n": 23933,
-        "macro_f1": 0.5285,
-        "quadratic_kappa": 0.7381,
+        "macro_f1": 0.5264,
+        "quadratic_kappa": 0.7368,
         "confusion_matrix": {
           "classes": [
             "none",
@@ -84,80 +84,80 @@
           ],
           "rows_true_cols_pred": [
             [
-              15879,
-              416,
-              299,
-              27
+              15880,
+              426,
+              292,
+              23
             ],
             [
-              1724,
-              754,
-              735,
-              118
+              1710,
+              755,
+              756,
+              110
             ],
             [
-              646,
-              531,
-              1065,
-              380
+              643,
+              544,
+              1072,
+              363
             ],
             [
-              69,
-              108,
-              542,
-              640
+              75,
+              112,
+              555,
+              617
             ]
           ]
         },
-        "app_level_quadratic_kappa": 0.4488
+        "app_level_quadratic_kappa": 0.4316
       },
       "specificity_by_comparison_group": {
-        "typical": 0.8445,
-        "id": 0.6685,
-        "adhd": 0.7552,
-        "language": 0.6703,
-        "anxiety_other": 0.7157
+        "typical": 0.832,
+        "id": 0.6723,
+        "adhd": 0.7628,
+        "language": 0.6594,
+        "anxiety_other": 0.6943
       },
       "subgroups": {
         "female": {
           "n": 8848,
-          "auroc": 0.8959,
-          "sensitivity": 0.8656,
-          "specificity": 0.7618,
-          "ppv": 0.4366,
-          "npv": 0.9637
+          "auroc": 0.8946,
+          "sensitivity": 0.8695,
+          "specificity": 0.7548,
+          "ppv": 0.4306,
+          "npv": 0.9644
         },
         "male": {
           "n": 15085,
-          "auroc": 0.9222,
-          "sensitivity": 0.9104,
-          "specificity": 0.7488,
-          "ppv": 0.6911,
-          "npv": 0.9312
+          "auroc": 0.9227,
+          "sensitivity": 0.9118,
+          "specificity": 0.7413,
+          "ppv": 0.6851,
+          "npv": 0.9316
         },
         "age 2-3": {
           "n": 4473,
-          "auroc": 0.9136,
-          "sensitivity": 0.9006,
-          "specificity": 0.7296,
-          "ppv": 0.6,
-          "npv": 0.9422
+          "auroc": 0.9132,
+          "sensitivity": 0.9014,
+          "specificity": 0.7221,
+          "ppv": 0.5936,
+          "npv": 0.942
         },
         "age 4-6": {
           "n": 6464,
-          "auroc": 0.9277,
-          "sensitivity": 0.9083,
-          "specificity": 0.7615,
-          "ppv": 0.6223,
-          "npv": 0.9505
+          "auroc": 0.9258,
+          "sensitivity": 0.9144,
+          "specificity": 0.7538,
+          "ppv": 0.6164,
+          "npv": 0.9532
         },
         "age 7-12": {
           "n": 12996,
-          "auroc": 0.9147,
-          "sensitivity": 0.8973,
-          "specificity": 0.7596,
-          "ppv": 0.6215,
-          "npv": 0.9438
+          "auroc": 0.9156,
+          "sensitivity": 0.8975,
+          "specificity": 0.7526,
+          "ppv": 0.6148,
+          "npv": 0.9435
         }
       }
     },
@@ -165,118 +165,118 @@
       "top_features": [
         {
           "feature": "percent",
-          "mean_abs_shap": 1.0387
+          "mean_abs_shap": 0.7857
         },
         {
           "feature": "social_mean",
-          "mean_abs_shap": 0.436
+          "mean_abs_shap": 0.5351
         },
         {
           "feature": "communication_mean",
-          "mean_abs_shap": 0.1833
+          "mean_abs_shap": 0.336
         },
         {
           "feature": "item_24",
-          "mean_abs_shap": 0.1247
+          "mean_abs_shap": 0.1361
         },
         {
           "feature": "item_15",
-          "mean_abs_shap": 0.1217
-        },
-        {
-          "feature": "item_28",
-          "mean_abs_shap": 0.103
-        },
-        {
-          "feature": "item_16",
-          "mean_abs_shap": 0.0905
-        },
-        {
-          "feature": "item_21",
-          "mean_abs_shap": 0.0874
-        },
-        {
-          "feature": "item_20",
-          "mean_abs_shap": 0.0779
+          "mean_abs_shap": 0.1122
         },
         {
           "feature": "item_30",
-          "mean_abs_shap": 0.0734
+          "mean_abs_shap": 0.1089
+        },
+        {
+          "feature": "item_20",
+          "mean_abs_shap": 0.0992
         },
         {
           "feature": "item_25",
-          "mean_abs_shap": 0.0685
+          "mean_abs_shap": 0.099
+        },
+        {
+          "feature": "item_28",
+          "mean_abs_shap": 0.0879
         },
         {
           "feature": "item_31",
-          "mean_abs_shap": 0.0625
+          "mean_abs_shap": 0.0714
+        },
+        {
+          "feature": "item_11",
+          "mean_abs_shap": 0.0616
+        },
+        {
+          "feature": "cognitive_mean",
+          "mean_abs_shap": 0.0565
+        },
+        {
+          "feature": "sensory_mean",
+          "mean_abs_shap": 0.056
+        },
+        {
+          "feature": "cognitive_max",
+          "mean_abs_shap": 0.0544
         },
         {
           "feature": "item_5",
-          "mean_abs_shap": 0.0447
-        },
-        {
-          "feature": "item_4",
-          "mean_abs_shap": 0.0445
-        },
-        {
-          "feature": "answered",
-          "mean_abs_shap": 0.0416
+          "mean_abs_shap": 0.0535
         }
       ],
       "top_groups": [
         {
           "group": "percent",
-          "mean_abs_shap": 1.0387
+          "mean_abs_shap": 0.7857
         },
         {
           "group": "social domain summary",
-          "mean_abs_shap": 0.4548
+          "mean_abs_shap": 0.5559
         },
         {
           "group": "communication domain summary",
-          "mean_abs_shap": 0.2065
+          "mean_abs_shap": 0.3525
         },
         {
           "group": "question 24",
-          "mean_abs_shap": 0.1247
+          "mean_abs_shap": 0.1361
+        },
+        {
+          "group": "cognitive domain summary",
+          "mean_abs_shap": 0.1158
         },
         {
           "group": "question 15",
-          "mean_abs_shap": 0.1217
-        },
-        {
-          "group": "question 28",
-          "mean_abs_shap": 0.1033
-        },
-        {
-          "group": "question 16",
-          "mean_abs_shap": 0.0905
-        },
-        {
-          "group": "question 21",
-          "mean_abs_shap": 0.0874
-        },
-        {
-          "group": "question 20",
-          "mean_abs_shap": 0.0779
+          "mean_abs_shap": 0.1122
         },
         {
           "group": "question 30",
-          "mean_abs_shap": 0.0734
+          "mean_abs_shap": 0.1089
+        },
+        {
+          "group": "question 20",
+          "mean_abs_shap": 0.0992
         },
         {
           "group": "question 25",
-          "mean_abs_shap": 0.0687
+          "mean_abs_shap": 0.099
+        },
+        {
+          "group": "question 28",
+          "mean_abs_shap": 0.0887
         },
         {
           "group": "question 31",
-          "mean_abs_shap": 0.0625
+          "mean_abs_shap": 0.0714
+        },
+        {
+          "group": "question 11",
+          "mean_abs_shap": 0.0616
         }
       ],
-      "app_formula_feature_share": 0.3711,
-      "lime_shap_spearman_mean": 0.5964,
-      "lime_top_component_in_shap_top3": 0.4733,
+      "app_formula_feature_share": 0.2573,
+      "lime_shap_spearman_mean": 0.6469,
+      "lime_top_component_in_shap_top3": 0.36,
       "sessions_compared": 150
     }
   },
@@ -537,33 +537,33 @@
           "n": 28990,
           "prevalence": 0.0455,
           "model": {
-            "auroc": 0.8248,
-            "auprc": 0.4896,
-            "brier": 0.0499,
-            "ece": 0.083,
-            "beyond_app_score_auroc": 0.5082,
+            "auroc": 0.8233,
+            "auprc": 0.4895,
+            "brier": 0.051,
+            "ece": 0.0858,
+            "beyond_app_score_auroc": 0.5075,
             "at_screen_threshold": {
-              "sensitivity": 0.7104,
-              "specificity": 0.8241,
-              "ppv": 0.1614,
-              "npv": 0.9835
+              "sensitivity": 0.7149,
+              "specificity": 0.8162,
+              "ppv": 0.1564,
+              "npv": 0.9836
             }
           },
           "app_rule": {
-            "auroc": 0.8182,
-            "auprc": 0.3947,
+            "auroc": 0.8174,
+            "auprc": 0.3603,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.329,
-              "specificity": 0.9361,
-              "ppv": 0.1971,
-              "npv": 0.967
+              "sensitivity": 0.3108,
+              "specificity": 0.9362,
+              "ppv": 0.1884,
+              "npv": 0.9661
             }
           }
         },
         "referral": {
-          "auroc": 0.7549,
-          "app_rule_auroc": 0.7096
+          "auroc": 0.7758,
+          "app_rule_auroc": 0.7239
         }
       },
       "conversation": {
@@ -607,33 +607,33 @@
           "n": 9586,
           "prevalence": 0.31,
           "model": {
-            "auroc": 0.9116,
-            "auprc": 0.8573,
-            "brier": 0.105,
-            "ece": 0.0478,
-            "beyond_app_score_auroc": 0.6211,
+            "auroc": 0.9118,
+            "auprc": 0.8587,
+            "brier": 0.1042,
+            "ece": 0.0456,
+            "beyond_app_score_auroc": 0.6406,
             "at_screen_threshold": {
-              "sensitivity": 0.8334,
-              "specificity": 0.8403,
-              "ppv": 0.7011,
-              "npv": 0.9182
+              "sensitivity": 0.8395,
+              "specificity": 0.8373,
+              "ppv": 0.6987,
+              "npv": 0.9207
             }
           },
           "app_rule": {
-            "auroc": 0.8946,
-            "auprc": 0.8083,
+            "auroc": 0.8866,
+            "auprc": 0.7892,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.3594,
-              "specificity": 0.9159,
-              "ppv": 0.6576,
-              "npv": 0.7609
+              "sensitivity": 0.3402,
+              "specificity": 0.9162,
+              "ppv": 0.646,
+              "npv": 0.7555
             }
           }
         },
         "referral": {
-          "auroc": 0.7984,
-          "app_rule_auroc": 0.7829
+          "auroc": 0.8138,
+          "app_rule_auroc": 0.7922
         }
       },
       "conversation": {
@@ -677,33 +677,33 @@
           "n": 9604,
           "prevalence": 0.3027,
           "model": {
-            "auroc": 0.9139,
-            "auprc": 0.8591,
-            "brier": 0.1079,
-            "ece": 0.0721,
-            "beyond_app_score_auroc": 0.6319,
+            "auroc": 0.9156,
+            "auprc": 0.8618,
+            "brier": 0.106,
+            "ece": 0.0694,
+            "beyond_app_score_auroc": 0.695,
             "at_screen_threshold": {
-              "sensitivity": 0.9367,
-              "specificity": 0.618,
-              "ppv": 0.5156,
-              "npv": 0.9574
+              "sensitivity": 0.937,
+              "specificity": 0.6155,
+              "ppv": 0.5141,
+              "npv": 0.9575
             }
           },
           "app_rule": {
-            "auroc": 0.9011,
-            "auprc": 0.8298,
+            "auroc": 0.8909,
+            "auprc": 0.8091,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.4675,
-              "specificity": 0.9161,
-              "ppv": 0.7074,
-              "npv": 0.7985
+              "sensitivity": 0.4248,
+              "specificity": 0.9165,
+              "ppv": 0.6884,
+              "npv": 0.7859
             }
           }
         },
         "referral": {
-          "auroc": 0.7991,
-          "app_rule_auroc": 0.7756
+          "auroc": 0.8081,
+          "app_rule_auroc": 0.7802
         }
       },
       "conversation": {
@@ -747,33 +747,33 @@
           "n": 9574,
           "prevalence": 0.2967,
           "model": {
-            "auroc": 0.9202,
-            "auprc": 0.8608,
-            "brier": 0.0944,
-            "ece": 0.0141,
-            "beyond_app_score_auroc": 0.6407,
+            "auroc": 0.9187,
+            "auprc": 0.8606,
+            "brier": 0.0946,
+            "ece": 0.016,
+            "beyond_app_score_auroc": 0.6689,
             "at_screen_threshold": {
-              "sensitivity": 0.9021,
-              "specificity": 0.7465,
-              "ppv": 0.6002,
-              "npv": 0.9476
+              "sensitivity": 0.9067,
+              "specificity": 0.7361,
+              "ppv": 0.5918,
+              "npv": 0.9492
             }
           },
           "app_rule": {
-            "auroc": 0.9027,
-            "auprc": 0.816,
+            "auroc": 0.8947,
+            "auprc": 0.7982,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.3977,
-              "specificity": 0.9174,
-              "ppv": 0.6702,
-              "npv": 0.7831
+              "sensitivity": 0.3756,
+              "specificity": 0.9176,
+              "ppv": 0.6578,
+              "npv": 0.7769
             }
           }
         },
         "referral": {
-          "auroc": 0.8002,
-          "app_rule_auroc": 0.779
+          "auroc": 0.8057,
+          "app_rule_auroc": 0.7833
         }
       },
       "conversation": {
@@ -817,33 +817,33 @@
           "n": 9549,
           "prevalence": 0.3184,
           "model": {
-            "auroc": 0.9175,
-            "auprc": 0.868,
-            "brier": 0.0985,
-            "ece": 0.0102,
-            "beyond_app_score_auroc": 0.6023,
+            "auroc": 0.9174,
+            "auprc": 0.8694,
+            "brier": 0.098,
+            "ece": 0.0095,
+            "beyond_app_score_auroc": 0.6514,
             "at_screen_threshold": {
-              "sensitivity": 0.9095,
-              "specificity": 0.7428,
-              "ppv": 0.6229,
-              "npv": 0.9462
+              "sensitivity": 0.9082,
+              "specificity": 0.7361,
+              "ppv": 0.6164,
+              "npv": 0.945
             }
           },
           "app_rule": {
-            "auroc": 0.9054,
-            "auprc": 0.8374,
+            "auroc": 0.8987,
+            "auprc": 0.8217,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.4197,
-              "specificity": 0.9127,
-              "ppv": 0.692,
-              "npv": 0.7711
+              "sensitivity": 0.3868,
+              "specificity": 0.9134,
+              "ppv": 0.6759,
+              "npv": 0.7613
             }
           }
         },
         "referral": {
-          "auroc": 0.8092,
-          "app_rule_auroc": 0.7915
+          "auroc": 0.822,
+          "app_rule_auroc": 0.7985
         }
       },
       "conversation": {
@@ -888,15 +888,15 @@
           "prevalence": 0.3066,
           "model": {
             "auroc": 0.9376,
-            "auprc": 0.8937,
-            "brier": 0.083,
-            "ece": 0.0156,
-            "beyond_app_score_auroc": 0.7675,
+            "auprc": 0.893,
+            "brier": 0.0833,
+            "ece": 0.0136,
+            "beyond_app_score_auroc": 0.7654,
             "at_screen_threshold": {
-              "sensitivity": 0.9269,
-              "specificity": 0.7642,
-              "ppv": 0.6347,
-              "npv": 0.9594
+              "sensitivity": 0.93,
+              "specificity": 0.7608,
+              "ppv": 0.6322,
+              "npv": 0.9609
             }
           },
           "app_rule": {
@@ -912,7 +912,7 @@
           }
         },
         "referral": {
-          "auroc": 0.841,
+          "auroc": 0.8397,
           "app_rule_auroc": 0.8088
         }
       },
@@ -957,33 +957,33 @@
           "n": 9576,
           "prevalence": 0.3144,
           "model": {
-            "auroc": 0.9476,
-            "auprc": 0.9133,
-            "brier": 0.0747,
-            "ece": 0.0234,
-            "beyond_app_score_auroc": 0.6204,
+            "auroc": 0.9463,
+            "auprc": 0.9104,
+            "brier": 0.0757,
+            "ece": 0.0259,
+            "beyond_app_score_auroc": 0.6675,
             "at_screen_threshold": {
-              "sensitivity": 0.9309,
-              "specificity": 0.7842,
-              "ppv": 0.6642,
-              "npv": 0.9612
+              "sensitivity": 0.9299,
+              "specificity": 0.7741,
+              "ppv": 0.6537,
+              "npv": 0.9601
             }
           },
           "app_rule": {
-            "auroc": 0.9346,
-            "auprc": 0.8791,
+            "auroc": 0.9283,
+            "auprc": 0.8634,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.4427,
+              "sensitivity": 0.3833,
               "specificity": 0.9139,
-              "ppv": 0.7023,
-              "npv": 0.7815
+              "ppv": 0.6713,
+              "npv": 0.7637
             }
           }
         },
         "referral": {
-          "auroc": 0.8094,
-          "app_rule_auroc": 0.7969
+          "auroc": 0.8155,
+          "app_rule_auroc": 0.8009
         }
       },
       "conversation": {
@@ -1027,33 +1027,33 @@
           "n": 9550,
           "prevalence": 0.3104,
           "model": {
-            "auroc": 0.8736,
-            "auprc": 0.7782,
-            "brier": 0.1344,
-            "ece": 0.0619,
-            "beyond_app_score_auroc": 0.5188,
+            "auroc": 0.8668,
+            "auprc": 0.7657,
+            "brier": 0.1356,
+            "ece": 0.0474,
+            "beyond_app_score_auroc": 0.5608,
             "at_screen_threshold": {
-              "sensitivity": 0.9163,
-              "specificity": 0.5946,
-              "ppv": 0.5043,
-              "npv": 0.9404
+              "sensitivity": 0.913,
+              "specificity": 0.5928,
+              "ppv": 0.5022,
+              "npv": 0.938
             }
           },
           "app_rule": {
-            "auroc": 0.8847,
-            "auprc": 0.8036,
+            "auroc": 0.8814,
+            "auprc": 0.7959,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.5152,
-              "specificity": 0.9141,
-              "ppv": 0.7296,
-              "npv": 0.8073
+              "sensitivity": 0.499,
+              "specificity": 0.9157,
+              "ppv": 0.7271,
+              "npv": 0.8024
             }
           }
         },
         "referral": {
-          "auroc": 0.8056,
-          "app_rule_auroc": 0.7865
+          "auroc": 0.8125,
+          "app_rule_auroc": 0.7939
         }
       },
       "conversation": {
@@ -1097,33 +1097,33 @@
           "n": 9576,
           "prevalence": 0.3121,
           "model": {
-            "auroc": 0.9286,
-            "auprc": 0.8803,
-            "brier": 0.0915,
-            "ece": 0.024,
-            "beyond_app_score_auroc": 0.6148,
+            "auroc": 0.9278,
+            "auprc": 0.8792,
+            "brier": 0.0917,
+            "ece": 0.0244,
+            "beyond_app_score_auroc": 0.6521,
             "at_screen_threshold": {
               "sensitivity": 0.9291,
-              "specificity": 0.7228,
-              "ppv": 0.6033,
-              "npv": 0.9574
+              "specificity": 0.7273,
+              "ppv": 0.6073,
+              "npv": 0.9576
             }
           },
           "app_rule": {
-            "auroc": 0.9183,
-            "auprc": 0.8547,
+            "auroc": 0.9073,
+            "auprc": 0.8294,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.4774,
-              "specificity": 0.9109,
-              "ppv": 0.7085,
-              "npv": 0.7934
+              "sensitivity": 0.4353,
+              "specificity": 0.9103,
+              "ppv": 0.6876,
+              "npv": 0.7803
             }
           }
         },
         "referral": {
-          "auroc": 0.8085,
-          "app_rule_auroc": 0.7899
+          "auroc": 0.8291,
+          "app_rule_auroc": 0.8015
         }
       },
       "conversation": {
@@ -1167,33 +1167,33 @@
           "n": 9531,
           "prevalence": 0.3019,
           "model": {
-            "auroc": 0.9304,
-            "auprc": 0.8751,
-            "brier": 0.0919,
-            "ece": 0.0399,
-            "beyond_app_score_auroc": 0.6005,
+            "auroc": 0.9312,
+            "auprc": 0.8762,
+            "brier": 0.0916,
+            "ece": 0.0415,
+            "beyond_app_score_auroc": 0.6756,
             "at_screen_threshold": {
-              "sensitivity": 0.9322,
-              "specificity": 0.7263,
-              "ppv": 0.5956,
-              "npv": 0.9612
+              "sensitivity": 0.9388,
+              "specificity": 0.7157,
+              "ppv": 0.5881,
+              "npv": 0.9644
             }
           },
           "app_rule": {
-            "auroc": 0.9203,
-            "auprc": 0.8496,
+            "auroc": 0.9109,
+            "auprc": 0.8312,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.5137,
-              "specificity": 0.9025,
-              "ppv": 0.6949,
-              "npv": 0.811
+              "sensitivity": 0.4835,
+              "specificity": 0.9023,
+              "ppv": 0.6815,
+              "npv": 0.8016
             }
           }
         },
         "referral": {
-          "auroc": 0.8419,
-          "app_rule_auroc": 0.8284
+          "auroc": 0.8565,
+          "app_rule_auroc": 0.8428
         }
       },
       "conversation": {
@@ -1237,33 +1237,33 @@
           "n": 9556,
           "prevalence": 0.308,
           "model": {
-            "auroc": 0.9417,
-            "auprc": 0.9,
-            "brier": 0.0839,
-            "ece": 0.0464,
-            "beyond_app_score_auroc": 0.6539,
+            "auroc": 0.9431,
+            "auprc": 0.9036,
+            "brier": 0.0813,
+            "ece": 0.0426,
+            "beyond_app_score_auroc": 0.7252,
             "at_screen_threshold": {
-              "sensitivity": 0.9484,
-              "specificity": 0.7183,
-              "ppv": 0.5997,
-              "npv": 0.969
+              "sensitivity": 0.948,
+              "specificity": 0.7195,
+              "ppv": 0.6006,
+              "npv": 0.9688
             }
           },
           "app_rule": {
-            "auroc": 0.9298,
-            "auprc": 0.8761,
+            "auroc": 0.9142,
+            "auprc": 0.8453,
             "beyond_app_score_auroc": 0.5,
             "at_app_flag": {
-              "sensitivity": 0.4852,
+              "sensitivity": 0.4322,
               "specificity": 0.9123,
-              "ppv": 0.7112,
-              "npv": 0.7993
+              "ppv": 0.6868,
+              "npv": 0.7831
             }
           }
         },
         "referral": {
-          "auroc": 0.818,
-          "app_rule_auroc": 0.799
+          "auroc": 0.8287,
+          "app_rule_auroc": 0.8074
         }
       },
       "conversation": {
@@ -1304,10 +1304,10 @@
   },
   "misspecification_summary": {
     "isaa": {
-      "model_auroc_mean": 0.9244,
-      "model_auroc_min": 0.8736,
-      "app_rule_auroc_mean": 0.9175,
-      "beyond_app_score_auroc_mean": 0.6017
+      "model_auroc_mean": 0.923,
+      "model_auroc_min": 0.8668,
+      "app_rule_auroc_mean": 0.9084,
+      "beyond_app_score_auroc_mean": 0.6562
     },
     "conversation": {
       "model_auroc_mean": 0.9105,

@@ -4,10 +4,10 @@
   "autism": 135,
   "controls": 117,
   "isaa_items_mapped": 17,
-  "model_auroc": 0.8146,
+  "model_auroc": 0.8358,
   "model_auroc_95ci": [
-    0.76,
-    0.8641
+    0.7831,
+    0.8814
   ],
   "app_percent_score_auroc": 0.8351,
   "app_percent_score_auroc_95ci": [
@@ -15,7 +15,7 @@
     0.8818
   ],
   "qchat_own_total_auroc": 0.852,
-  "beyond_app_score_auroc": 0.5237,
+  "beyond_app_score_auroc": 0.5261,
   "comparable_pairs_for_beyond_app_score": 422,
   "note": "Case-control toddlers (18-24 months) without clinical comparison groups; calibration does not transfer across instruments, so only rank-based results are reported."
 }

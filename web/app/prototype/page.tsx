@@ -33,6 +33,7 @@ import {
   isaaAnswerLabel,
   isaaMessages,
   isaaSeverityLabel,
+  isaaAnswerOrder,
   nextIsaaQuestionId,
   normalizePhoneNumber,
   type IsaaAnswer,
@@ -45,6 +46,9 @@ const CONSENT_KEY = "vaakya-isaa-consent-v1"
 type Saved = {
   id: string
   answers: Record<number, IsaaAnswer>
+  // Question ids in the order they were answered. Optional because drafts saved before it
+  // was tracked do not have it; isaaAnswerOrder fills the gap.
+  answerOrder?: number[]
   intake: IsaaIntake
   consented: boolean
   createdAt: number
@@ -133,6 +137,7 @@ const createId = () =>
 const empty = (): Saved => ({
   id: createId(),
   answers: {},
+  answerOrder: [],
   intake: {},
   consented: false,
   createdAt: Date.now(),
@@ -357,7 +362,7 @@ export default function PrototypePage() {
   const intakeStep = missingIntakeStep(session.intake)
   const question = intakeStep
     ? null
-    : ISAA_QUESTIONS.find((item) => item.id === nextIsaaQuestionId(session.answers)) || null
+    : ISAA_QUESTIONS.find((item) => item.id === nextIsaaQuestionId(session.answers, session.answerOrder)) || null
   const intakeStepIndex = intakeStep ? intakeSteps.findIndex((step) => step.key === intakeStep.key) : intakeSteps.length
   const intakeCompletedCount = intakeSteps.filter((step) => session.intake[step.key]).length
   const answeredCount = Object.keys(session.answers).length
@@ -517,6 +522,7 @@ export default function PrototypePage() {
     const next = {
       ...session,
       answers: { ...session.answers, [question.id]: value },
+      answerOrder: [...isaaAnswerOrder(session.answers, session.answerOrder).filter((id) => id !== question.id), question.id],
     }
     setSession(next)
     void save(next)
@@ -524,11 +530,13 @@ export default function PrototypePage() {
 
   function back() {
     if (!intakeStep) {
-      const last = ISAA_QUESTIONS.filter((item) => session.answers[item.id] !== undefined).at(-1)
-      if (last) {
+      // Undo the answer given most recently, not the highest-numbered question.
+      const order = isaaAnswerOrder(session.answers, session.answerOrder)
+      const last = order.at(-1)
+      if (last !== undefined) {
         const answers = { ...session.answers }
-        delete answers[last.id]
-        const next = { ...session, answers }
+        delete answers[last]
+        const next = { ...session, answers, answerOrder: order.slice(0, -1) }
         setSession(next)
         void save(next)
         return

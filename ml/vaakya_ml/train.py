@@ -504,8 +504,9 @@ def main() -> None:
         log(f"real export: {len(real_isaa.X)} questionnaire and {len(real_chat.X)} conversational labeled sessions")
 
     log("generating cohorts")
-    # The app's adaptive flow currently never reaches 13 of the 40 items (see ml/README.md), so a
-    # share of full-form sessions keeps every feature trained and the model valid once that is fixed.
+    # The adaptive flow follows up only one question deep, so a few items are rarely or never asked
+    # (see ml/README.md). A share of full-form sessions keeps every feature trained, so the model stays
+    # valid if the flow is extended or a clinician administers the full form.
     mixed = ShiftConfig(full_form_share=0.2)
     train = generate(args.train_size, args.seed, mixed)
     cal = generate(args.cal_size, args.seed + 1, mixed)

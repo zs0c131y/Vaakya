@@ -126,7 +126,7 @@ describe("adaptive questionnaire parity with the training simulator", () => {
       const responses = toAnswers(c.responses)
       const answers: Record<number, IsaaAnswer> = {}
       const asked: number[] = []
-      for (let next = nextIsaaQuestionId(answers); next !== null; next = nextIsaaQuestionId(answers)) {
+      for (let next = nextIsaaQuestionId(answers, asked); next !== null; next = nextIsaaQuestionId(answers, asked)) {
         asked.push(next)
         answers[next] = responses[next]
       }

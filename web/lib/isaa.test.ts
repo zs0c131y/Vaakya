@@ -8,6 +8,9 @@ import {
   isaaAnswerLabel,
   isaaSeverityLabel,
   isaaScoreBand,
+  ISAA_DOMAINS,
+  ISAA_QUESTIONS,
+  isaaAnswerOrder,
   isValidEmail,
   nextIsaaQuestionId,
   normalizePhoneNumber,
@@ -19,6 +22,7 @@ const completeAnswers = (value: 1 | 2 | 3 | 4 | 5) => ({
   1: value,
   2: value,
   3: value,
+  10: value,
   15: value,
   16: value,
   17: value,
@@ -28,6 +32,7 @@ const completeAnswers = (value: 1 | 2 | 3 | 4 | 5) => ({
   31: value,
   32: value,
   33: value,
+  37: value,
 })
 
 describe("isValidEmail", () => {
@@ -96,9 +101,43 @@ describe("nextIsaaQuestionId", () => {
     expect([2, 3, 4, 5, 7, 8, 9]).toContain(next)
   })
 
+  it("follows up the answer given most recently, not the highest-numbered one", () => {
+    // Q4 answered after Q31: Q4's social cluster must come next, not Q31's sensory cluster.
+    const answers = { 1: 1, 31: 4, 4: 3 } as const
+    expect(nextIsaaQuestionId(answers, [1, 31, 4])).toBe(5)
+    expect(nextIsaaQuestionId(answers, [1, 4, 31])).toBe(32)
+  })
+
+  it("asks every domain, including emotional and cognitive, before finishing", () => {
+    const seed = { value: 7 }
+    const random = () => ((seed.value = (seed.value * 1103515245 + 12345) % 2147483648) / 2147483648)
+    for (let trial = 0; trial < 300; trial++) {
+      const answers: Record<number, 0 | 1 | 2 | 3 | 4 | 5> = {}
+      const order: number[] = []
+      for (let next = nextIsaaQuestionId(answers, order); next !== null; next = nextIsaaQuestionId(answers, order)) {
+        // Avoid the urgent shortcut so the full flow runs.
+        answers[next] = (next === 15 || next === 29 ? 1 : 1 + Math.floor(random() * 5)) as 1 | 2 | 3 | 4 | 5
+        order.push(next)
+      }
+      const askedDomains = new Set(order.map((id) => ISAA_QUESTIONS.find((q) => q.id === id)?.domain))
+      expect(askedDomains.size).toBe(Object.keys(ISAA_DOMAINS).length)
+    }
+  })
+
   it("returns null once the screening is complete", () => {
     const answers: Record<number, 0 | 1 | 2 | 3 | 4 | 5> = { 15: 3, 29: 2 }
     expect(nextIsaaQuestionId(answers)).toBeNull()
+  })
+})
+
+describe("isaaAnswerOrder", () => {
+  it("keeps the recorded order and drops ids that are no longer answered", () => {
+    expect(isaaAnswerOrder({ 4: 2, 1: 3 }, [1, 9, 4])).toEqual([1, 4])
+  })
+
+  it("treats answers missing from the recorded order as older, in ascending id order", () => {
+    expect(isaaAnswerOrder({ 1: 1, 4: 2, 31: 3 })).toEqual([1, 4, 31])
+    expect(isaaAnswerOrder({ 1: 1, 4: 2, 31: 3 }, [4])).toEqual([1, 31, 4])
   })
 })
 
@@ -143,7 +182,7 @@ describe("createIsaaOutcome", () => {
 
   it("bands a high percent score as traits of ASD even without a safety flag", () => {
     const outcome = createIsaaOutcome({ ...completeAnswers(4), 15: 2, 29: 2 })
-    expect(outcome.percentScore).toBeCloseTo(73.33, 1)
+    expect(outcome.percentScore).toBeCloseTo(74.29, 1)
     expect(outcome.band).toBe("traits_of_asd")
     expect(outcome.recommendation).toBe("prompt_attention")
     expect(outcome.severityLevel).toBe("high")

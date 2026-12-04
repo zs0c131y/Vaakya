@@ -260,14 +260,30 @@ export function isaaScoreBand(percentScore: number): IsaaScoreBand {
   if (percentScore >= ISAA_SCORE_LEVELS[1].minimum) return "borderline_asd"
   return "not_in_asd"
 }
-const CORE = [1,4,15,16,20,24,30,31,29]
-const RELATED: Record<number, number[]> = { 1:[2,3,4,5,7,8,9], 4:[5,6,7,8,9], 15:[16,17,18,19,20,21,22,23], 16:[20,23], 20:[17,18,21,22,23], 24:[25,26,27,28,29,30], 30:[24,28], 31:[32,33,34,35,36], 29:[] }
-const KEY_DOMAINS: IsaaDomain[] = ["social", "communication", "behaviour", "sensory"]
-export function nextIsaaQuestionId(answers: Record<number, IsaaAnswer>) {
+// Every domain has a core question, so each of the six ISAA domains is asked at least once.
+const CORE = [1,4,15,16,20,24,30,31,10,37,29]
+const RELATED: Record<number, number[]> = { 1:[2,3,4,5,7,8,9], 4:[5,6,7,8,9], 10:[11,12,13,14], 15:[16,17,18,19,20,21,22,23], 16:[20,23], 20:[17,18,21,22,23], 24:[25,26,27,28,29,30], 30:[24,28], 31:[32,33,34,35,36], 37:[38,39,40], 29:[] }
+// The questionnaire cannot finish until every domain has been covered.
+const REQUIRED_DOMAINS = Object.keys(ISAA_DOMAINS) as IsaaDomain[]
+
+// Question ids in the order the caregiver answered them. `answerOrder` is the recorded order;
+// any answered id missing from it (a draft saved before the order was tracked) is treated as
+// older than the recorded ones, in ascending id order.
+export function isaaAnswerOrder(answers: Record<number, IsaaAnswer>, answerOrder: readonly number[] = []): number[] {
+  const answered = new Set(Object.keys(answers).map(Number))
+  const recorded: number[] = []
+  for (const id of answerOrder) if (answered.has(id) && !recorded.includes(id)) recorded.push(id)
+  const unrecorded = [...answered].filter((id) => !recorded.includes(id)).sort((a, b) => a - b)
+  return [...unrecorded, ...recorded]
+}
+
+export function nextIsaaQuestionId(answers: Record<number, IsaaAnswer>, answerOrder: readonly number[] = []) {
   const unanswered = ISAA_QUESTIONS.filter((q) => answers[q.id] === undefined); if (!unanswered.length) return null
   if (isScreeningComplete(answers)) return null
   if (Object.keys(answers).length === 0) return CORE[0]
-  const mostRecentAnswer = Object.keys(answers).map(Number).at(-1)
+  // Object keys are always listed in ascending numeric order, so the most recent answer must
+  // come from the recorded answer order, not from the answers object itself.
+  const mostRecentAnswer = isaaAnswerOrder(answers, answerOrder).at(-1)
   const mostRecentValue = mostRecentAnswer === undefined ? undefined : answers[mostRecentAnswer]
   if (mostRecentAnswer !== undefined && mostRecentValue !== undefined && mostRecentValue >= 2) {
     const related = (RELATED[mostRecentAnswer] || []).find((id) => answers[id] === undefined)
@@ -296,7 +312,7 @@ export function isScreeningComplete(answers: Record<number, IsaaAnswer>) {
     const items = ISAA_QUESTIONS.filter((q) => q.domain === domain)
     return items.some((q) => (answers[q.id] || 0) > 0) || items.every((q) => answers[q.id] !== undefined)
   }
-  return addressed(29) && scored.length >= 10 && KEY_DOMAINS.every(domainCovered) && (elevatedDomains.size >= 2 || scored.length >= 12)
+  return addressed(29) && scored.length >= 10 && REQUIRED_DOMAINS.every(domainCovered) && (elevatedDomains.size >= 2 || scored.length >= 12)
 }
 export function createIsaaOutcome(answers: Record<number, IsaaAnswer>): IsaaOutcome {
   const completed = isScreeningComplete(answers); const totalScore = ISAA_QUESTIONS.reduce((sum,q) => sum + (answers[q.id] || 0),0)

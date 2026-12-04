@@ -84,22 +84,28 @@ Training on pilot data is a separate data use from clinical review and needs gov
 (`docs/data-export.md`). When `--train-on-real` is used, the real-data metrics in the report are optimistic,
 because the same sessions were trained on. Hold some out for a clean estimate.
 
-## Finding: the adaptive questionnaire never asks some items
+## Adaptive questionnaire: defect found and fixed
 
-Building the simulator surfaced a defect in the app's adaptive flow (`nextIsaaQuestionId` in
-`web/lib/isaa.ts`). It looks up the "most recent answer" with `Object.keys(answers).at(-1)`, but JavaScript
-lists integer keys in ascending order, so it actually gets the **highest-numbered** answered item. As a
-result:
+Building the simulator surfaced two problems in the app's adaptive flow (`web/lib/isaa.ts`). Together they
+meant the **emotional responsiveness (items 10-14) and cognitive (items 37-40) domains were never asked**,
+and with no "not applicable" answers more than half of the 40 items were never reached.
 
-- the **emotional responsiveness (items 10-14) and cognitive (items 37-40) domains are never asked**, whatever
-  the answers; and
-- with no "not applicable" answers, more than half of the 40 items are never reached.
+1. **Wrong "most recent answer".** `nextIsaaQuestionId` read it as `Object.keys(answers).at(-1)`, but
+   JavaScript lists integer keys in ascending order, so it got the highest-numbered answered item. The Back
+   button had the same flaw and removed the highest-numbered answer, not the last one given. Fixed: the
+   questionnaire records the order answers were given (`answerOrder`, read through `isaaAnswerOrder`), and
+   both follow-ups and Back use it.
+2. **No route to two domains.** Fixing the order alone was not enough. Emotional and cognitive had no core
+   question and did not count towards completion, so sessions finished first. Fixed: each has a core
+   question (10 and 37) with a follow-up cluster, and every domain must be covered before the questionnaire
+   can finish.
 
-This was confirmed against the TypeScript code, and `ml/tests/test_pipeline.py` pins the current behaviour.
-The fix (tracking answer order explicitly) changes the clinical questionnaire, so it needs clinical review
-and is not part of this change. The models are trained on a mix of current-flow and full-form sessions so
-they remain valid once the flow is fixed. In simulation, fixing it raises the model's AUROC from about 0.92
-to 0.94 (see the "Full 40-item form" row in the model card).
+After the fix, every finished session asks all six domains. On the simulated cohort, sessions average about
+14 questions.
+
+**Remaining limitation (design, not fixed):** an elevated answer is followed up by only one related question
+before the flow returns to the core list, so a few items (for example 7, 8, 9, 14, 35 and 36) are rarely or
+never asked. Making follow-ups go deeper would lengthen the questionnaire and needs a clinical decision.
 
 ## Layout
 

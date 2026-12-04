@@ -1,6 +1,6 @@
 # Vaakya classifier proof of concept: model card
 
-Generated 2026-12-04T04:34:59+00:00 by `python -m vaakya_ml.train` (seed 7, generator `vaakya.synthetic_isaa.v1`).
+Generated 2026-12-04T04:49:43+00:00 by `python -m vaakya_ml.train` (seed 7, generator `vaakya.synthetic_isaa.v1`).
 
 > **Status: proof of concept, trained only on simulated data. Not clinically validated.** These figures
 > describe how well the models recover the simulator's own ground truth. They are not evidence of
@@ -46,45 +46,45 @@ calibration fitted on a separate split. They are exported as JSON and scored in 
 
 ## Questionnaire model
 
-Operating thresholds (chosen on the calibration split): screen ≥ 0.155 (targets 90% sensitivity), balanced ≥ 0.28.
+Operating thresholds (chosen on the calibration split): screen ≥ 0.1511 (targets 90% sensitivity), balanced ≥ 0.35.
 
-Calibration-split AUROC: boosted trees 0.9186, logistic regression 0.916.
+Calibration-split AUROC: boosted trees 0.9184, logistic regression 0.9159.
 
 ### Autism head
 
 | Scenario | Autism prevalence | Model AUROC | App score AUROC | Beyond app score | Model sensitivity | Model specificity | Model PPV |
 |---|---|---|---|---|---|---|---|
-| Held-out clinic cohort | 30.6% | 0.918 | 0.902 | 0.6107 | 90.1% | 75.4% | 61.8% |
-| Community screening, ~3% autism | 4.5% | 0.825 | 0.818 | 0.5082 | 71.0% | 82.4% | 16.1% |
-| Caregivers under-report | 31.0% | 0.912 | 0.895 | 0.6211 | 83.3% | 84.0% | 70.1% |
-| Caregivers over-report | 30.3% | 0.914 | 0.901 | 0.6319 | 93.7% | 61.8% | 51.6% |
-| Many 'not applicable' answers | 29.7% | 0.920 | 0.903 | 0.6407 | 90.2% | 74.7% | 60.0% |
-| Toddlers only (2-3 years) | 31.8% | 0.917 | 0.905 | 0.6023 | 91.0% | 74.3% | 62.3% |
-| Full 40-item form | 30.7% | 0.938 | 0.899 | 0.7675 | 92.7% | 76.4% | 63.5% |
-| Misspecified simulator #1 | 31.4% | 0.948 | 0.935 | 0.6204 | 93.1% | 78.4% | 66.4% |
-| Misspecified simulator #2 | 31.0% | 0.874 | 0.885 | 0.5188 | 91.6% | 59.5% | 50.4% |
-| Misspecified simulator #3 | 31.2% | 0.929 | 0.918 | 0.6148 | 92.9% | 72.3% | 60.3% |
-| Misspecified simulator #4 | 30.2% | 0.930 | 0.920 | 0.6005 | 93.2% | 72.6% | 59.6% |
-| Misspecified simulator #5 | 30.8% | 0.942 | 0.930 | 0.6539 | 94.8% | 71.8% | 60.0% |
+| Held-out clinic cohort | 30.6% | 0.918 | 0.892 | 0.6755 | 90.3% | 74.7% | 61.1% |
+| Community screening, ~3% autism | 4.5% | 0.823 | 0.817 | 0.5075 | 71.5% | 81.6% | 15.6% |
+| Caregivers under-report | 31.0% | 0.912 | 0.887 | 0.6406 | 84.0% | 83.7% | 69.9% |
+| Caregivers over-report | 30.3% | 0.916 | 0.891 | 0.695 | 93.7% | 61.6% | 51.4% |
+| Many 'not applicable' answers | 29.7% | 0.919 | 0.895 | 0.6689 | 90.7% | 73.6% | 59.2% |
+| Toddlers only (2-3 years) | 31.8% | 0.917 | 0.899 | 0.6514 | 90.8% | 73.6% | 61.6% |
+| Full 40-item form | 30.7% | 0.938 | 0.899 | 0.7654 | 93.0% | 76.1% | 63.2% |
+| Misspecified simulator #1 | 31.4% | 0.946 | 0.928 | 0.6675 | 93.0% | 77.4% | 65.4% |
+| Misspecified simulator #2 | 31.0% | 0.867 | 0.881 | 0.5608 | 91.3% | 59.3% | 50.2% |
+| Misspecified simulator #3 | 31.2% | 0.928 | 0.907 | 0.6521 | 92.9% | 72.7% | 60.7% |
+| Misspecified simulator #4 | 30.2% | 0.931 | 0.911 | 0.6756 | 93.9% | 71.6% | 58.8% |
+| Misspecified simulator #5 | 30.8% | 0.943 | 0.914 | 0.7252 | 94.8% | 72.0% | 60.1% |
 
-The app's own decision rule on the held-out cohort: sensitivity 42.1%, specificity 91.3%, PPV 68.0%.
+The app's own decision rule on the held-out cohort: sensitivity 39.0%, specificity 91.3%, PPV 66.4%.
 
-Misspecified simulators (mean of five): model AUROC 0.9244 (worst 0.8736), app score AUROC 0.9175, beyond-app-score AUROC 0.6017.
+Misspecified simulators (mean of five): model AUROC 0.923 (worst 0.8668), app score AUROC 0.9084, beyond-app-score AUROC 0.6562.
 
-Specificity at the screen threshold by comparison group: typical 84.5%, id 66.8%, adhd 75.5%, language 67.0%, anxiety_other 71.6%.
+Specificity at the screen threshold by comparison group: typical 83.2%, id 67.2%, adhd 76.3%, language 65.9%, anxiety_other 69.4%.
 
 | Subgroup | n | AUROC | Sensitivity | Specificity |
 |---|---|---|---|---|
-| female | 8848 | 0.896 | 86.6% | 76.2% |
-| male | 15085 | 0.922 | 91.0% | 74.9% |
-| age 2-3 | 4473 | 0.914 | 90.1% | 73.0% |
-| age 4-6 | 6464 | 0.928 | 90.8% | 76.1% |
-| age 7-12 | 12996 | 0.915 | 89.7% | 76.0% |
+| female | 8848 | 0.895 | 87.0% | 75.5% |
+| male | 15085 | 0.923 | 91.2% | 74.1% |
+| age 2-3 | 4473 | 0.913 | 90.1% | 72.2% |
+| age 4-6 | 6464 | 0.926 | 91.4% | 75.4% |
+| age 7-12 | 12996 | 0.916 | 89.8% | 75.3% |
 
 ### Referral and severity heads
 
-- Referral AUROC 0.7992 (app score 0.779).
-- Severity: macro-F1 0.5285, quadratic-weighted kappa 0.7381 (app concern level vs. clinician severity: 0.4488).
+- Referral AUROC 0.814 (app score 0.7894).
+- Severity: macro-F1 0.5264, quadratic-weighted kappa 0.7368 (app concern level vs. clinician severity: 0.4316).
 
 ## Conversational model
 
@@ -140,23 +140,23 @@ Every prediction can be explained two ways, in Python (`vaakya_ml/explain.py`) a
 
 ### Questionnaire model
 
-- Share of SHAP attribution on the app's own score features (totals, percentages, counts): **37.1%**.
+- Share of SHAP attribution on the app's own score features (totals, percentages, counts): **25.7%**.
   The rest comes from individual answers, domain patterns, red flags and age. This is the same "not just
   copying the formula" question as the beyond-app-score AUROC, seen from the inside.
-- LIME vs. SHAP agreement over 150 sessions: mean rank correlation 0.5964, and LIME's top component is in SHAP's top three 47.3% of the time.
+- LIME vs. SHAP agreement over 150 sessions: mean rank correlation 0.6469, and LIME's top component is in SHAP's top three 36.0% of the time.
 
 | Input group | Mean absolute SHAP (log-odds) |
 |---|---|
-| percent | 1.0387 |
-| social domain summary | 0.4548 |
-| communication domain summary | 0.2065 |
-| Q24 Shows repetitive body movements | 0.1247 |
-| Q15 Lost words or speech they previously used | 0.1217 |
-| Q28 Has frequent intense tantrums | 0.1033 |
-| Q16 Has difficulty using or understanding gestures, pointing, or other non-verbal communication | 0.0905 |
-| Q21 Frequently uses made-up or unclear words that others cannot understand | 0.0874 |
-| Q20 Has difficulty starting or continuing a back-and-forth conversation | 0.0779 |
-| Q30 Strongly insists that routines, activities, or arrangements stay the same | 0.0734 |
+| percent | 0.7857 |
+| social domain summary | 0.5559 |
+| communication domain summary | 0.3525 |
+| Q24 Shows repetitive body movements | 0.1361 |
+| cognitive domain summary | 0.1158 |
+| Q15 Lost words or speech they previously used | 0.1122 |
+| Q30 Strongly insists that routines, activities, or arrangements stay the same | 0.1089 |
+| Q20 Has difficulty starting or continuing a back-and-forth conversation | 0.0992 |
+| Q25 Has an unusually strong attachment to a particular non-living object | 0.099 |
+| Q28 Has frequent intense tantrums | 0.0887 |
 
 ### Conversational model
 
@@ -186,11 +186,11 @@ the rest stayed unasked. Run with `python -m vaakya_ml.external_qchat`.
 
 | Score | AUROC | 95% CI |
 |---|---|---|
-| Questionnaire model | 0.8146 | 0.76-0.8641 |
+| Questionnaire model | 0.8358 | 0.7831-0.8814 |
 | App percent score (same mapped items) | 0.8351 | 0.7838-0.8818 |
 | Q-CHAT's own total (reference) | 0.852 | |
 
-Beyond-app-score AUROC: 0.5237 (422 comparable pairs).
+Beyond-app-score AUROC: 0.5261 (422 comparable pairs).
 
 **Reading:** on real children the model separates autism from typical development about as well as the
 app's simple percent score, and does not add measurable signal beyond it. The advantage seen on simulated
