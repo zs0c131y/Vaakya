@@ -7,6 +7,7 @@ Tree encoding (parallel arrays, one entry per node):
   f: feature index, -1 for a leaf      t: split threshold (go left when x <= t)
   l, r: child node indices             m: 1 when a missing value goes left
   v: leaf value (raw log-odds contribution)
+  c: training samples reaching the node (cover, used by TreeSHAP)
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ def _tree(predictor) -> dict:
         "r": [int(x) for x in nodes["right"]],
         "m": [int(x) for x in nodes["missing_go_to_left"]],
         "v": [float(x) if is_leaf else 0.0 for x, is_leaf in zip(nodes["value"], leaf)],
+        "c": [int(x) for x in nodes["count"]],
     }
 
 

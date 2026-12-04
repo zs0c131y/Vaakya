@@ -32,7 +32,7 @@ from sklearn.preprocessing import StandardScaler
 from . import cohort as cohort_module
 from .cohort import ASD_GROUPS, COMMUNITY_MIX, Cohort, ShiftConfig, generate
 from .export import export_binary, export_multiclass, predict_binary, predict_multiclass
-from .features import CONVERSATION_FEATURES, ISAA_FEATURES, conversation_features, isaa_features
+from .features import CONVERSATION_FEATURES, ISAA_FEATURES, SCREENING_DOMAINS, conversation_features, isaa_features
 from .records import load_export
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -357,6 +357,24 @@ def parity_cases(kind: str, trained: dict, document: dict, c: Cohort, count: int
     return cases
 
 
+def explanation_cases(kind: str, document: dict, c: Cohort, count: int = 8, samples: int = 400) -> list[dict]:
+    """SHAP and LIME computed in Python; web/lib/classifier/explain.ts must reproduce them."""
+    from .explain import explain_conversation, explain_isaa
+    rng = np.random.default_rng(77)
+    cases = []
+    for i in rng.choice(len(c.group), size=count, replace=False):
+        seed = int(i) + 1
+        if kind == "isaa":
+            age = None if math.isnan(c.reported_age[i]) else float(c.reported_age[i])
+            result = explain_isaa(document, c.answers[i], age, samples, seed)
+            case = {"answers": {str(k): v for k, v in c.answers[i].items()}, "ageYears": age}
+        else:
+            result = explain_conversation(document, c.extractions[i], samples, seed)
+            case = {"extraction": c.extractions[i]}
+        cases.append({**case, "samples": samples, "seed": seed, **result})
+    return cases
+
+
 def adaptive_flow_cases(count: int = 300) -> list[dict]:
     """Question orders from the Python port; the TypeScript flow must ask the same questions."""
     from .isaa import ITEM_IDS, administer
@@ -366,6 +384,84 @@ def adaptive_flow_cases(count: int = 300) -> list[dict]:
         full = {i: int(rng.choice(6, p=[0.1, 0.3, 0.2, 0.15, 0.15, 0.1])) for i in ITEM_IDS}
         cases.append({"responses": {str(k): v for k, v in full.items()}, "asked": list(administer(full))})
     return cases
+
+
+FORMULA_FEATURES = {
+    "isaa": {"answered", "scored", "not_applicable", "total", "percent", "elevated", "elevated_domains", "completed"},
+    "conversation": {"affected_domains", "indicator_total", "app_total_score"} | {f"{d}_app_score" for d in SCREENING_DOMAINS},
+}
+
+
+def explanation_summary(kind: str, trained: dict, c: Cohort, document: dict, sample: int = 3000, lime_cases: int = 150) -> dict:
+    """Global SHAP importance (shap library) and a LIME-vs-SHAP agreement check."""
+    import shap
+    from scipy.stats import spearmanr
+
+    from .explain import (conversation_components, conversation_masked_features, isaa_components,
+                          isaa_masked_features, lime_explain)
+
+    names = ISAA_FEATURES if kind == "isaa" else CONVERSATION_FEATURES
+    head = trained["heads"]["asd"]
+    X = matrix(c, kind)[:sample]
+    phi = shap.TreeExplainer(head.model).shap_values(X) * head.calibration[0]
+    mean_abs = np.abs(phi).mean(axis=0)
+    order = np.argsort(-mean_abs)
+    total = float(mean_abs.sum())
+    formula = sum(float(mean_abs[names.index(n)]) for n in FORMULA_FEATURES[kind])
+
+    groups: dict[str, float] = {}
+    for name, value in zip(names, mean_abs):
+        if kind == "isaa":
+            if name.startswith(("item_", "na_")):
+                key = f"question {name.split('_')[1]}"
+            elif name.split("_")[0] in ("social", "emotional", "communication", "behaviour", "sensory", "cognitive"):
+                key = f"{name.split('_')[0]} domain summary"
+            else:
+                key = name
+        else:
+            key = next((d for d in SCREENING_DOMAINS if name.startswith(d)), name)
+        groups[key] = groups.get(key, 0.0) + float(value)
+
+    # LIME-vs-SHAP agreement on a sample of sessions: rank correlation between each component's LIME
+    # weight and the SHAP mass of the features built from that component.
+    rng = np.random.default_rng(5)
+    correlations, top_hits = [], []
+    for i in rng.choice(len(X), size=lime_cases, replace=False):
+        if kind == "isaa":
+            answers, age = c.answers[i], (None if math.isnan(c.reported_age[i]) else float(c.reported_age[i]))
+            components = isaa_components(answers, age)
+            featurize = lambda m, a=answers, g=age, comp=components: isaa_masked_features(a, g, comp, m)  # noqa: E731
+        else:
+            components = conversation_components(c.extractions[i])
+            featurize = lambda m, e=c.extractions[i], comp=components: conversation_masked_features(e, comp, m)  # noqa: E731
+        if len(components) < 4:
+            continue
+        lime = lime_explain(document["heads"]["asd"], components, featurize, samples=500, seed=int(i))
+        row_phi = dict(zip(names, phi[i]))
+        shap_mass = []
+        for comp in components:
+            if kind == "isaa":
+                shap_mass.append(row_phi.get(f"item_{comp.split('_')[1]}", 0.0) + row_phi.get(f"na_{comp.split('_')[1]}", 0.0) if comp != "age" else row_phi["age_years"])
+            elif comp.startswith("domain_"):
+                d = comp[len("domain_"):]
+                shap_mass.append(sum(row_phi[f"{d}_{s}"] for s in ("strength", "age_relevance", "indicators", "app_score")))
+            elif comp.startswith("flag_"):
+                shap_mass.append(row_phi[comp])
+            else:
+                shap_mass.append(row_phi["age_months"])
+        weights = [lime["weights"][comp] for comp in components]
+        rho = spearmanr(weights, shap_mass).statistic
+        if not math.isnan(rho):
+            correlations.append(rho)
+        top_hits.append(int(np.argmax(np.abs(weights))) in set(np.argsort(-np.abs(shap_mass))[:3]))
+    return {
+        "top_features": [{"feature": names[j], "mean_abs_shap": round(float(mean_abs[j]), 4)} for j in order[:15]],
+        "top_groups": [{"group": g, "mean_abs_shap": round(v, 4)} for g, v in sorted(groups.items(), key=lambda kv: -kv[1])[:12]],
+        "app_formula_feature_share": round(formula / total, 4) if total else None,
+        "lime_shap_spearman_mean": round(float(np.mean(correlations)), 4) if correlations else None,
+        "lime_top_component_in_shap_top3": round(float(np.mean(top_hits)), 4) if top_hits else None,
+        "sessions_compared": len(correlations),
+    }
 
 
 def calibration_check(seed: int) -> dict:
@@ -452,6 +548,9 @@ def main() -> None:
         for kind in trained:
             document = export_models(kind, trained[kind], report[kind]["test"], created)
             fixture[kind] = parity_cases(kind, trained[kind], document, test)
+            fixture[f"{kind}_explanations"] = explanation_cases(kind, document, test)
+            log(f"explaining {kind} model (SHAP, LIME)")
+            report[kind]["explanations"] = explanation_summary(kind, trained[kind], test, document)
         fixture["adaptive_flow"] = adaptive_flow_cases()
         FIXTURE.write_text(json.dumps(fixture, indent=1, allow_nan=False), encoding="utf-8")
         log("exported models and parity fixture")

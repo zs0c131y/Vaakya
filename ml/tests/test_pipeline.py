@@ -132,5 +132,55 @@ class ExportTests(unittest.TestCase):
         np.testing.assert_allclose(got3, model3.predict_proba(X), atol=1e-10)
 
 
+class ExplanationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        from sklearn.ensemble import HistGradientBoostingClassifier
+
+        from vaakya_ml.export import export_binary
+
+        rng = np.random.default_rng(3)
+        X = rng.normal(size=(1500, 6))
+        X[rng.random(X.shape) < 0.25] = np.nan
+        y = ((np.nan_to_num(X[:, 0]) + np.nan_to_num(X[:, 1]) * np.nan_to_num(X[:, 2])) > 0).astype(int)
+        cls.X = X
+        cls.model = HistGradientBoostingClassifier(max_iter=40, max_leaf_nodes=15, early_stopping=True, random_state=0).fit(X, y)
+        cls.head = export_binary(cls.model, (0.8, -0.1))
+
+    def test_tree_shap_matches_shap_library(self) -> None:
+        import shap
+
+        from vaakya_ml.explain import shap_binary
+
+        explainer = shap.TreeExplainer(self.model)
+        reference = explainer.shap_values(self.X[:40]) * 0.8
+        ours = np.array([shap_binary(self.head, list(row))[1] for row in self.X[:40]])
+        np.testing.assert_allclose(ours, reference, atol=1e-10)
+        base, _ = shap_binary(self.head, list(self.X[0]))
+        self.assertAlmostEqual(base, 0.8 * float(np.ravel(explainer.expected_value)[0]) - 0.1, places=10)
+
+    def test_shap_is_additive_on_calibrated_log_odds(self) -> None:
+        from vaakya_ml.explain import shap_binary
+        from vaakya_ml.export import predict_binary
+
+        for row in self.X[:20]:
+            base, phi = shap_binary(self.head, list(row))
+            self.assertAlmostEqual(1 / (1 + math.exp(-(base + sum(phi)))), predict_binary(self.head, list(row)), places=10)
+
+    def test_mulberry32_matches_reference_sequence(self) -> None:
+        from vaakya_ml.explain import mulberry32
+
+        draw = mulberry32(1)
+        # Reference values from the canonical JavaScript implementation.
+        self.assertEqual([round(draw(), 10) for _ in range(3)], [0.6270739406, 0.0027357212, 0.52744704])
+
+    def test_lime_masks_keep_the_full_session_first(self) -> None:
+        from vaakya_ml.explain import lime_masks
+
+        masks = lime_masks(5, 50, seed=4)
+        self.assertEqual(masks[0], [1] * 5)
+        self.assertTrue(all(0 <= sum(m) < 5 for m in masks[1:]))
+
+
 if __name__ == "__main__":
     unittest.main()

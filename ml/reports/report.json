@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-04T04:17:26+00:00",
+  "created_at": "2026-12-04T04:34:59+00:00",
   "generator": "vaakya.synthetic_isaa.v1",
   "seed": 7,
   "sizes": {
@@ -160,6 +160,124 @@
           "npv": 0.9438
         }
       }
+    },
+    "explanations": {
+      "top_features": [
+        {
+          "feature": "percent",
+          "mean_abs_shap": 1.0387
+        },
+        {
+          "feature": "social_mean",
+          "mean_abs_shap": 0.436
+        },
+        {
+          "feature": "communication_mean",
+          "mean_abs_shap": 0.1833
+        },
+        {
+          "feature": "item_24",
+          "mean_abs_shap": 0.1247
+        },
+        {
+          "feature": "item_15",
+          "mean_abs_shap": 0.1217
+        },
+        {
+          "feature": "item_28",
+          "mean_abs_shap": 0.103
+        },
+        {
+          "feature": "item_16",
+          "mean_abs_shap": 0.0905
+        },
+        {
+          "feature": "item_21",
+          "mean_abs_shap": 0.0874
+        },
+        {
+          "feature": "item_20",
+          "mean_abs_shap": 0.0779
+        },
+        {
+          "feature": "item_30",
+          "mean_abs_shap": 0.0734
+        },
+        {
+          "feature": "item_25",
+          "mean_abs_shap": 0.0685
+        },
+        {
+          "feature": "item_31",
+          "mean_abs_shap": 0.0625
+        },
+        {
+          "feature": "item_5",
+          "mean_abs_shap": 0.0447
+        },
+        {
+          "feature": "item_4",
+          "mean_abs_shap": 0.0445
+        },
+        {
+          "feature": "answered",
+          "mean_abs_shap": 0.0416
+        }
+      ],
+      "top_groups": [
+        {
+          "group": "percent",
+          "mean_abs_shap": 1.0387
+        },
+        {
+          "group": "social domain summary",
+          "mean_abs_shap": 0.4548
+        },
+        {
+          "group": "communication domain summary",
+          "mean_abs_shap": 0.2065
+        },
+        {
+          "group": "question 24",
+          "mean_abs_shap": 0.1247
+        },
+        {
+          "group": "question 15",
+          "mean_abs_shap": 0.1217
+        },
+        {
+          "group": "question 28",
+          "mean_abs_shap": 0.1033
+        },
+        {
+          "group": "question 16",
+          "mean_abs_shap": 0.0905
+        },
+        {
+          "group": "question 21",
+          "mean_abs_shap": 0.0874
+        },
+        {
+          "group": "question 20",
+          "mean_abs_shap": 0.0779
+        },
+        {
+          "group": "question 30",
+          "mean_abs_shap": 0.0734
+        },
+        {
+          "group": "question 25",
+          "mean_abs_shap": 0.0687
+        },
+        {
+          "group": "question 31",
+          "mean_abs_shap": 0.0625
+        }
+      ],
+      "app_formula_feature_share": 0.3711,
+      "lime_shap_spearman_mean": 0.5964,
+      "lime_top_component_in_shap_top3": 0.4733,
+      "sessions_compared": 150
     }
   },
   "conversation": {
@@ -292,6 +410,124 @@
           "npv": 0.9374
         }
       }
+    },
+    "explanations": {
+      "top_features": [
+        {
+          "feature": "app_total_score",
+          "mean_abs_shap": 1.2152
+        },
+        {
+          "feature": "social_communication_age_relevance",
+          "mean_abs_shap": 0.2539
+        },
+        {
+          "feature": "restricted_repetitive_age_relevance",
+          "mean_abs_shap": 0.2282
+        },
+        {
+          "feature": "social_communication_app_score",
+          "mean_abs_shap": 0.2014
+        },
+        {
+          "feature": "domains_with_information",
+          "mean_abs_shap": 0.1954
+        },
+        {
+          "feature": "language_communication_age_relevance",
+          "mean_abs_shap": 0.1543
+        },
+        {
+          "feature": "emotional_regulation_app_score",
+          "mean_abs_shap": 0.1284
+        },
+        {
+          "feature": "restricted_repetitive_app_score",
+          "mean_abs_shap": 0.1234
+        },
+        {
+          "feature": "sensory_age_relevance",
+          "mean_abs_shap": 0.1233
+        },
+        {
+          "feature": "adaptive_functioning_app_score",
+          "mean_abs_shap": 0.1163
+        },
+        {
+          "feature": "affected_domains",
+          "mean_abs_shap": 0.0791
+        },
+        {
+          "feature": "social_communication_strength",
+          "mean_abs_shap": 0.0766
+        },
+        {
+          "feature": "restricted_repetitive_strength",
+          "mean_abs_shap": 0.0699
+        },
+        {
+          "feature": "language_communication_app_score",
+          "mean_abs_shap": 0.0576
+        },
+        {
+          "feature": "language_communication_strength",
+          "mean_abs_shap": 0.0503
+        }
+      ],
+      "top_groups": [
+        {
+          "group": "app_total_score",
+          "mean_abs_shap": 1.2152
+        },
+        {
+          "group": "social_communication",
+          "mean_abs_shap": 0.5502
+        },
+        {
+          "group": "restricted_repetitive",
+          "mean_abs_shap": 0.4295
+        },
+        {
+          "group": "language_communication",
+          "mean_abs_shap": 0.2704
+        },
+        {
+          "group": "sensory",
+          "mean_abs_shap": 0.203
+        },
+        {
+          "group": "domains_with_information",
+          "mean_abs_shap": 0.1954
+        },
+        {
+          "group": "adaptive_functioning",
+          "mean_abs_shap": 0.1741
+        },
+        {
+          "group": "emotional_regulation",
+          "mean_abs_shap": 0.1586
+        },
+        {
+          "group": "affected_domains",
+          "mean_abs_shap": 0.0791
+        },
+        {
+          "group": "flag_self_harm_or_safety_risk",
+          "mean_abs_shap": 0.0409
+        },
+        {
+          "group": "age_months",
+          "mean_abs_shap": 0.04
+        },
+        {
+          "group": "flag_language_regression",
+          "mean_abs_shap": 0.032
+        }
+      ],
+      "app_formula_feature_share": 0.5743,
+      "lime_shap_spearman_mean": 0.683,
+      "lime_top_component_in_shap_top3": 0.9726,
+      "sessions_compared": 73
     }
   },
   "stress_tests": {

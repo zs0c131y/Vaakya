@@ -17,6 +17,23 @@ Both are gradient-boosted trees (`HistGradientBoostingClassifier`) with probabil
 separate split. Inputs are read from the same fields as the `vaakya.training_record.v1` export
 (`docs/data-export.md`), so real labeled sessions plug in without a schema change.
 
+## Explanations: SHAP and LIME
+
+Every prediction can be explained in Python (`vaakya_ml/explain.py`) and in the app
+(`web/lib/classifier/explain.ts`, `explainIsaa` / `explainConversation`), with parity tests between them.
+
+- **SHAP:** exact path-dependent TreeSHAP over the exported trees, checked against the `shap` library to
+  1e-10. Contributions are on the calibrated log-odds scale and add up exactly: base value + contributions
+  = log-odds of the reported probability.
+- **LIME:** a local linear surrogate over interpretable components: answered questions and age for a
+  questionnaire; discussed domains, raised red flags and age for a conversation. Each perturbed sample
+  hides some components, as if they had never been asked. Weights come from a weighted ridge regression
+  (`lime.lime_base.LimeBase`). Sampling uses a seeded generator, so the same session always gets the same
+  explanation, in either language.
+
+`train.py` also reports global SHAP importance, the share of attribution on the app's own score features,
+and LIME-vs-SHAP agreement. See the model card.
+
 ## Why simulated data, and how it avoids copying the app's formula
 
 No public item-level ISAA dataset exists, and the public autism-screening sets compute their label from
@@ -93,6 +110,7 @@ ml/
   vaakya_ml/features.py        feature definitions (mirrored in web/lib/classifier/features.ts)
   vaakya_ml/train.py           train, calibrate, stress-test, export
   vaakya_ml/export.py          scikit-learn trees -> JSON, plus a reference evaluator
+  vaakya_ml/explain.py         SHAP (TreeSHAP) and LIME explanations
   vaakya_ml/records.py         reader for the app's labeled-session export
   vaakya_ml/external_qchat.py  external validation on the Polish Q-CHAT dataset
   vaakya_ml/model_card.py      renders reports/MODEL_CARD.md

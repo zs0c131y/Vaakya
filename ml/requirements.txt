@@ -1,5 +1,7 @@
 numpy>=2.0
 scipy>=1.13
 scikit-learn>=1.5
+shap>=0.46
+lime>=0.2
 # Only needed for the external Q-CHAT validation (reads the SPSS file).
 pyreadstat>=1.2

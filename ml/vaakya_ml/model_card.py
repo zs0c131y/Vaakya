@@ -6,6 +6,26 @@ import json
 from pathlib import Path
 
 
+ISAA_TS = Path(__file__).resolve().parents[2] / "web" / "lib" / "isaa.ts"
+
+
+def _question_texts() -> dict[int, str]:
+    import re
+    try:
+        rows = re.findall(r'^\s*\["\w+","[^"]*","[^"]*","([^"]*)"\]', ISAA_TS.read_text(encoding="utf-8"), flags=re.MULTILINE)
+    except OSError:
+        return {}
+    return {i + 1: text for i, text in enumerate(rows)}
+
+
+def _readable(feature: str, questions: dict[int, str]) -> str:
+    for prefix, suffix in (("item_", ""), ("na_", " (not applicable)"), ("question ", "")):
+        if feature.startswith(prefix) and feature[len(prefix):].isdigit():
+            number = int(feature[len(prefix):])
+            return f"Q{number} {questions.get(number, '')}{suffix}".strip()
+    return feature.replace("_", " ")
+
+
 def _pct(value) -> str:
     return "n/a" if value is None else f"{value * 100:.1f}%"
 
@@ -119,6 +139,37 @@ def write_model_card(report: dict, path: Path) -> None:
             + ".",
             "",
         ]
+
+    if report["isaa"].get("explanations"):
+        questions = _question_texts()
+        lines += [
+            "## Explanations (SHAP and LIME)",
+            "",
+            "Every prediction can be explained two ways, in Python (`vaakya_ml/explain.py`) and in the app",
+            "(`web/lib/classifier/explain.ts`), with parity tests between them:",
+            "",
+            "- **SHAP** (exact TreeSHAP, checked against the `shap` library): how much each input moved this session's",
+            "  autism log-odds away from the average session. The contributions add up exactly to the prediction.",
+            "- **LIME** (local surrogate, regression from the `lime` library): how the probability changes when individual",
+            "  answers, domains or red flags are hidden, as if they had never been asked or mentioned.",
+            "",
+        ]
+        for kind, title in (("isaa", "Questionnaire model"), ("conversation", "Conversational model")):
+            ex = report[kind]["explanations"]
+            lines += [
+                f"### {title}",
+                "",
+                f"- Share of SHAP attribution on the app's own score features (totals, percentages, counts): **{_pct(ex['app_formula_feature_share'])}**.",
+                "  The rest comes from individual answers, domain patterns, red flags and age. This is the same \"not just",
+                "  copying the formula\" question as the beyond-app-score AUROC, seen from the inside.",
+                f"- LIME vs. SHAP agreement over {ex['sessions_compared']} sessions: mean rank correlation {ex['lime_shap_spearman_mean']},"
+                f" and LIME's top component is in SHAP's top three {_pct(ex['lime_top_component_in_shap_top3'])} of the time.",
+                "",
+                "| Input group | Mean absolute SHAP (log-odds) |",
+                "|---|---|",
+            ]
+            lines += [f"| {_readable(g['group'], questions)} | {g['mean_abs_shap']} |" for g in ex["top_groups"][:10]]
+            lines.append("")
 
     external_path = path.parent / "external_qchat.json"
     if external_path.exists():

@@ -28,6 +28,6 @@ Before submitting a change, run `npm run typecheck`, `npm run lint`, `npm test`,
 
 ## Current boundaries
 
-The application uses a hosted language model and hosted speech transcription; it does not include the Python/FastAPI, fine-tuned Whisper, SHAP, or LIME stack described in older project materials. Structured outputs are aids for clinician review and must not be treated as a diagnosis, clinical severity assessment, or independently validated screening result.
+The application uses a hosted language model and hosted speech transcription; it does not include the Python/FastAPI or fine-tuned Whisper stack described in older project materials. A proof-of-concept classifier with SHAP and LIME explanations lives in `ml/` and `web/lib/classifier/`; it is trained on simulated data and is not wired into the product. Structured outputs are aids for clinician review and must not be treated as a diagnosis, clinical severity assessment, or independently validated screening result.
 
 The repository is suitable for a clinician-supervised pilot only. An unrestricted public release requires completed clinical validation and protocol approvals, privacy/legal review, tested backup and disaster recovery procedures, a distributed rate-limit provider, and external error monitoring.

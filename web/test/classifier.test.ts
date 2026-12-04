@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { nextIsaaQuestionId, type IsaaAnswer } from "@/lib/isaa"
 import { conversationFeatures, isaaFeatures } from "@/lib/classifier/features"
+import { explainConversation, explainIsaa } from "@/lib/classifier/explain"
 import { CONVERSATION_MODEL, ISAA_MODEL, predictConversation, predictIsaa, predictWithModel } from "@/lib/classifier/model"
 import parityFixture from "@/lib/classifier/parity-fixture.json"
 
@@ -43,6 +44,79 @@ describe("classifier parity with the Python training pipeline", () => {
 
   it("scores conversational sessions identically", () => {
     for (const c of fixture.conversation) expectPrediction(predictConversation(c.extraction), c.expected)
+  })
+})
+
+type ExplanationCase = {
+  samples: number
+  seed: number
+  shap: { base: number; contributions: number[] }
+  lime: { intercept: number | null; score: number | null; weights: Record<string, number> }
+}
+
+function expectExplanation(actual: ReturnType<typeof explainIsaa>, expected: ExplanationCase, features: string[]) {
+  expect(actual.shap.baseValue).toBeCloseTo(expected.shap.base, 9)
+  const byFeature = Object.fromEntries(actual.shap.contributions.map((c) => [c.feature, c.contribution]))
+  features.forEach((feature, i) => expect(byFeature[feature] ?? 0).toBeCloseTo(expected.shap.contributions[i], 9))
+  if (expected.lime.intercept === null) {
+    expect(actual.lime).toBeNull()
+    return
+  }
+  expect(actual.lime?.intercept).toBeCloseTo(expected.lime.intercept, 6)
+  expect(actual.lime?.score).toBeCloseTo(expected.lime.score as number, 6)
+  for (const weight of actual.lime?.weights ?? []) expect(weight.weight).toBeCloseTo(expected.lime.weights[weight.component], 6)
+  expect(actual.lime?.weights).toHaveLength(Object.keys(expected.lime.weights).length)
+}
+
+describe("SHAP and LIME parity with the Python pipeline", () => {
+  const explanations = parityFixture as unknown as {
+    isaa_explanations: (ExplanationCase & { answers: Record<string, number>; ageYears: number | null })[]
+    conversation_explanations: (ExplanationCase & { extraction: Parameters<typeof conversationFeatures>[0] })[]
+  }
+
+  it("explains questionnaire sessions identically", () => {
+    for (const c of explanations.isaa_explanations) {
+      expectExplanation(explainIsaa(toAnswers(c.answers), c.ageYears, { limeSamples: c.samples, seed: c.seed }), c, ISAA_MODEL.features)
+    }
+  })
+
+  it("explains conversational sessions identically", () => {
+    for (const c of explanations.conversation_explanations) {
+      expectExplanation(explainConversation(c.extraction, { limeSamples: c.samples, seed: c.seed }), c, CONVERSATION_MODEL.features)
+    }
+  })
+})
+
+describe("explanations", () => {
+  const answers = { 1: 5, 2: 4, 4: 5, 15: 1, 16: 4, 20: 5, 24: 4, 29: 1, 30: 3, 31: 4 } as Record<number, IsaaAnswer>
+
+  it("SHAP contributions add up to the predicted probability", () => {
+    const explanation = explainIsaa(answers, 5)
+    const sum = explanation.shap.baseValue + explanation.shap.contributions.reduce((a, c) => a + c.contribution, 0)
+    expect(sum).toBeCloseTo(explanation.shap.outputValue, 12)
+    expect(1 / (1 + Math.exp(-sum))).toBeCloseTo(explanation.prediction.autismProbability, 12)
+  })
+
+  it("orders contributions by size and labels them readably", () => {
+    const { contributions } = explainIsaa(answers, 5).shap
+    for (let i = 1; i < contributions.length; i++) {
+      expect(Math.abs(contributions[i - 1].contribution)).toBeGreaterThanOrEqual(Math.abs(contributions[i].contribution))
+    }
+    expect(contributions.every((c) => c.label && !c.label.includes("_"))).toBe(true)
+  })
+
+  it("gives LIME a weight for every answered question and the age", () => {
+    const { lime } = explainIsaa(answers, 5, { limeSamples: 300 })
+    expect(lime?.weights.map((w) => w.component).sort()).toEqual([...Object.keys(answers).map((id) => `item_${id}`), "age"].sort())
+  })
+
+  it("is deterministic for a given seed", () => {
+    expect(explainIsaa(answers, 5, { limeSamples: 200, seed: 9 }).lime).toEqual(explainIsaa(answers, 5, { limeSamples: 200, seed: 9 }).lime)
+  })
+
+  it("returns no LIME explanation when there is nothing to vary", () => {
+    expect(explainIsaa({}).lime).toBeNull()
+    expect(explainConversation({}).lime).toBeNull()
   })
 })
 

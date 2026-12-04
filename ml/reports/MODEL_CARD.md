@@ -1,6 +1,6 @@
 # Vaakya classifier proof of concept: model card
 
-Generated 2026-12-04T04:17:26+00:00 by `python -m vaakya_ml.train` (seed 7, generator `vaakya.synthetic_isaa.v1`).
+Generated 2026-12-04T04:34:59+00:00 by `python -m vaakya_ml.train` (seed 7, generator `vaakya.synthetic_isaa.v1`).
 
 > **Status: proof of concept, trained only on simulated data. Not clinically validated.** These figures
 > describe how well the models recover the simulator's own ground truth. They are not evidence of
@@ -127,6 +127,56 @@ Specificity at the screen threshold by comparison group: typical 76.2%, id 57.2%
 
 - Referral AUROC 0.814 (app score 0.7869).
 - Severity: macro-F1 0.5141, quadratic-weighted kappa 0.7193.
+
+## Explanations (SHAP and LIME)
+
+Every prediction can be explained two ways, in Python (`vaakya_ml/explain.py`) and in the app
+(`web/lib/classifier/explain.ts`), with parity tests between them:
+
+- **SHAP** (exact TreeSHAP, checked against the `shap` library): how much each input moved this session's
+  autism log-odds away from the average session. The contributions add up exactly to the prediction.
+- **LIME** (local surrogate, regression from the `lime` library): how the probability changes when individual
+  answers, domains or red flags are hidden, as if they had never been asked or mentioned.
+
+### Questionnaire model
+
+- Share of SHAP attribution on the app's own score features (totals, percentages, counts): **37.1%**.
+  The rest comes from individual answers, domain patterns, red flags and age. This is the same "not just
+  copying the formula" question as the beyond-app-score AUROC, seen from the inside.
+- LIME vs. SHAP agreement over 150 sessions: mean rank correlation 0.5964, and LIME's top component is in SHAP's top three 47.3% of the time.
+
+| Input group | Mean absolute SHAP (log-odds) |
+|---|---|
+| percent | 1.0387 |
+| social domain summary | 0.4548 |
+| communication domain summary | 0.2065 |
+| Q24 Shows repetitive body movements | 0.1247 |
+| Q15 Lost words or speech they previously used | 0.1217 |
+| Q28 Has frequent intense tantrums | 0.1033 |
+| Q16 Has difficulty using or understanding gestures, pointing, or other non-verbal communication | 0.0905 |
+| Q21 Frequently uses made-up or unclear words that others cannot understand | 0.0874 |
+| Q20 Has difficulty starting or continuing a back-and-forth conversation | 0.0779 |
+| Q30 Strongly insists that routines, activities, or arrangements stay the same | 0.0734 |
+
+### Conversational model
+
+- Share of SHAP attribution on the app's own score features (totals, percentages, counts): **57.4%**.
+  The rest comes from individual answers, domain patterns, red flags and age. This is the same "not just
+  copying the formula" question as the beyond-app-score AUROC, seen from the inside.
+- LIME vs. SHAP agreement over 73 sessions: mean rank correlation 0.683, and LIME's top component is in SHAP's top three 97.3% of the time.
+
+| Input group | Mean absolute SHAP (log-odds) |
+|---|---|
+| app total score | 1.2152 |
+| social communication | 0.5502 |
+| restricted repetitive | 0.4295 |
+| language communication | 0.2704 |
+| sensory | 0.203 |
+| domains with information | 0.1954 |
+| adaptive functioning | 0.1741 |
+| emotional regulation | 0.1586 |
+| affected domains | 0.0791 |
+| flag self harm or safety risk | 0.0409 |
 
 ## External validation on real children (Polish Q-CHAT)
 
