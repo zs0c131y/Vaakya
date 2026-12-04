@@ -29,6 +29,8 @@ ENV/
 *.ckpt
 *.safetensors
 models/
+# Small JSON classifier models shipped with the web app (see ml/README.md).
+!web/lib/classifier/models/
 checkpoints/
 data/
 datasets/

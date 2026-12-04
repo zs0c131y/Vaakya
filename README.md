@@ -12,6 +12,7 @@ The shipped application is a Next.js web service. It offers a consent-led caregi
 - [Privacy, security, and retention](docs/privacy-security.md)
 - [Fly.io deployment and release checklist](docs/operations.md)
 - [Clinician-labeled data export](docs/data-export.md)
+- [Classifier proof of concept](ml/README.md)
 
 ## Quick start
 

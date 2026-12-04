@@ -1,0 +1,5 @@
+numpy>=2.0
+scipy>=1.13
+scikit-learn>=1.5
+# Only needed for the external Q-CHAT validation (reads the SPSS file).
+pyreadstat>=1.2

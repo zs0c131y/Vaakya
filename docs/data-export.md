@@ -62,7 +62,8 @@ see there's something to export before downloading.
   },
   "features":
     // sessionType === "isaa_questionnaire"
-    { "kind": "isaa_questionnaire", "answers": { "1": 4, "2": 3, "...": "..." }, "outcome": { /* IsaaOutcome */ } }
+    { "kind": "isaa_questionnaire", "answers": { "1": 4, "2": 3, "...": "..." }, "outcome": { /* IsaaOutcome */ },
+      "intake": { "ageYears": 4 } }        // present only when the caregiver gave the child's age
     // sessionType === "chat" (default when unset)
     | { "kind": "conversational", "messages": [{ "role": "user" | "ai", "content": "string" }], "latest_screening": { /* ScreeningAnalysis */ } | null }
 }
@@ -73,6 +74,15 @@ on every transcript (see [Privacy, security, and retention](privacy-security.md)
 de-identified: caregiver name, email, and phone are stripped from the ISAA intake, and
 email/phone/URL/handle/name patterns are scrubbed from conversational message content and screening
 evidence quotes before they ever reach `researchView`.
+
+Only the child's age is exported from the intake. It is already kept in the de-identified research view
+and is an input to the questionnaire classifier.
+
+## Training a classifier on the export
+
+The proof-of-concept pipeline in [`ml/`](../ml/README.md) reads this file directly:
+`python -m vaakya_ml.train --real <export.jsonl>` validates the models on labeled sessions, and
+`--train-on-real` also adds them to training. The governance requirement below still applies.
 
 ## Access control
 

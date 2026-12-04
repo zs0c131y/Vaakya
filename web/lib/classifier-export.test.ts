@@ -59,6 +59,27 @@ describe("buildClassifierExportRecord", () => {
     })
   })
 
+  it("exports only the child's age from the de-identified intake", () => {
+    const record = buildClassifierExportRecord({
+      ...labeledIsaaDoc,
+      researchView: { isaa: { ...labeledIsaaDoc.researchView!.isaa!, intake: { ageYears: 4 } } },
+    })
+    expect(record?.features).toEqual({
+      kind: "isaa_questionnaire",
+      answers: { 1: 4, 2: 3 },
+      outcome: { severityLevel: "high", completed: true },
+      intake: { ageYears: 4 },
+    })
+  })
+
+  it("omits the intake when the age was not given", () => {
+    const record = buildClassifierExportRecord({
+      ...labeledIsaaDoc,
+      researchView: { isaa: { ...labeledIsaaDoc.researchView!.isaa!, intake: { ageYears: null } } },
+    })
+    expect(record?.features).not.toHaveProperty("intake")
+  })
+
   it("returns null for a labeled ISAA session missing its answers", () => {
     expect(
       buildClassifierExportRecord({

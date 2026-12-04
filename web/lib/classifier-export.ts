@@ -9,7 +9,7 @@ export type ClassifierExportLabel = {
 }
 
 export type ClassifierExportFeatures =
-  | { kind: "isaa_questionnaire"; answers: Record<number, number>; outcome: unknown }
+  | { kind: "isaa_questionnaire"; answers: Record<number, number>; outcome: unknown; intake?: { ageYears: number } }
   | { kind: "conversational"; messages: { role: string; content: string }[]; latest_screening: unknown }
 
 export type ClassifierExportRecord = {
@@ -38,7 +38,7 @@ export type ClassifierExportSourceDoc = {
   } | null
   researchView?: {
     messages?: ResearchViewMessage[]
-    isaa?: { answers?: Record<number, number>; outcome?: unknown } | null
+    isaa?: { answers?: Record<number, number>; outcome?: unknown; intake?: { ageYears?: number | null } | null } | null
   } | null
 }
 
@@ -70,6 +70,10 @@ export function buildClassifierExportRecord(doc: ClassifierExportSourceDoc): Cla
     const outcome = doc.researchView?.isaa?.outcome
     if (!answers || !outcome) return null
     features = { kind: "isaa_questionnaire", answers, outcome }
+    // Child age is kept in the de-identified research view and is a model input; nothing else
+    // from the intake is exported.
+    const ageYears = doc.researchView?.isaa?.intake?.ageYears
+    if (typeof ageYears === "number" && Number.isFinite(ageYears) && ageYears > 0) features.intake = { ageYears }
   } else {
     const messages = (doc.researchView?.messages || [])
       .filter((message): message is Required<Pick<ResearchViewMessage, "role" | "content">> & ResearchViewMessage => Boolean(message.content))
