@@ -65,6 +65,10 @@ type FollowUpSuggestion = { label: string; message: string }
 const CONSENT_KEY = "vaakya-research-consent-v1"
 const CLIENT_KEY = "vaakya-client-id"
 const FOLLOW_UP_ACTION_KEY = "vaakya-follow-up-action"
+// Conversations are kept in sessionStorage so a reload restores them, while
+// closing the tab clears them and nothing is left behind on a shared device.
+const CHATS_KEY = "vaakya-chats-session-v1"
+const MAX_STORED_CHATS = 50
 const isServer = typeof window === "undefined"
 
 const starterPrompts = [
@@ -120,6 +124,43 @@ function loadFollowUpAction(): FollowUpAction | null {
   if (isServer) return null
   const stored = localStorage.getItem(FOLLOW_UP_ACTION_KEY)
   return stored === "send" || stored === "fill" ? stored : null
+}
+
+function loadStoredChats(): { chats: Chat[]; activeId: string } | null {
+  if (isServer) return null
+  try {
+    const raw = sessionStorage.getItem(CHATS_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { chats?: unknown; activeId?: unknown }
+    if (!Array.isArray(parsed.chats)) return null
+
+    const chats: Chat[] = []
+    for (const item of parsed.chats.slice(0, MAX_STORED_CHATS)) {
+      const chat = item as Partial<Chat> | null
+      if (!chat || typeof chat.id !== "string" || !chat.id || typeof chat.title !== "string" || !Array.isArray(chat.messages)) continue
+      const messages: Message[] = []
+      for (const entry of chat.messages) {
+        const message = entry as Partial<Message> | null
+        if (!message || typeof message.id !== "string" || typeof message.content !== "string") continue
+        if (message.role !== "user" && message.role !== "ai") continue
+        // A reply that was still streaming when the page reloaded cannot resume.
+        const interrupted = message.status === "streaming"
+        if (interrupted && !message.content) continue
+        messages.push({
+          ...(message as Message),
+          type: "text",
+          status: interrupted ? "error" : message.status,
+        })
+      }
+      if (messages.length === 0) continue
+      chats.push({ id: chat.id, title: chat.title, messages, createdAt: Number(chat.createdAt) || Date.now() })
+    }
+    if (chats.length === 0) return null
+    const activeId = chats.some((chat) => chat.id === parsed.activeId) ? (parsed.activeId as string) : chats[0].id
+    return { chats, activeId }
+  } catch {
+    return null
+  }
 }
 
 function freshChat(): Chat {
@@ -263,9 +304,15 @@ export default function ExplorePage() {
     } catch {
       // Browser storage may be unavailable.
     }
-    const firstChat = freshChat()
-    setChats([firstChat])
-    setActiveChatId(firstChat.id)
+    const restored = loadStoredChats()
+    if (restored) {
+      setChats(restored.chats)
+      setActiveChatId(restored.activeId)
+    } else {
+      const firstChat = freshChat()
+      setChats([firstChat])
+      setActiveChatId(firstChat.id)
+    }
     const accepted = !isServer && localStorage.getItem(CONSENT_KEY) === "accepted"
     setConsentAccepted(accepted)
     setShowConsent(!accepted)
@@ -279,6 +326,17 @@ export default function ExplorePage() {
     setFollowUpAction(loadFollowUpAction())
     setMounted(true)
   }, [])
+
+  useEffect(() => {
+    if (!mounted || chats.length === 0) return
+    try {
+      const stored = chats.filter((chat) => chat.messages.some((message) => message.role === "user")).slice(0, MAX_STORED_CHATS)
+      if (stored.length === 0) sessionStorage.removeItem(CHATS_KEY)
+      else sessionStorage.setItem(CHATS_KEY, JSON.stringify({ chats: stored, activeId: activeChatId }))
+    } catch {
+      // Storage can be full or unavailable (private browsing); the chat still works.
+    }
+  }, [activeChatId, chats, mounted])
 
   useEffect(() => {
     if (!mounted || !clientId || !activeChat || !hasUserMessages) return
