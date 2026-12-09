@@ -65,9 +65,9 @@ type FollowUpSuggestion = { label: string; message: string }
 const CONSENT_KEY = "vaakya-research-consent-v1"
 const CLIENT_KEY = "vaakya-client-id"
 const FOLLOW_UP_ACTION_KEY = "vaakya-follow-up-action"
-// Conversations are kept in sessionStorage so a reload restores them, while
-// closing the tab clears them and nothing is left behind on a shared device.
-const CHATS_KEY = "vaakya-chats-session-v1"
+// Conversations are kept in localStorage so they survive reloads, closed tabs
+// and browser restarts. They are removed when the user deletes them.
+const CHATS_KEY = "vaakya-chats-v2"
 const MAX_STORED_CHATS = 50
 const isServer = typeof window === "undefined"
 
@@ -129,7 +129,7 @@ function loadFollowUpAction(): FollowUpAction | null {
 function loadStoredChats(): { chats: Chat[]; activeId: string } | null {
   if (isServer) return null
   try {
-    const raw = sessionStorage.getItem(CHATS_KEY)
+    const raw = localStorage.getItem(CHATS_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as { chats?: unknown; activeId?: unknown }
     if (!Array.isArray(parsed.chats)) return null
@@ -331,8 +331,8 @@ export default function ExplorePage() {
     if (!mounted || chats.length === 0) return
     try {
       const stored = chats.filter((chat) => chat.messages.some((message) => message.role === "user")).slice(0, MAX_STORED_CHATS)
-      if (stored.length === 0) sessionStorage.removeItem(CHATS_KEY)
-      else sessionStorage.setItem(CHATS_KEY, JSON.stringify({ chats: stored, activeId: activeChatId }))
+      if (stored.length === 0) localStorage.removeItem(CHATS_KEY)
+      else localStorage.setItem(CHATS_KEY, JSON.stringify({ chats: stored, activeId: activeChatId }))
     } catch {
       // Storage can be full or unavailable (private browsing); the chat still works.
     }
