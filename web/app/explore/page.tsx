@@ -17,6 +17,7 @@ import {
   Menu,
   Mic,
   Pencil,
+  PenLine,
   Plus,
   RefreshCw,
   Send,
@@ -36,6 +37,7 @@ import {
   useSidebarCollapse,
 } from "@/components/sidebar"
 import type { ScreeningAnalysis } from "@/lib/screening"
+import { findReplyBlank, hasReplyBlank } from "@/lib/reply-template"
 import { formatTranscript, recommendationLabel, safeTranscriptFileName, scoreBreakdown } from "@/lib/transcript"
 import BrandMark from "@/components/BrandMark"
 import Dialog from "@/components/Dialog"
@@ -626,10 +628,25 @@ export default function ExplorePage() {
       .map((message) => ({ role: message.role === "ai" ? "assistant" : "user", content: message.content })),
   [messages])
 
+  const selectReplyBlank = (from = 0) => {
+    const input = inputRef.current
+    if (!input) return false
+    const blank = findReplyBlank(input.value, from)
+    if (!blank) return false
+    input.focus()
+    input.setSelectionRange(blank.start, blank.end)
+    return true
+  }
+
   const handleSend = async (overrideText?: string) => {
     const text = (overrideText ?? inputText).trim()
     if (!text || isLoading || !activeChat || !consentAccepted) {
       if (!consentAccepted) setShowConsent(true)
+      return
+    }
+    if (overrideText === undefined && hasReplyBlank(text)) {
+      selectReplyBlank()
+      setShareMessage("Fill in the blank before sending.")
       return
     }
 
@@ -765,20 +782,28 @@ export default function ExplorePage() {
     }
   }
 
-  const handleKeyDown = (event: React.KeyboardEvent) => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Tab moves between the blanks of a fill-in reply; it tabs out normally once they are filled.
+    if (event.key === "Tab" && !event.shiftKey && hasReplyBlank(event.currentTarget.value)) {
+      if (selectReplyBlank(event.currentTarget.selectionEnd)) event.preventDefault()
+      return
+    }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault()
       handleSend()
     }
   }
 
-  const runFollowUpAction = (question: string, action: FollowUpAction) => {
-    if (action === "send") {
-      handleSend(question)
+  const runFollowUpAction = (reply: string, action: FollowUpAction) => {
+    if (action === "send" && !hasReplyBlank(reply)) {
+      handleSend(reply)
       return
     }
-    setInputText(question)
-    setTimeout(() => inputRef.current?.focus(), 50)
+    setInputText(reply)
+    // Wait for the message box to render the new text, then select the first blank to type over.
+    setTimeout(() => {
+      if (!selectReplyBlank()) inputRef.current?.focus()
+    }, 50)
   }
 
   const chooseFollowUpAction = (action: FollowUpAction) => {
@@ -801,16 +826,21 @@ export default function ExplorePage() {
     setShareMessage("Done. We'll ask again next time.")
   }
 
-  const handleFollowUpClick = (question: string) => {
+  const handleFollowUpClick = (reply: string) => {
     if (!consentAccepted) {
       setShowConsent(true)
       return
     }
-    if (!followUpAction) {
-      setPendingFollowUp(question)
+    // A reply with blanks always goes to the message box, so the preference question doesn't apply.
+    if (hasReplyBlank(reply)) {
+      runFollowUpAction(reply, "fill")
       return
     }
-    runFollowUpAction(question, followUpAction)
+    if (!followUpAction) {
+      setPendingFollowUp(reply)
+      return
+    }
+    runFollowUpAction(reply, followUpAction)
   }
 
   const startRecording = async () => {
@@ -1127,20 +1157,26 @@ export default function ExplorePage() {
       {suggestedFollowUps.length > 0 && (
         <div className="mb-3">
           <p className="mb-2 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-taupe-light">
-            Helpful next questions
+            Quick replies
           </p>
           <div className="flex flex-wrap justify-center gap-2">
-            {suggestedFollowUps.map((suggestion) => (
-              <button
-                key={suggestion.label}
-                type="button"
-                onClick={() => handleFollowUpClick(suggestion.message)}
-                disabled={isLoading}
-                className="rounded-full border border-line-faint bg-card px-3.5 py-2 text-xs font-bold text-taupe-dark shadow-sm transition hover:border-terra/40 hover:text-terra-deep disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {suggestion.label}
-              </button>
-            ))}
+            {suggestedFollowUps.map((suggestion) => {
+              const needsDetails = hasReplyBlank(suggestion.message)
+              return (
+                <button
+                  key={`${suggestion.label}:${suggestion.message}`}
+                  type="button"
+                  onClick={() => handleFollowUpClick(suggestion.message)}
+                  disabled={isLoading}
+                  title={suggestion.message}
+                  aria-label={needsDetails ? `Fill in: ${suggestion.message}` : `Reply: ${suggestion.message}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line-faint bg-card px-3.5 py-2 text-xs font-bold text-taupe-dark shadow-sm transition hover:border-terra/40 hover:text-terra-deep disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {needsDetails && <PenLine size={13} aria-hidden="true" className="shrink-0 text-terra" />}
+                  {suggestion.label}
+                </button>
+              )
+            })}
           </div>
         </div>
       )}
@@ -1580,21 +1616,21 @@ export default function ExplorePage() {
                 </button>
               </div>
 
-              <h2 id="follow-up-preference-title" className="mt-4 font-display text-2xl leading-tight text-espresso">What should happen when you tap a suggestion?</h2>
+              <h2 id="follow-up-preference-title" className="mt-4 font-display text-2xl leading-tight text-espresso">What should happen when you tap a quick reply?</h2>
               <p id="follow-up-preference-description" className="mt-2 text-sm leading-6 text-taupe">
-                Choose whether a suggested question is sent immediately or placed in the message box for review. You can change this preference later in your browser settings.
+                Choose whether a quick reply is sent immediately or placed in the message box for you to edit first. Replies with blanks to fill in always go to the message box. You can change this preference later in your browser settings.
               </p>
               <div className="mt-4 rounded-el bg-oat px-4 py-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-taupe-light">Selected question</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-taupe-light">Selected reply</p>
                 <p className="mt-1 text-sm font-semibold text-espresso">{pendingFollowUp}</p>
               </div>
 
               <div className="mt-5 grid gap-2">
                 <button type="button" onClick={() => chooseFollowUpAction("send")} className="btn-primary h-11 w-full">
-                  Send suggestions directly
+                  Send replies straight away
                 </button>
                 <button type="button" onClick={() => chooseFollowUpAction("fill")} className="btn-secondary h-11 w-full">
-                  Put suggestions in the message box
+                  Put replies in the message box
                 </button>
               </div>
             </div>
@@ -1649,9 +1685,9 @@ export default function ExplorePage() {
                 {followUpAction && (
                   <div className="mt-4 flex flex-col gap-3 rounded-el border border-line-faint bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-xs font-extrabold text-espresso">Suggested replies</p>
+                      <p className="text-xs font-extrabold text-espresso">Quick replies</p>
                       <p className="mt-1 text-xs leading-5 text-taupe">
-                        Tapping a suggestion currently {followUpAction === "send" ? "sends it straight away" : "puts it in the message box for you to edit"}.
+                        Tapping a quick reply currently {followUpAction === "send" ? "sends it straight away" : "puts it in the message box for you to edit"}.
                       </p>
                     </div>
                     <button type="button" onClick={resetFollowUpPreference} className="btn-secondary h-10 shrink-0 px-4 text-xs">

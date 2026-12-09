@@ -1,6 +1,7 @@
 import type { ScreeningAnalysis } from "@/lib/screening"
 import { GROQ_CHAT_COMPLETIONS_URL, GROQ_CHAT_OPTIONS, groqErrorFromResponse } from "@/lib/groq"
 import { logServerError } from "@/lib/logging"
+import { normalizeReplyBlanks } from "@/lib/reply-template"
 import { enforceClinicalPilotRateLimit } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
@@ -12,27 +13,29 @@ type FollowUpSuggestion = { label: string; message: string }
 const MAX_MESSAGES = 16
 const MAX_CONTENT_CHARS = 1200
 
-const SYSTEM_PROMPT = `You generate helpful next-question chips for Vaakya, a caregiver-facing developmental screening chat.
+const SYSTEM_PROMPT = `You write tap-to-reply chips for Vaakya, a caregiver-facing developmental screening chat. Vaakya asks the caregiver questions; each chip is a reply the CAREGIVER would send back.
 
 Return ONLY valid JSON:
 {
   "suggestions": [
-    { "label": "2-5 word button label", "message": "first-person caregiver message to send" }
+    { "label": "1-4 word chip text", "message": "the caregiver's reply" }
   ]
 }
 
 Rules:
-- Generate 2 to 4 suggestions based on the actual conversation and screening context.
-- Do not use static generic suggestions.
-- Each suggestion must move the current conversation forward with the most useful missing detail.
-- Use the caregiver's current language. If they code-switch, mirror that naturally.
-- The message should be written as something the caregiver can send, not as advice from Vaakya.
-- Prioritize urgent safety or medical context when present.
-- If age is already known, do not ask for age again.
-- If a detail was already answered, do not suggest asking it again.
-- Keep labels short and specific.
-- Keep messages one sentence.
-- Write suggestions as questions or observations the caregiver would send, not as statements about the child's condition.`
+- Generate 2 to 4 suggestions.
+- Every suggestion must ANSWER the question in Vaakya's latest message. Never write a question for the caregiver to ask, and never repeat Vaakya's question back.
+- Cover the realistic range of answers so the caregiver can pick the one that fits (for example "Yes, most of the time", "Only sometimes", "Rarely or never"), written in first person about their child.
+- When the answer depends on a detail only the caregiver knows (age, how long, how often, what exactly happens), write a fill-in-the-blank reply using exactly ___ (three underscores) for each missing detail, e.g. "My child is ___ years old." or "It started about ___ months ago." Use at most two blanks per reply. Offer at most one fill-in-the-blank reply when complete answers can cover the question.
+- Never guess or invent specific facts about the child (age, gender, name, diagnoses, events). Use a blank instead.
+- Never offer specific numbers as ready-made answers (no "2 years old", "6 months ago", "3 times a day"); put a blank where the number goes.
+- Use the child's name and pronouns only if the caregiver already gave them; otherwise say "my child".
+- If Vaakya's latest message asks nothing, write the caregiver's most useful next reply, such as sharing a new observation (with a blank) or asking what to do next.
+- If there is an urgent safety or medical concern, include a reply that states the urgent detail (with a blank if needed).
+- Write every label and message in the same language and script the caregiver uses in their own messages. If they write Hindi or Hinglish in Latin script, reply in that; if they code-switch, mirror the same mix. Do not translate their replies into English.
+- The label is the chip text: a 1-4 word version of the answer itself (e.g. "Rarely or never", "Only sometimes", "Add age"), not a topic name like "Child's age". Labels never contain blanks.
+- Keep each message to one sentence.
+- Before answering, look at caregiver_recent_messages: the chips must be in that language and script, even if Vaakya replied in a different one.`
 
 function cleanText(value: unknown, max = MAX_CONTENT_CHARS) {
   return String(value || "").replace(/\s+/g, " ").trim().slice(0, max)
@@ -67,8 +70,8 @@ function sanitizeSuggestions(value: unknown): FollowUpSuggestion[] {
   const seen = new Set<string>()
   return value
     .map((item) => ({
-      label: cleanText(item?.label, 36),
-      message: cleanText(item?.message, 180),
+      label: cleanText(item?.label, 36).replace(/_{2,}|\[[^\]]*\]/g, "…").replace(/\s+…/g, "…"),
+      message: normalizeReplyBlanks(cleanText(item?.message, 180)),
     }))
     .filter((item) => item.label && item.message)
     .filter((item) => {
@@ -108,6 +111,8 @@ export async function POST(req: Request) {
             role: "user",
             content: JSON.stringify({
               conversation: messages,
+              latest_vaakya_message: [...messages].reverse().find((message) => message.role === "assistant")?.content ?? null,
+              caregiver_recent_messages: messages.filter((message) => message.role === "user").slice(-3).map((message) => message.content),
               screening_context: screening
                 ? {
                     child: screening.extraction?.child,
