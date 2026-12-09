@@ -245,6 +245,7 @@ export default function ExplorePage() {
   const [consentError, setConsentError] = useState("")
   const [consentSaving, setConsentSaving] = useState(false)
   const [chatToDelete, setChatToDelete] = useState<string | null>(null)
+  const [showClearAll, setShowClearAll] = useState(false)
   const [showShareConfirmation, setShowShareConfirmation] = useState(false)
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar, ready: sidebarReady } = useSidebarCollapse("explore:sidebar")
   const [clientId, setClientId] = useState("")
@@ -1117,6 +1118,32 @@ export default function ExplorePage() {
     })
   }
 
+  const savedChatCount = chats.filter((chat) => chat.messages.some((message) => message.role === "user")).length
+
+  const clearAllChats = () => {
+    // Only conversations the user has written in were ever saved or shared.
+    for (const chat of chats) {
+      if (!chat.messages.some((message) => message.role === "user")) continue
+      revokeChatShare(chat.id, "deleted")
+      deleteChatTranscript(chat.id)
+    }
+    try {
+      localStorage.removeItem(CHATS_KEY)
+    } catch {
+      // Storage may be unavailable; the in-memory list is cleared regardless.
+    }
+    const chat = freshChat()
+    setShareByChat({})
+    setSuggestedFollowUps([])
+    setChats([chat])
+    setActiveChatId(chat.id)
+    setInputText("")
+    setRenamingChatId(null)
+    setShowClearAll(false)
+    setSidebarOpen(false)
+    setShareMessage("All conversations cleared.")
+  }
+
   const startRename = (chatId: string) => {
     const chat = chats.find((item) => item.id === chatId)
     if (!chat) return
@@ -1417,6 +1444,10 @@ export default function ExplorePage() {
             })}
           </div>
         </SidebarFade>
+
+        {savedChatCount > 0 && (
+          <SidebarItem icon={Trash2} label="Clear conversations" onClick={() => setShowClearAll(true)} />
+        )}
       </Sidebar>
 
       <main className="relative flex min-w-0 flex-1 flex-col">
@@ -1590,6 +1621,36 @@ export default function ExplorePage() {
           </section>
         )}
       </main>
+
+      <Dialog
+        open={showClearAll}
+        onClose={() => setShowClearAll(false)}
+        labelledBy="clear-sessions-title"
+        describedBy="clear-sessions-description"
+        role="alertdialog"
+      >
+        <div className="p-6 sm:p-7">
+          <span className="grid h-11 w-11 place-items-center rounded-xl bg-crimson-wash text-crimson">
+            <Trash2 size={18} />
+          </span>
+          <h2 id="clear-sessions-title" className="mt-5 font-display text-2xl text-espresso">Clear all conversations?</h2>
+          <p id="clear-sessions-description" className="mt-2 text-sm leading-6 text-taupe-dark">
+            This removes {savedChatCount === 1 ? "your conversation" : `all ${savedChatCount} conversations`} from this browser and revokes any share links. This action cannot be undone.
+          </p>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" onClick={() => setShowClearAll(false)} className="btn-secondary">Keep conversations</button>
+            <button
+              type="button"
+              data-autofocus
+              onClick={clearAllChats}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-el bg-crimson px-5 text-sm font-extrabold text-white transition hover:brightness-90"
+            >
+              <Trash2 size={15} />
+              Clear conversations
+            </button>
+          </div>
+        </div>
+      </Dialog>
 
       <Dialog
         open={Boolean(chatToDelete)}
