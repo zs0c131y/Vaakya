@@ -1,4 +1,6 @@
 import type { ScreeningAnalysis } from "@/lib/screening"
+import { GROQ_CHAT_COMPLETIONS_URL, GROQ_CHAT_OPTIONS, groqErrorFromResponse } from "@/lib/groq"
+import { logServerError } from "@/lib/logging"
 import { enforceClinicalPilotRateLimit } from "@/lib/rate-limit"
 
 export const runtime = "nodejs"
@@ -94,12 +96,12 @@ export async function POST(req: Request) {
     const apiKey = process.env.GROQ_API_KEY
     if (!apiKey) return Response.json({ suggestions: [] })
 
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        ...GROQ_CHAT_OPTIONS,
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
           {
@@ -121,20 +123,17 @@ export async function POST(req: Request) {
         ],
         response_format: { type: "json_object" },
         temperature: 0.4,
-        max_tokens: 420,
+        max_tokens: 800,
       }),
     })
 
-    if (!response.ok) {
-      const errText = await response.text().catch(() => response.statusText)
-      throw new Error(`Groq follow-up error ${response.status}: ${errText}`)
-    }
+    if (!response.ok) throw await groqErrorFromResponse(response)
 
     const data = await response.json()
     const parsed = safeJsonParse(data.choices?.[0]?.message?.content || "{}")
     return Response.json({ suggestions: sanitizeSuggestions(parsed.suggestions) })
   } catch (error) {
-    console.error(JSON.stringify({ level: "error", event: "followup_generation_failed", errorName: error instanceof Error ? error.name : "UnknownError" }))
+    logServerError("followup_generation_failed", error)
     return Response.json({ suggestions: [] })
   }
 }

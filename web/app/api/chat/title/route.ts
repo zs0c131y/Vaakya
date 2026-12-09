@@ -1,6 +1,8 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+import { GROQ_CHAT_COMPLETIONS_URL, GROQ_CHAT_OPTIONS, groqErrorFromResponse } from '@/lib/groq'
+import { logServerError } from '@/lib/logging'
 import { enforceClinicalPilotRateLimit } from '@/lib/rate-limit'
 
 type TitleMessage = { role: 'user' | 'assistant'; content: string }
@@ -36,14 +38,14 @@ export async function POST(req: Request) {
       })
     }
 
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        ...GROQ_CHAT_OPTIONS,
         messages: [
           {
             role: 'system',
@@ -58,15 +60,13 @@ export async function POST(req: Request) {
                 : `User: ${cleanText(firstMessage)}\nVaakya: ${cleanText(firstReply)}`,
           },
         ],
-        max_tokens: 32,
+        // Headroom for the model's reasoning tokens; the title itself stays short.
+        max_tokens: 256,
         temperature: 0.5,
       }),
     })
 
-    if (!response.ok) {
-      const errText = await response.text().catch(() => response.statusText)
-      throw new Error(`Groq API error ${response.status}: ${errText}`)
-    }
+    if (!response.ok) throw await groqErrorFromResponse(response)
 
     const data = await response.json()
     const title = (data.choices?.[0]?.message?.content?.trim() || 'New screening')
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
       headers: { 'Content-Type': 'application/json' },
     })
   } catch (error) {
-    console.error(JSON.stringify({ level: 'error', event: 'title_generation_failed', errorName: error instanceof Error ? error.name : 'UnknownError' }))
+    logServerError('title_generation_failed', error)
     return new Response(JSON.stringify({ title: 'New screening' }), {
       headers: { 'Content-Type': 'application/json' },
     })

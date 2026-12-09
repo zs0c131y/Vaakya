@@ -1,10 +1,12 @@
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+import { GROQ_CHAT_COMPLETIONS_URL, GROQ_CHAT_OPTIONS, groqErrorFromResponse } from '@/lib/groq'
+import { logServerError } from '@/lib/logging'
 import { clientIp, clinicalPilotRateLimiter } from '@/lib/rate-limit'
 
 const UPSTREAM_TIMEOUT_MS = 45000
-// llama-3.3-70b-versatile has a 128k token context window.
+// The chat model has a 128k token context window.
 // 80 messages × ~300 tokens avg ≈ 24k tokens — well within the limit.
 // Only summarize when the conversation is unusually long.
 const MAX_HISTORY_MESSAGES = 100
@@ -51,11 +53,11 @@ async function summarizeHistory(
     .map((m) => `${m.role === 'user' ? 'Caregiver' : 'Vaakya'}: ${m.content}`)
     .join('\n')
     .slice(-MAX_CONVERSATION_CHARS)
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
-      model: 'llama-3.3-70b-versatile',
+      ...GROQ_CHAT_OPTIONS,
       messages: [
         {
           role: 'system',
@@ -64,11 +66,11 @@ async function summarizeHistory(
         },
         { role: 'user', content: text },
       ],
-      max_tokens: 800,
+      max_tokens: 1200,
       temperature: 0.2,
     }),
   })
-  if (!response.ok) throw new Error('Summarization failed')
+  if (!response.ok) throw await groqErrorFromResponse(response)
   const data = await response.json()
   return data.choices?.[0]?.message?.content || ''
 }
@@ -209,13 +211,13 @@ export async function POST(req: Request) {
 
     const effectiveHistoryBounded = boundConversationChars(effectiveHistory)
 
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
       method: 'POST',
       cache: 'no-store',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       signal: abortController.signal,
       body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
+        ...GROQ_CHAT_OPTIONS,
         messages: [
           { role: 'system', content: fullSystem },
           ...effectiveHistoryBounded,
@@ -226,10 +228,7 @@ export async function POST(req: Request) {
       }),
     })
 
-    if (!response.ok) {
-      const errText = await response.text().catch(() => response.statusText)
-      throw new Error(`Groq API error ${response.status}: ${errText}`)
-    }
+    if (!response.ok) throw await groqErrorFromResponse(response)
 
     if (!response.body) throw new Error('Groq did not return a readable stream')
 
@@ -291,7 +290,7 @@ export async function POST(req: Request) {
       error instanceof DOMException && error.name === 'AbortError'
         ? 'The assistant did not respond in time. Please try again.'
         : 'The assistant is temporarily unavailable. Please try again shortly.'
-    console.error(JSON.stringify({ level: 'error', event: 'chat_upstream_failed', errorName: error instanceof Error ? error.name : 'UnknownError' }))
+    logServerError('chat_upstream_failed', error)
     return new Response(JSON.stringify({ error: msg }), { status: 500 })
   } finally {
     clearTimeout(timeout)

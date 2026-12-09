@@ -7,6 +7,7 @@ import {
   type ScreeningAnalysis,
 } from "@/lib/screening"
 import { hasActiveChatConsent } from "@/lib/consent"
+import { GROQ_CHAT_COMPLETIONS_URL, GROQ_CHAT_OPTIONS, groqErrorFromResponse } from "@/lib/groq"
 import { logServerError } from "@/lib/logging"
 import { enforceClinicalPilotRateLimit } from "@/lib/rate-limit"
 
@@ -176,12 +177,12 @@ export async function POST(req: Request) {
     }
 
     const conversationText = buildConversationText(history, latestUserMessage, latestAssistantReply)
-    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        ...GROQ_CHAT_OPTIONS,
         messages: [
           { role: "system", content: EXTRACTION_PROMPT },
           {
@@ -196,14 +197,11 @@ export async function POST(req: Request) {
         ],
         response_format: { type: "json_object" },
         temperature: 0,
-        max_tokens: 1800,
+        max_tokens: 2400,
       }),
     })
 
-    if (!response.ok) {
-      const errText = await response.text().catch(() => response.statusText)
-      throw new Error(`Groq extraction error ${response.status}: ${errText}`)
-    }
+    if (!response.ok) throw await groqErrorFromResponse(response)
 
     const data = await response.json()
     const content = data.choices?.[0]?.message?.content || "{}"
